@@ -47,6 +47,7 @@ export function SessionProvider({
         void auth.signOut()
       },
       setMode: (mode) => setUser((current) => (current ? { ...current, mode } : current)),
+      setAddress: (address) => setUser((current) => (current ? { ...current, address } : current)),
       enableRole: (role, summary) =>
         setUser((current) =>
           current

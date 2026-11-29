@@ -50,7 +50,7 @@ export const knownMarks = [
 export const recentSales = [7_900, 8_300, 8_500, 8_700, 8_950, 9_200] as const
 
 export const sampleThumb = imageAsset(
-  'products/classic-flap-medium.jpg',
+  'products/classic-flap-medium.webp',
   'Classic Double Flap',
   'mist',
 )

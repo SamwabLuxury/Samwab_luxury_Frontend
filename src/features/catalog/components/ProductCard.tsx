@@ -61,7 +61,7 @@ export function ProductCard({
 
       <div className="flex flex-1 flex-col px-4 pt-3">
         <div className="flex items-center justify-between text-[9px] tracking-[0.16em] text-muted uppercase">
-          <span>Passport</span>
+          <span>{product.passported === false ? 'Item' : 'Passport'}</span>
           <span className="font-mono tracking-normal text-ink">Nº {product.passportNumber}</span>
         </div>
 

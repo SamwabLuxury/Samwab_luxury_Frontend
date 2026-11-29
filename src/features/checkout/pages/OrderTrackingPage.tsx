@@ -124,10 +124,7 @@ export function OrderTrackingPage() {
                   { label: 'Paid', value: `${formatPrice(order.totals.dueNow)} USD` },
                   {
                     label: 'Delivery',
-                    value:
-                      order.delivery.method === 'courier'
-                        ? 'Your own courier'
-                        : 'Collect at Vault 1',
+                    value: 'Your own courier',
                   },
                   {
                     label: 'To',

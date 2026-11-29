@@ -14,6 +14,9 @@ export function OrderLine({ product }: { product: Product }) {
           Nº {product.passportNumber}
           <GradeSeal grade={product.grade} size="xs" />
         </p>
+        {product.passported === false && (
+          <p className="text-[10px] text-muted">Authenticated by LegitApp.</p>
+        )}
         {checkedOnArrival && (
           <p className="text-[10px] text-muted">
             Checked when it reaches the vault. Full refund if it fails.

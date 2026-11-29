@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { routes } from '@/shared/config'
 import { buttonStyles, ErrorScene, imageAsset, TextLink } from '@/shared/ui'
 
-const image = imageAsset('home/authentication.jpg', 'Bags on a shelf', 'stone')
+const image = imageAsset('home/authentication.webp', 'Bags on a shelf', 'stone')
 
 export function NotFoundPage() {
   return (
@@ -17,10 +17,10 @@ export function NotFoundPage() {
             Shop the current drop
           </Link>
           <Link
-            to={routes.verify}
+            to={routes.track}
             className={buttonStyles({ variant: 'outline-light', size: 'sm' })}
           >
-            Check a passport
+            Track an order
           </Link>
         </>
       }

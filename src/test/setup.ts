@@ -7,4 +7,5 @@ configure({ asyncUtilTimeout: 5_000 })
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
 })

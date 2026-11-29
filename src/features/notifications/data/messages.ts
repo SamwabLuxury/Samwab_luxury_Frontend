@@ -20,18 +20,23 @@ export interface MessagePair {
 export function orderConfirmed(order: Order): MessagePair {
   const [first, second] = order.items
   const track = { label: 'Track the order', href: paths.track(order.id, order.customer.email) }
+  /** Real stock has no packing date yet: the buyer hears from us when it's ready in Illinois. */
+  const fromIllinois = first?.passported === false
+  const illinoisBody = `We get ${order.items.length > 1 ? 'your pieces' : 'it'} ready, then message you the pickup address. Your courier collects in Illinois, USA.`
   const lines = order.items.map((item) => ({ label: item.name, value: formatPrice(item.price) }))
   return {
     email: {
       id: 'order-confirmed',
       subject: `${BRAND} · Your order is confirmed`,
-      preheader: `Order ${order.id} · ${short(first?.name ?? '')} is ready for your courier soon.`,
+      preheader: `Order ${order.id} · we’ll message you when it’s ready for your courier.`,
       image: { src: first?.image.src ?? '', alt: first?.image.alt ?? '' },
       eyebrow: `Order ${order.id}`,
       title: 'Your order is confirmed.',
-      body: second
-        ? `Two pieces, travelling separately. The ${short(first?.name ?? '')} is packed on camera on Thursday, ready for your courier. The ${short(second.name)} goes to Vault 1 first to be checked.`
-        : `The ${short(first?.name ?? '')} is packed on camera on Thursday, ready for your courier.`,
+      body: fromIllinois
+        ? illinoisBody
+        : second
+          ? `Two pieces, travelling separately. The ${short(first?.name ?? '')} is packed on camera on Thursday, ready for your courier. The ${short(second.name)} goes to Vault 1 first to be checked.`
+          : `The ${short(first?.name ?? '')} is packed on camera on Thursday, ready for your courier.`,
       actions: [track],
       details: [
         ...lines,
@@ -46,7 +51,9 @@ export function orderConfirmed(order: Order): MessagePair {
       id: 'order-confirmed',
       image: { src: first?.image.src ?? '', alt: first?.image.alt ?? '' },
       title: 'Your order is confirmed.',
-      body: `Order ${order.id} · ${formatPrice(order.totals.dueNow)} paid. The ${short(first?.name ?? '')} is ready for your courier from Thu 19 Nov${second ? `; the ${short(second.name)} goes to Vault 1 first to be checked` : ''}.`,
+      body: fromIllinois
+        ? `Order ${order.id} · ${formatPrice(order.totals.dueNow)} paid. ${illinoisBody}`
+        : `Order ${order.id} · ${formatPrice(order.totals.dueNow)} paid. The ${short(first?.name ?? '')} is ready for your courier from Thu 19 Nov${second ? `; the ${short(second.name)} goes to Vault 1 first to be checked` : ''}.`,
       footer: WHATSAPP_FOOTER,
       day: '18 Nov',
       time: '10:22',
@@ -63,11 +70,11 @@ export function readyToCollect(order: Order): MessagePair {
     email: {
       id: 'ready-to-collect',
       subject: `${BRAND} · Your ${name} is ready today`,
-      preheader: `Packed on camera with a new seal. Your courier can collect it from the vault.`,
+      preheader: `Packed on camera with a new seal. Your courier can collect it in Illinois, USA.`,
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       eyebrow: `Order ${order.id} · ${name}`,
       title: `Your ${name} is ready to collect.`,
-      body: `It was packed on camera with a new seal on Thu 19 Nov. Send your courier to the vault with order number ${order.id}; we film the hand-over.`,
+      body: `It was packed on camera with a new seal on Thu 19 Nov. Send your courier to our Illinois pickup address with order number ${order.id}; we film the hand-over.`,
       actions: [track],
       details: [
         { label: 'Packed on camera', value: 'Thu 19 Nov' },
@@ -80,7 +87,7 @@ export function readyToCollect(order: Order): MessagePair {
       id: 'ready-to-collect',
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       title: `Your ${name} is ready to collect.`,
-      body: `Order ${order.id} · packed on camera and sealed. Your courier can collect it from the vault.`,
+      body: `Order ${order.id} · packed on camera and sealed. Your courier can collect it in Illinois, USA.`,
       footer: WHATSAPP_FOOTER,
       day: 'Today',
       time: '08:05',
@@ -135,7 +142,7 @@ export function returnStarted(order: Order): MessagePair {
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       eyebrow: `Return · order ${order.id}`,
       title: 'Your return has started.',
-      body: `Send it to the vault with your courier; the address and a return reference are in this email. Once the ${name} is checked at Vault 1, we refund ${refund} the way you paid.`,
+      body: `Send it to our Illinois address with your courier; the address and a return reference are in this email. Once the ${name} is back and checked, we refund ${refund} the way you paid.`,
       actions: [action],
       details: [
         { label: 'Piece', value: `${name} · Nº ${piece?.passportNumber ?? ''}` },
@@ -149,7 +156,7 @@ export function returnStarted(order: Order): MessagePair {
       id: 'return-started',
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       title: 'Your return has started.',
-      body: `${name} (Nº ${piece?.passportNumber ?? ''}): send it back with your courier; the address is in your email. Refund: ${refund}, once it’s checked at Vault 1.`,
+      body: `${name} (Nº ${piece?.passportNumber ?? ''}): send it back with your courier; the address is in your email. Refund: ${refund}, once it’s back in Illinois and checked.`,
       footer: WHATSAPP_FOOTER,
       day: 'Today',
       time: '11:30',
@@ -202,12 +209,12 @@ export function refundSent(order: Order): MessagePair {
     email: {
       id: 'refund-sent',
       subject: `${BRAND} · You’ve been refunded ${refund}`,
-      preheader: `The ${name} is back at Vault 1 and checked.`,
+      preheader: `The ${name} is back with us and checked.`,
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       eyebrow: `Return · order ${order.id}`,
       title: 'You’ve been refunded.',
-      body: `The ${name} is back at Vault 1 and checked against its passport. We’ve refunded ${refund} to the card you paid with.`,
-      actions: [{ label: 'Back to My Vault', href: routes.myVault }],
+      body: `The ${name} is back with us and checked against its listing. We’ve refunded ${refund} to the card you paid with.`,
+      actions: [{ label: 'Back to the shop', href: routes.shop }],
       details: [
         { label: 'Refunded', value: `${refund} USD` },
         { label: 'To', value: order.paidWith },
@@ -218,11 +225,11 @@ export function refundSent(order: Order): MessagePair {
       id: 'refund-sent',
       image: { src: piece?.image.src ?? '', alt: piece?.image.alt ?? '' },
       title: 'You’ve been refunded.',
-      body: `${name} (Nº ${piece?.passportNumber ?? ''}) is back at Vault 1 and checked. We’ve refunded ${refund} to your ${order.paidWith}.`,
+      body: `${name} (Nº ${piece?.passportNumber ?? ''}) is back with us and checked. We’ve refunded ${refund} to your ${order.paidWith}.`,
       footer: WHATSAPP_FOOTER,
       day: 'Today',
       time: '15:10',
-      actions: [{ label: 'Open My Vault', href: routes.myVault }],
+      actions: [{ label: 'Open the shop', href: routes.shop }],
     },
   }
 }

@@ -31,7 +31,7 @@ export const holdings: readonly Holding[] = [
         { label: 'Seal', value: 'New seal on packing, number on your receipt' },
         {
           label: 'After delivery',
-          value: '24 hours to change your mind · 14 days if not as described',
+          value: '24 hours to change your mind, or if not as described',
         },
       ],
     },
@@ -105,7 +105,7 @@ export const payoutTerms = {
   items: [
     { label: 'Lady Dior · if it sells at $4,200', value: 'Shown before you accept' },
     { label: 'Paid', value: 'Within 7 days of completion' },
-    { label: 'Completion', value: 'Delivery + 14-day return window' },
+    { label: 'Completion', value: 'Delivery + 24-hour return window' },
   ],
   note: 'What you receive after our fee is shown before you accept any offer.',
 }

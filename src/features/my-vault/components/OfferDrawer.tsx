@@ -29,7 +29,7 @@ export function OfferDrawer({ holding, onClose }: OfferDrawerProps) {
         <div className="mt-6 border-t border-line pt-6">
           <p className="text-xs text-ink">
             {decision === 'accepted'
-              ? 'The dealer is charged now. We pack it on camera for their courier, and you are paid within 7 days after the 14-day return window closes.'
+              ? 'The dealer is charged now. We pack it on camera for their courier, and you are paid within 7 days after the 24-hour return window closes.'
               : `It stays listed at ${formatPrice(offer.listedAt)}. We tell you about any new offer.`}
           </p>
           <Button className="mt-6 h-11 w-full" onClick={onClose}>
@@ -68,7 +68,7 @@ export function OfferDrawer({ holding, onClose }: OfferDrawerProps) {
             <Eyebrow tone="ink">When you’d be paid</Eyebrow>
             <p className="mt-2 text-[11px] text-ink/80">
               The dealer is charged when you accept. We pack it on camera for the dealer’s courier;
-              you’re paid within 7 days after the 14-day return window closes.
+              you’re paid within 7 days after the 24-hour return window closes.
             </p>
           </div>
 

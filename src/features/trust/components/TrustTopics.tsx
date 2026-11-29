@@ -64,7 +64,7 @@ export function HowWeCheckTopic() {
         <p className="mx-auto mt-3 max-w-2xl font-serif text-4xl leading-tight">
           If it’s ever found not to be genuine, you get every penny back.
         </p>
-        <p className="mt-3 text-[11px] text-cream/70">No time limit. Bring the passport number.</p>
+        <p className="mt-3 text-[11px] text-cream/70">No time limit. Bring the item number.</p>
       </Section>
     </>
   )
@@ -96,13 +96,12 @@ export function GradingTopic() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[10px] text-muted">Example photographs; each passport has its own.</p>
+      <p className="mt-3 text-[10px] text-muted">Example photographs; each listing has its own.</p>
       <div className="mt-8 grid gap-6 border-t border-line pt-6 md:grid-cols-2 md:divide-x md:divide-line">
         <div>
           <h3 className="font-serif text-xl">Who grades it</h3>
           <p className="mt-1 text-[11px] text-muted">
-            A trained Samwab reviewer grades every piece at Vault 1, and a second person approves it
-            before it’s listed.
+            Our team grades every piece before it’s listed.
           </p>
         </div>
         <div className="md:pl-6">
@@ -122,21 +121,21 @@ export function ReturnsTopic() {
     {
       eyebrow: 'Changed your mind',
       title: '24 hours',
-      body: 'From delivery. Send it back as it arrived, and we refund you once it’s checked at Vault 1.',
-      link: { label: 'Start a return', to: routes.myVault },
+      body: 'From delivery. Send it back as it arrived, and we refund you once it’s back in Illinois and checked.',
+      link: { label: 'Start a return', to: routes.concierge },
     },
     {
       eyebrow: 'Not as described',
-      title: '14 days',
-      body: 'If it differs from its passport or its photographs, we take it back and refund you in full.',
-      link: { label: 'Report a problem', to: routes.myVault },
+      title: '24 hours',
+      body: 'From delivery. If it differs from its listing or its photographs, we take it back and refund you in full.',
+      link: { label: 'Report a problem', to: routes.concierge },
     },
   ]
   return (
     <Section>
       <div className="grid gap-4 md:grid-cols-2">
         {clocks.map((clock) => (
-          <Card key={clock.title} className="p-6">
+          <Card key={clock.eyebrow} className="p-6">
             <Eyebrow tone="muted">{clock.eyebrow}</Eyebrow>
             <p className="mt-2 font-serif text-4xl">{clock.title}</p>
             <p className="mt-2 text-[11px] text-muted">{clock.body}</p>
@@ -218,8 +217,8 @@ export function NotAffiliatedTopic() {
         <div>
           <h3 className="font-serif text-xl">Why we say it on every page</h3>
           <p className="mt-1 text-[11px] text-muted">
-            So no one mistakes a Samwab passport for a house certificate. Our checks are our own,
-            and Entrupy’s.
+            So no one mistakes a Samwab passport for a house certificate. Authentication is by
+            LegitApp.
           </p>
         </div>
         <div className="md:pl-6">

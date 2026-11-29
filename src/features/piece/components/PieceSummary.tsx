@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { GradeSeal, type Product } from '@/features/catalog'
+import { GradeSeal, gradeLabel, type Product } from '@/features/catalog'
 import { formatDropLabel, type Drop } from '@/features/drops'
 import { routes } from '@/shared/config'
 import { formatCompactPrice } from '@/shared/lib/formatPrice'
@@ -45,8 +45,10 @@ export function PieceSummary({ product, details, drop, inBag, onAddToBag }: Piec
       <div className="mt-4 flex items-center gap-3">
         <GradeSeal grade={product.grade} />
         <p className="text-[11px] leading-tight">
-          <span className="block text-ink">{product.grade}</span>
-          <span className="block text-muted">{details.marks.length} marks, each on the map</span>
+          <span className="block text-ink">{gradeLabel(product.grade)}</span>
+          {details.marks.length > 0 && (
+            <span className="block text-muted">{details.marks.length} marks, each on the map</span>
+          )}
         </p>
       </div>
 
@@ -61,16 +63,24 @@ export function PieceSummary({ product, details, drop, inBag, onAddToBag }: Piec
             <Price amount={product.price} currency={product.currency} className="text-2xl" />
           )}
         </div>
-        <p className="text-right text-[10px] text-muted">
-          Fair price for this piece
-          <span className="block font-mono text-ink">
-            {formatCompactPrice(product.fairPrice.low)} –{' '}
-            {formatCompactPrice(product.fairPrice.high)}
-          </span>
-        </p>
+        {product.fairPrice && (
+          <p className="text-right text-[10px] text-muted">
+            Fair price for this piece
+            <span className="block font-mono text-ink">
+              {formatCompactPrice(product.fairPrice.low)} –{' '}
+              {formatCompactPrice(product.fairPrice.high)}
+            </span>
+          </p>
+        )}
       </div>
 
+      {product.demo && (
+        <p className="mt-4 bg-sand/70 p-3 text-[11px] text-ink">
+          An example piece. It isn’t for sale.
+        </p>
+      )}
       {!isSold &&
+        !product.demo &&
         (inBag ? (
           <Link
             to={routes.bag}
@@ -84,18 +94,32 @@ export function PieceSummary({ product, details, drop, inBag, onAddToBag }: Piec
           </Button>
         ))}
       <p className="mt-2 text-[10px] text-muted">
-        Held for you for 15 minutes once it’s in your bag. Full refund if a check ever fails.
+        Held for you for 15 minutes once it’s in your bag. Full refund if it’s ever found not
+        genuine.
       </p>
 
       {verifiedOnArrival && (
         <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-line text-[10px]">
           <div className="bg-sand/70 p-3">
             <dt className="text-ink">Before it ships</dt>
-            <dd className="mt-1 text-muted">Sent to Vault 1, checked by Entrupy and graded.</dd>
+            <dd className="mt-1 text-muted">Sent to Vault 1, checked and graded.</dd>
           </div>
           <div className="bg-sand/70 p-3">
             <dt className="text-ink">If a check fails</dt>
             <dd className="mt-1 text-muted">A full refund. Nothing to send back.</dd>
+          </div>
+        </dl>
+      )}
+
+      {product.passported === false && (
+        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-line text-[10px]">
+          <div className="bg-sand/70 p-3">
+            <dt className="text-ink">Authenticated</dt>
+            <dd className="mt-1 text-muted">By LegitApp, before it was listed.</dd>
+          </div>
+          <div className="bg-sand/70 p-3">
+            <dt className="text-ink">Delivery</dt>
+            <dd className="mt-1 text-muted">Your courier collects it in {product.custody}.</dd>
           </div>
         </dl>
       )}

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router'
-import { CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
+import { CustodyCard, gradeLabel, PassportCard, ProductRail } from '@/features/catalog'
 import { useBag } from '@/features/bag'
 import { destinations, useShipping } from '@/features/shipping'
 import { findDropOf, formatDropLabel } from '@/features/drops'
@@ -47,8 +47,8 @@ export function PiecePage() {
 
   const { product } = piece
   if (product.status === 'sold') return <SoldScene product={product} />
-  // Partner-held pieces sit outside Nigeria, and pieces aren't shipped into the country.
-  if (destination === 'nigeria' && product.keeper === 'partner') {
+  // Partner-held pieces sit outside Nigeria and aren't shipped in, unless sold worldwide.
+  if (destination === 'nigeria' && product.keeper === 'partner' && !product.worldwide) {
     return <AbroadScene product={product} country={destinations.nigeria.label} />
   }
   return <PieceView {...piece} />
@@ -116,7 +116,11 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
           eyebrow="Condition"
           title={`${capitalise(spellCount(details.marks.length))} marks, each on the map`}
         >
-          <MarkMap photo={details.marksPhoto} marks={details.marks} grade={product.grade} />
+          <MarkMap
+            photo={details.marksPhoto}
+            marks={details.marks}
+            grade={gradeLabel(product.grade)}
+          />
         </NumberedSection>
       )}
 

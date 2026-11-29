@@ -7,11 +7,11 @@ import { VerifiedResult } from '../components/VerifiedResult'
 import { lookupPassport } from '../data/passports'
 
 const PARAM = 'n'
-const heroImage = imageAsset('vault/small-leather-goods.jpg', 'A green top-handle bag', 'mist')
+const heroImage = imageAsset('vault/small-leather-goods.webp', 'A green top-handle bag', 'mist')
 const trustPoints = [
   'Passports only open on samwab.com',
-  'Checked by Entrupy',
-  'Every mark photographed',
+  'Authenticated by LegitApp',
+  'Every piece graded',
   'Full refund if it’s ever found not genuine',
 ]
 

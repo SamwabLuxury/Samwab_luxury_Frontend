@@ -3,10 +3,8 @@ import { Link, NavLink } from 'react-router'
 import { AccountMenu } from '@/features/account'
 import { useBag } from '@/features/bag'
 import { formatDropLabel, nextDrop } from '@/features/drops'
-import { inTransitCount } from '@/features/my-vault'
 import { mainNavigation, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
-import { pluralize } from '@/shared/lib/text'
 import { Container, SearchIcon, Wordmark } from '@/shared/ui'
 import { AnnouncementBar } from './AnnouncementBar'
 import { SearchPanel } from './SearchPanel'
@@ -31,7 +29,7 @@ export function SiteHeader() {
             className="hidden w-full max-w-[220px] items-center gap-2 border-b border-ink/25 pb-1.5 text-left text-micro text-muted hover:border-ink md:flex"
           >
             <SearchIcon className="size-3.5 shrink-0" />
-            Search pieces, houses or a passport Nº
+            Search pieces or houses
           </button>
           <button
             type="button"
@@ -48,10 +46,7 @@ export function SiteHeader() {
 
         <div className="flex items-center justify-end gap-5">
           <span className="hidden md:block">
-            <AccountMenu
-              className={utilityLinkClass}
-              buyingSummary={`${bagLabel} · ${pluralize(inTransitCount, 'order')} on their way`}
-            />
+            <AccountMenu className={utilityLinkClass} />
           </span>
           <NavLink to={routes.bag} className={utilityLinkClass}>
             {bagLabel}
@@ -102,7 +97,7 @@ interface MobileMenuProps {
 /** Full-screen menu for small screens. */
 function MobileMenu({ bagLabel, onClose, onSearch }: MobileMenuProps) {
   const secondary = [
-    { label: 'My Vault', to: routes.myVault },
+    { label: 'Sign in', to: routes.signIn },
     { label: 'Concierge on WhatsApp', to: routes.concierge },
   ]
   return (
@@ -138,7 +133,7 @@ function MobileMenu({ bagLabel, onClose, onSearch }: MobileMenuProps) {
           }}
           className="flex w-full items-center gap-2 border-b border-ink/25 py-2 text-left text-micro text-muted"
         >
-          <SearchIcon className="size-3.5" /> Search pieces, houses or a passport Nº
+          <SearchIcon className="size-3.5" /> Search pieces or houses
         </button>
         <ul className="mt-4 divide-y divide-line">
           {mainNavigation.map((item) => (

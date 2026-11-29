@@ -18,7 +18,7 @@ export function BagLineItem({ product, onSaveForLater, onRemove }: BagLineItemPr
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-mono text-[11px] text-muted">
             <Monogram size="xs" />
-            Passport Nº {product.passportNumber}
+            {product.passported === false ? 'Item' : 'Passport'} Nº {product.passportNumber}
           </p>
           <h2 className="mt-1 font-serif text-2xl leading-tight font-normal">{product.name}</h2>
           <p className="mt-2 text-xs text-ink/80">{describeCondition(product)}</p>
@@ -37,10 +37,12 @@ export function BagLineItem({ product, onSaveForLater, onRemove }: BagLineItemPr
             variant="mono"
             className="block text-lg text-ink"
           />
-          <p className="mt-1 font-mono text-[10px] text-muted">
-            Fair price {formatCompactPrice(product.fairPrice.low)} –{' '}
-            {formatCompactPrice(product.fairPrice.high)}
-          </p>
+          {product.fairPrice && (
+            <p className="mt-1 font-mono text-[10px] text-muted">
+              Fair price {formatCompactPrice(product.fairPrice.low)} –{' '}
+              {formatCompactPrice(product.fairPrice.high)}
+            </p>
+          )}
         </div>
       </div>
     </article>

@@ -39,7 +39,9 @@ const filterLabels: Record<Filter, string> = {
 /** Every hand that held a piece, with the proof for each. Public: anyone can check a passport. */
 export function CustodyRecordPage() {
   const { pieceId = '' } = useParams()
-  const product = findProduct(pieceId)
+  const found = findProduct(pieceId)
+  // Pieces without a passport have no custody record yet.
+  const product = found?.passported === false ? undefined : found
   const [filter, setFilter] = useState<Filter>('all')
   if (!product) throw new Response('Passport not found', { status: 404 })
 

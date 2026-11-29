@@ -6,11 +6,11 @@ import type { Profile, ShoppingFrom } from '../model/authService'
 const markets: Record<ShoppingFrom, { label: string; note: string }> = {
   international: {
     label: 'International · USD',
-    note: 'Prices in US dollars. Pay by card or Apple Pay. Collect at the vault or send your own courier.',
+    note: 'Prices in US dollars. Pay by card, Apple Pay or Google Pay. Send your own courier.',
   },
   nigeria: {
-    label: 'Nigeria · NGN',
-    note: 'Prices in naira. Pay by card, transfer or Paystack link. Book a viewing in Lagos. Pieces held abroad are marked “Not available for delivery to Nigeria”.',
+    label: 'Nigeria · USD',
+    note: 'Prices in US dollars. Pay by card, Apple Pay or Google Pay. Send your own courier. Pieces marked “Available worldwide” can be delivered to Nigeria.',
   },
 }
 
@@ -19,11 +19,13 @@ interface ProfileStepProps {
   /** Set when the account came from Google or Apple: names were filled in from there. */
   socialEmail?: { provider: string; email: string } | undefined
   busy: boolean
+  /** Why saving failed, if it did. */
+  error: string | null
   onSubmit: (profile: Profile) => void
 }
 
-/** Step 3: names, and where she shops from (sets currency and what can be delivered). */
-export function ProfileStep({ initial, socialEmail, busy, onSubmit }: ProfileStepProps) {
+/** Step 3: names, and where she shops from (decides what can be delivered). */
+export function ProfileStep({ initial, socialEmail, busy, error, onSubmit }: ProfileStepProps) {
   const [profile, setProfile] = useState(initial)
   const update = (patch: Partial<Profile>) => setProfile((current) => ({ ...current, ...patch }))
 
@@ -90,6 +92,11 @@ export function ProfileStep({ initial, socialEmail, busy, onSubmit }: ProfileSte
           </p>
         </fieldset>
 
+        {error && (
+          <p role="alert" className="mt-3 text-[11px] text-danger">
+            {error}
+          </p>
+        )}
         <Button
           type="submit"
           disabled={busy || !profile.firstName.trim() || !profile.lastName.trim()}

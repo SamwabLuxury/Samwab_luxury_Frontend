@@ -1,5 +1,5 @@
 /**
- * Placeholder drop schedule until the drops API exists.
+ * Placeholder drop schedule until the drops API exists, filled with real stock.
  * Image files live in /public/images; missing files fall back to their tone.
  */
 import { getProduct, type Product } from '@/features/catalog'
@@ -15,14 +15,14 @@ export const currentDrop: Drop = {
   phase: 'live',
   opensAt: '2026-11-26T18:00:00',
   pieces: pieces(
-    'kelly-28-gold-togo',
-    'constance-24-etoupe',
-    'datejust-36-jubilee',
-    'speedy-25-bandouliere',
-    'picotin-lock-18',
-    'submariner-date-2015',
-    'garden-party-36-toile',
-    'tank-must-small',
+    'alma-bb-red-vernis',
+    'saddle-bag-oblique',
+    'shopping-tote-quilted-black',
+    'wallet-on-chain-light-blue',
+    'josephine-pm-mini-lin',
+    'cabas-piano-monogram',
+    'viennois-wallet-monogram',
+    'sarah-wallet-damier-azur',
   ),
 }
 
@@ -33,46 +33,41 @@ export const nextDrop: Drop = {
   phase: 'teaser',
   opensAt: '2026-12-03T18:00:00',
   pieces: pieces(
-    'yacht-master-40-everose',
-    'jodie-mini-bordeaux',
-    'herbag-31-vert',
-    'coco-handle-caviar',
+    'vanity-top-handle-black',
+    'reissue-255-mini-grey',
+    'lady-lock-python',
+    'twist-epi-pink',
   ),
 }
 
 /** Highlights shown on the recap once the current drop closes, as art-directed in the design. */
 export const recapPieces: readonly Product[] = pieces(
-  'kelly-28-gold-togo',
-  'birkin-30-noir-togo',
-  'speedy-25-bandouliere',
-  'santos-medium-steel',
+  'alma-bb-red-vernis',
+  'saddle-bag-oblique',
+  'shopping-tote-quilted-black',
+  'josephine-pm-mini-lin',
 ).map((piece) => ({ ...piece, status: 'sold' }))
 
 const imageOf = (id: string): MediaAsset => getProduct(id).image
 
 /** Blurred previews for the teaser ("What's under the cloth"), as art-directed in the design. */
 export const teaserPieces: readonly TeaserPiece[] = [
-  imageOf('kelly-28-gold-togo'),
-  imageOf('datejust-36-jubilee'),
-  imageOf('classic-flap-medium'),
-  imageAsset('products/teaser-teal-flap.jpg', 'Covered piece', 'slate'),
+  imageOf('vanity-top-handle-black'),
+  imageOf('reissue-255-mini-grey'),
+  imageOf('lady-lock-python'),
+  imageOf('twist-epi-pink'),
 ].map((image, index) => ({ id: `teaser-${index + 1}`, image: { ...image, alt: 'Covered piece' } }))
 
 /** Preview strip for the next drop ("Opens Thursday, 18:00."), as art-directed in the design. */
 export const nextDropPreview: readonly MediaAsset[] = [
-  imageOf('jodie-mini-bordeaux'),
-  imageOf('yacht-master-40-everose'),
-  imageOf('garden-party-36-toile'),
-  imageOf('santos-medium-steel'),
+  imageOf('vanity-top-handle-black'),
+  imageOf('reissue-255-mini-grey'),
+  imageOf('lady-lock-python'),
+  imageOf('twist-epi-pink'),
 ]
 
 export const heroImages = {
-  live: imageAsset(
-    'hero/everyday-classics.jpg',
-    'Two structured handbags among dried pampas',
-    'terracotta',
-  ),
-  teaser: imageAsset('hero/teaser.jpg', 'A covered piece, out of focus', 'stone'),
-  earlyAccess: imageAsset('hero/early-access.jpg', 'A rose-gold watch face on wood', 'wood'),
-  recap: imageAsset('hero/recap.jpg', 'A handbag carried over a shoulder', 'wood'),
+  teaser: imageAsset('hero/teaser.webp', 'A covered piece, out of focus', 'stone'),
+  earlyAccess: imageAsset('hero/early-access.webp', 'A rose-gold watch face on wood', 'wood'),
+  recap: imageAsset('hero/recap.webp', 'A handbag carried over a shoulder', 'wood'),
 } as const

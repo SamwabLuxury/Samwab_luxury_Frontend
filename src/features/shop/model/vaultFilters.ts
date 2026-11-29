@@ -28,7 +28,7 @@ export const PRICE_OPTIONS: readonly Option<PriceBand>[] = (
 ).map((value) => ({ value, label: PRICE_BANDS[value].label }))
 
 export const KEEPER_OPTIONS: readonly Option<Keeper>[] = [
-  { value: 'samwab', label: 'Samwab vault' },
+  { value: 'samwab', label: 'Held by Samwab' },
   { value: 'partner', label: 'Partner-held' },
 ]
 

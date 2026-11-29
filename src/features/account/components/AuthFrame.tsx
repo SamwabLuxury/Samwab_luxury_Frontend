@@ -4,7 +4,7 @@ import { routes } from '@/shared/config'
 import { imageAsset, Media, Monogram, Wordmark } from '@/shared/ui'
 
 const photo = imageAsset(
-  'home/authentication.jpg',
+  'home/authentication.webp',
   'Structured leather bags with riveted straps on a shelf',
   'stone',
 )

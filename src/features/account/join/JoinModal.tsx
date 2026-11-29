@@ -21,7 +21,8 @@ export function JoinModal() {
   const { user } = useSession()
   const location = useLocation()
   if (params.get(JOIN_PARAM) !== 'open' || user) return null
-  return <JoinFlow initialEmail={(location.state as JoinState | null)?.joinEmail ?? ''} />
+  const state = location.state as JoinState | null
+  return <JoinFlow initialEmail={state?.joinEmail ?? ''} returnTo={state?.returnTo} />
 }
 
 /** Email → its code → a password → about you → what draws your eye. */
@@ -30,7 +31,13 @@ type Via = 'email' | 'apple' | 'google'
 
 const providerNames: Record<Via, string> = { email: 'email', apple: 'Apple', google: 'Google' }
 
-function JoinFlow({ initialEmail }: { initialEmail: string }) {
+interface JoinFlowProps {
+  initialEmail: string
+  /** Where a new or returning member goes next; by default they stay on the page. */
+  returnTo: string | undefined
+}
+
+function JoinFlow({ initialEmail, returnTo }: JoinFlowProps) {
   const { auth, signIn } = useSession()
   const { destination, setDestination } = useShipping()
   const navigate = useNavigate()
@@ -51,7 +58,11 @@ function JoinFlow({ initialEmail }: { initialEmail: string }) {
   /** Leaves the flow; an account already created stays signed in. */
   function close(welcome?: WelcomeState) {
     if (member) signIn(member)
-    navigate(page, { replace: true, preventScrollReset: true, state: welcome ? { welcome } : null })
+    navigate((member && returnTo) || page, {
+      replace: true,
+      preventScrollReset: true,
+      state: welcome ? { welcome } : null,
+    })
   }
 
   async function run(action: () => Promise<void>) {
@@ -75,7 +86,7 @@ function JoinFlow({ initialEmail }: { initialEmail: string }) {
   const signInInstead = (password: string) =>
     run(async () => {
       signIn(await auth.signIn(email, password))
-      navigate(page, { replace: true, preventScrollReset: true })
+      navigate(returnTo ?? page, { replace: true, preventScrollReset: true })
     })
 
   const confirm = (code: string) =>
@@ -157,7 +168,11 @@ function JoinFlow({ initialEmail }: { initialEmail: string }) {
           }}
           onSocial={joinWith}
           signInLink={
-            <Link to={routes.signIn} state={{ from: page }} className="text-ink underline">
+            <Link
+              to={routes.signIn}
+              state={{ from: returnTo ?? page, membersOnly: Boolean(returnTo) }}
+              className="text-ink underline"
+            >
               Sign in
             </Link>
           }
@@ -196,6 +211,7 @@ function JoinFlow({ initialEmail }: { initialEmail: string }) {
           }}
           socialEmail={via === 'email' ? undefined : { provider: providerNames[via], email }}
           busy={busy}
+          error={error?.message ?? null}
           onSubmit={saveProfile}
         />
       )}

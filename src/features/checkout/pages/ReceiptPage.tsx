@@ -1,4 +1,5 @@
 import { useParams } from 'react-router'
+import { gradeLabel } from '@/features/catalog'
 import { formatAddress } from '@/features/account'
 import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPriceExact } from '@/shared/lib/formatPrice'
@@ -16,7 +17,7 @@ export function ReceiptPage() {
 
   const placed = new Date(order.placedAt)
   const { totals, delivery, customer } = order
-  const rate = delivery.method === 'courier' ? salesTaxRate(delivery.address.region) : undefined
+  const rate = salesTaxRate(delivery.address)
 
   return (
     <main className="min-h-screen bg-cream px-4 py-10 print:bg-white print:p-0">
@@ -64,7 +65,7 @@ export function ReceiptPage() {
           <thead>
             <tr className="border-b border-line text-[10px] text-muted">
               <th className="py-2 font-normal">Item</th>
-              <th className="py-2 font-normal">Passport</th>
+              <th className="py-2 font-normal">Item Nº</th>
               <th className="py-2 font-normal">Grade</th>
               <th className="py-2 text-right font-normal">Price</th>
             </tr>
@@ -77,7 +78,7 @@ export function ReceiptPage() {
                 </td>
                 <td className="py-3 font-mono text-muted">Nº {item.passportNumber}</td>
                 <td className="py-3 text-ink">
-                  {item.grade}
+                  {gradeLabel(item.grade)}
                   {item.keeper === 'partner' && ', confirmed on arrival'}
                 </td>
                 <td className="py-3 text-right font-mono text-ink">
@@ -93,14 +94,9 @@ export function ReceiptPage() {
             ['Subtotal', formatPriceExact(totals.pieces)],
             [
               `${totals.taxLabel}${rate ? `, ${(rate * 100).toFixed(3)}%` : ''}`,
-              totals.tax === null ? 'At collection' : formatPriceExact(totals.tax),
+              formatPriceExact(totals.tax),
             ],
-            [
-              delivery.method === 'courier'
-                ? 'Delivery · your own courier'
-                : 'Collection at the vault',
-              formatPriceExact(totals.delivery),
-            ],
+            ['Delivery · your own courier', formatPriceExact(totals.delivery)],
           ].map(([term, value]) => (
             <div key={term} className="flex justify-between py-2">
               <dt className="text-muted">{term}</dt>
@@ -116,9 +112,9 @@ export function ReceiptPage() {
         <footer className="mt-10 border-t border-line pt-5 text-[11px] leading-relaxed">
           <p className="font-medium text-ink">If it isn’t as described</p>
           <p className="mt-1 text-muted">
-            Tell us within 14 days of delivery if a piece differs from its passport or its
-            photographs, and we take it back for a full refund once it’s checked at Vault 1. You can
-            also change your mind within 24 hours of delivery.
+            Tell us within 24 hours of delivery if a piece differs from its listing or its
+            photographs, and we take it back for a full refund once it’s back in Illinois and
+            checked. You can also change your mind within the same 24 hours.
           </p>
           <p className="mt-4 text-muted">
             Passports open only on samwab.com. Samwab Luxury is not affiliated with any house whose

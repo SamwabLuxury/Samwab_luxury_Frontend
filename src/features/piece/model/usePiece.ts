@@ -40,7 +40,8 @@ function useMockPiece(pieceId: string): PieceResult {
       status: 'ready',
       product,
       details: getPieceDetails(product),
-      record: getPieceRecord(product),
+      // No passport yet means no record to show.
+      record: product.passported === false ? null : getPieceRecord(product),
       related: (findDropOf(product.id)?.pieces ?? products)
         .filter((piece) => piece.id !== product.id && piece.status === 'available')
         .slice(0, RELATED_COUNT),

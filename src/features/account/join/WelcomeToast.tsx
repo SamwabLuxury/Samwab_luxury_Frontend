@@ -8,11 +8,6 @@ export interface WelcomeState {
   shoppingFrom: ShoppingFrom
 }
 
-const currencies: Record<ShoppingFrom, string> = {
-  international: 'US dollars',
-  nigeria: 'naira',
-}
-
 const SHOWN_FOR_MS = 12_000
 
 /** "Welcome, Amara. Your account is ready.": shown on the page she joined from. */
@@ -38,13 +33,10 @@ export function WelcomeToast() {
         <span className="block text-cream">
           Welcome{welcome.firstName ? `, ${welcome.firstName}` : ''}. Your account is ready.
         </span>
-        <span className="block text-cream/70">
-          You’re buying in {currencies[welcome.shoppingFrom]}. Selling and bidding can be switched
-          on from your menu.
-        </span>
+        <span className="block text-cream/70">You’re buying in US dollars.</span>
       </p>
-      <Link to={routes.myVault} className="text-[11px] text-cream underline underline-offset-2">
-        Go to My Vault
+      <Link to={routes.shop} className="text-[11px] text-cream underline underline-offset-2">
+        Shop the pieces
       </Link>
     </div>
   )

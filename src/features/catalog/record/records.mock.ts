@@ -3,6 +3,7 @@
  * Kelly 28 carries the record from the design; other pieces get a record derived from their data.
  */
 import { imageAsset } from '@/shared/ui'
+import { gradeLabel } from '../lib/grade'
 import type { Product } from '../types'
 import type { CustodyEvent, PieceRecord, UpcomingHandOver } from './types'
 
@@ -61,7 +62,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Filmed', 'Seal intact'],
         proof: 'film',
         category: 'seal',
-        image: imageAsset('products/picotin-lock-18.jpg', 'Arrival at Vault 1', 'mist'),
+        image: imageAsset('products/picotin-lock-18.webp', 'Arrival at Vault 1', 'mist'),
       },
       {
         id: 'intake',
@@ -92,7 +93,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Signed'],
         proof: 'signature',
         category: 'check',
-        image: imageAsset('products/classic-flap-medium.jpg', 'Grading table', 'mist'),
+        image: imageAsset('products/classic-flap-medium.webp', 'Grading table', 'mist'),
       },
       {
         id: 'entrupy',
@@ -108,7 +109,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Certificate'],
         proof: 'certificate',
         category: 'check',
-        image: imageAsset('products/datejust-36-jubilee.jpg', 'Entrupy scan', 'wine'),
+        image: imageAsset('products/datejust-36-jubilee.webp', 'Entrupy scan', 'wine'),
       },
       {
         id: 'shelf',
@@ -176,7 +177,7 @@ function deriveRecord(product: Product): PieceRecord {
       date: 'now',
       day: '6 Nov',
       timestamp: '06.11.2026 · 12:00',
-      title: `Graded: ${product.grade}.`,
+      title: `Graded: ${gradeLabel(product.grade)}.`,
       note: `Checked by ${product.checkedBy}`,
       body: `Checked by ${product.checkedBy} and held, insured, until it ships.`,
       tags: ['Insured'],
@@ -206,7 +207,7 @@ function deriveRecord(product: Product): PieceRecord {
     passport: {
       description: [product.inclusions || product.designer, product.year].join(' · '),
       checkedBy: partner ? 'On arrival at Vault 1' : product.checkedBy,
-      condition: product.grade,
+      condition: gradeLabel(product.grade),
       restoration: 'None',
       custody: product.custody,
       verified: !partner,

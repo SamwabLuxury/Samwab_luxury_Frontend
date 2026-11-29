@@ -1,19 +1,17 @@
-import { useMemo, useReducer, type ReactNode } from 'react'
+import { useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { findProduct, type Product } from '@/features/catalog'
 import { BagContext, type BagContextValue } from './bagContext'
-import { bagReducer, type BagState } from './bagReducer'
-
-/** Placeholder bag contents until the cart API exists. */
-const initialState: BagState = {
-  itemIds: ['kelly-28-gold-togo', 'datejust-36-jubilee'],
-  savedIds: [],
-}
+import { bagReducer } from './bagReducer'
+import { loadBag, saveBag } from './bagStorage'
 
 const resolve = (ids: readonly string[]): Product[] =>
-  ids.map(findProduct).filter((product): product is Product => product !== undefined)
+  ids
+    .map(findProduct)
+    .filter((product): product is Product => product !== undefined && !product.demo)
 
 export function BagProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(bagReducer, initialState)
+  const [state, dispatch] = useReducer(bagReducer, undefined, loadBag)
+  useEffect(() => saveBag(state), [state])
 
   const value = useMemo<BagContextValue>(() => {
     const items = resolve(state.itemIds)

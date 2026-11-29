@@ -4,8 +4,11 @@ export { PassportCard } from './components/PassportCard'
 export { ProductCard } from './components/ProductCard'
 export { ProductGrid } from './components/ProductGrid'
 export { ProductRail } from './components/ProductRail'
-export { findProduct, getProduct, products, recentlyViewedIds } from './data/products.mock'
+export { findProduct, getProduct, recentlyViewedIds } from './data/lookup'
+export { demoProducts } from './data/products.mock'
+export { findStockItem, products, type StockItem } from './data/stock'
 export { describeCondition, describeCustody } from './lib/custody'
+export { gradeLabel } from './lib/grade'
 export { getPieceRecord } from './record/records.mock'
 export type {
   CustodyEvent,

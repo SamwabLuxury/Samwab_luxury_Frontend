@@ -1,5 +1,4 @@
 import { EmailSignupForm } from '@/features/newsletter'
-import { capitalise, spellCount } from '@/shared/lib/text'
 import { buttonStyles, ImageBanner, type MediaAsset } from '@/shared/ui'
 import { useCountdown } from '../hooks/useCountdown'
 import { formatDropTime } from '../lib/countdown'
@@ -13,28 +12,6 @@ interface HeroProps {
 }
 
 const bodyClass = 'mt-4 max-w-md text-sm leading-relaxed text-white/80'
-
-/** The drop is on sale. */
-export function LiveHero({ drop, image, ctaHref = '#drop' }: HeroProps & { ctaHref?: string }) {
-  return (
-    <ImageBanner
-      image={image}
-      eyebrow={`${formatDropLabel(drop)} · Now open`}
-      title={`${drop.title}.`}
-    >
-      <p className={bodyClass}>
-        {capitalise(spellCount(drop.pieces.length))} pieces chosen for the way they’ll be used, not
-        the way they’re photographed. Each one passported and checked before it leaves the vault.
-      </p>
-      <a
-        href={ctaHref}
-        className={buttonStyles({ variant: 'light', size: 'sm', className: 'mt-7' })}
-      >
-        Shop the drop
-      </a>
-    </ImageBanner>
-  )
-}
 
 /** Before the reveal: countdown and sign-up. */
 export function TeaserHero({ drop, image }: HeroProps) {

@@ -4,7 +4,7 @@ export type Destination = 'international' | 'nigeria'
 
 export const destinations: Record<Destination, { label: string; currency: string }> = {
   international: { label: 'International', currency: 'USD' },
-  nigeria: { label: 'Nigeria', currency: 'NGN' },
+  nigeria: { label: 'Nigeria', currency: 'USD' },
 }
 
 export interface ShippingContextValue {

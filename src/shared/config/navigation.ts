@@ -14,10 +14,9 @@ export interface NavGroup {
 /** Primary menu under the logo. */
 export const mainNavigation: readonly NavItem[] = [
   { label: 'Shop', to: routes.shop },
-  { label: 'Sell', to: routes.sell },
-  { label: 'The Vault', to: routes.vault },
-  { label: 'Verify a piece', to: routes.verify },
-  { label: 'Journal', to: routes.journal },
+  { label: 'How we check', to: paths.trust('how-we-check') },
+  { label: 'Returns', to: paths.trust('returns') },
+  { label: 'Track an order', to: routes.track },
 ]
 
 /** Link columns in the footer. */
@@ -27,8 +26,6 @@ export const footerNavigation: readonly NavGroup[] = [
     links: [
       { label: 'The current drop', to: `${routes.shop}#drop-pieces` },
       { label: 'All pieces', to: routes.shop },
-      { label: 'Jewellery', to: routes.shop },
-      { label: 'Journal', to: routes.journal },
     ],
   },
   {
@@ -43,9 +40,8 @@ export const footerNavigation: readonly NavGroup[] = [
   {
     title: env.appName,
     links: [
-      { label: 'Sell with us', to: routes.sell },
       { label: 'Official channels', to: paths.trust('channels') },
-      { label: 'Our story', to: routes.journal },
+      { label: 'Not affiliated', to: paths.trust('not-affiliated') },
     ],
   },
 ]

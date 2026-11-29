@@ -1,13 +1,12 @@
 /** Static marketing copy and imagery for the home page. */
 import { imageAsset } from '@/shared/ui'
 import type { PromiseStep } from '../components/AuthenticationSection'
-import type { ServicePanel } from '../components/ServiceSplit'
 import type { CarouselTile } from '../components/VaultCarousel'
 
 export const trustPoints = [
-  'Every piece passported',
-  'Checked by Entrupy',
-  'Insured & vaulted',
+  'Authenticated by LegitApp',
+  'Available worldwide',
+  '24-hour returns',
   'Full refund if it’s ever found not genuine',
 ] as const
 
@@ -15,65 +14,53 @@ export const vaultTiles: readonly CarouselTile[] = [
   {
     id: 'bags',
     label: 'Bags',
-    href: '#vault-bags',
-    image: imageAsset('vault/bags.jpg', 'Black and tan totes', 'mist'),
-  },
-  {
-    id: 'watches',
-    label: 'Watches',
-    href: '#vault-watches',
-    image: imageAsset('vault/watches.jpg', 'A watch on a wooden deck', 'wood'),
-  },
-  {
-    id: 'small-leather',
-    label: 'Small leather goods',
-    href: '#vault-small-leather',
+    href: '/shop',
     image: imageAsset(
-      'vault/small-leather-goods.jpg',
-      'A green top-handle bag with a pink pouch',
+      'products/brooklyn-mm-damier-ebene.webp',
+      'A Damier Ebene messenger bag',
       'mist',
     ),
   },
   {
+    id: 'small-leather',
+    label: 'Small leather goods',
+    href: '/shop',
+    image: imageAsset('products/viennois-wallet-monogram.webp', 'A monogram wallet', 'wine'),
+  },
+  {
     id: 'under-5k',
     label: 'Under $5,000',
-    href: '#vault-under-5k',
-    image: imageAsset('vault/under-5000.jpg', 'Two structured bags on a plinth', 'terracotta'),
+    href: '/shop',
+    image: imageAsset('products/cabata-nano-teal.webp', 'A teal nano tote', 'mist'),
   },
   {
     id: 'new-in',
     label: 'New in',
-    href: '#vault-new-in',
-    image: imageAsset('vault/new-in.jpg', 'A teal flap bag among leaves', 'slate'),
-  },
-  {
-    id: 'back-in-vault',
-    label: 'Back in the vault',
-    href: '#vault-returns',
-    image: imageAsset('vault/back-in-the-vault.jpg', 'A burgundy top-handle bag', 'mist'),
+    href: '/shop',
+    image: imageAsset('products/lucia-maiolica.webp', 'A maiolica-print top-handle bag', 'mist'),
   },
 ]
 
 export const authenticationSteps: readonly PromiseStep[] = [
   {
-    id: 'received',
-    title: 'Received and sealed',
-    body: 'Every piece arrives at our vault in a tamper-evident seal and is logged against its passport number.',
+    id: 'authenticated',
+    title: 'Authenticated before it’s listed',
+    body: 'If a piece is on the site, LegitApp has already authenticated it.',
   },
   {
     id: 'graded',
-    title: 'Graded, every mark photographed',
-    body: 'Specialists grade condition and photograph every scuff, so what you see is exactly what arrives.',
+    title: 'Graded, New to Fair',
+    body: 'Every listing shows the grade, so you know the condition before you buy.',
   },
   {
-    id: 'entrupy',
-    title: 'Checked by Entrupy, with a certificate',
-    body: 'Each piece is independently verified by Entrupy and ships with its certificate.',
+    id: 'courier',
+    title: 'Available worldwide, by your own courier',
+    body: 'Your courier collects in Illinois, USA, and delivers wherever you are.',
   },
   {
-    id: 'insured',
-    title: 'Insured in our vault until it ships',
-    body: 'Pieces stay fully insured in climate-controlled storage until they leave for their new owner.',
+    id: 'returns',
+    title: '24 hours to change your mind',
+    body: 'From delivery. Returns go back to the same Illinois address.',
   },
   {
     id: 'refund',
@@ -83,24 +70,7 @@ export const authenticationSteps: readonly PromiseStep[] = [
 ]
 
 export const authenticationImage = imageAsset(
-  'home/authentication.jpg',
+  'home/authentication.webp',
   'Structured leather bags with riveted straps on a shelf',
   'stone',
 )
-
-export const servicePanels: readonly ServicePanel[] = [
-  {
-    id: 'sell',
-    eyebrow: 'Selling?',
-    title: 'Send a piece in.',
-    cta: { label: 'Start a submission', href: '/sell' },
-    image: imageAsset('home/send-a-piece.jpg', 'Three leather bags laid flat', 'mist'),
-  },
-  {
-    id: 'verify',
-    eyebrow: 'Verify a piece',
-    title: 'Check any passport.',
-    cta: { label: 'Check a passport', href: '/verify' },
-    image: imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine'),
-  },
-]

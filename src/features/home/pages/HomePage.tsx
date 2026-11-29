@@ -6,7 +6,6 @@ import {
   formatDropLabel,
   formatDropTime,
   heroImages,
-  LiveHero,
   nextDrop,
   NextDropSection,
   nextDropPreview,
@@ -21,13 +20,13 @@ import {
 import { paths } from '@/shared/config'
 import { spellCount } from '@/shared/lib/text'
 import { TrustStrip } from '@/shared/ui'
+import { BrandHero } from '../components/BrandHero'
+import { ComingSoon } from '../components/ComingSoon'
 import { AuthenticationSection } from '../components/AuthenticationSection'
-import { ServiceSplit } from '../components/ServiceSplit'
 import { VaultCarousel } from '../components/VaultCarousel'
 import {
   authenticationImage,
   authenticationSteps,
-  servicePanels,
   trustPoints,
   vaultTiles,
 } from '../data/home.content'
@@ -61,7 +60,7 @@ const layouts: Record<DropPhase, PhaseLayout> = {
     showNextDrop: false,
   },
   live: {
-    hero: <LiveHero drop={currentDrop} image={heroImages.live} />,
+    hero: <BrandHero drop={currentDrop} />,
     featured: (
       <DropPiecesSection
         eyebrow={`${formatDropLabel(currentDrop)} · ${currentDrop.title}`}
@@ -96,8 +95,8 @@ export function HomePage() {
         image={authenticationImage}
         link={{ label: 'How we check every piece', to: paths.trust('how-we-check') }}
       />
+      <ComingSoon />
       {layout.showNextDrop && <NextDropSection drop={nextDrop} previews={nextDropPreview} />}
-      <ServiceSplit panels={servicePanels} />
     </>
   )
 }

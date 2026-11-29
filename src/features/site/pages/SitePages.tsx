@@ -102,7 +102,7 @@ export function TermsPage() {
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine')}
+        image={imageAsset('home/check-a-passport.webp', 'A watch on a dark plinth', 'wine')}
         eyebrow="Trust centre"
         title="Terms and policies."
       >
@@ -151,7 +151,7 @@ export function JoinListPage() {
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist')}
+        image={imageAsset('vault/bags.webp', 'Black and tan croc totes', 'mist')}
         eyebrow="The list"
         title="See every drop 24 hours early."
       >

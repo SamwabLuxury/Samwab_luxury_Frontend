@@ -1,5 +1,5 @@
 export { CountdownDisplay } from './components/CountdownDisplay'
-export { EarlyAccessHero, LiveHero, RecapHero, TeaserHero } from './components/DropHeroes'
+export { EarlyAccessHero, RecapHero, TeaserHero } from './components/DropHeroes'
 export { DropPiecesSection } from './components/DropPiecesSection'
 export { NextDropSection } from './components/NextDropSection'
 export { TeaserGrid } from './components/TeaserGrid'

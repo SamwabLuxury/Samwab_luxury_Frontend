@@ -156,14 +156,14 @@ content and as WhatsApp content, built from a real `Order`.
 
 Every image is a named slot under `public/images/`. Until a file exists, the slot shows a
 flat colour close to the photo's dominant tone, so the layout stays intact. Export each
-image from Figma and save it at the matching path (JPG, ideally 2× the displayed size):
+image from Figma and save it at the matching path (WebP, ideally 2× the displayed size):
 
-| Folder               | Files                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `public/images/hero` | `everyday-classics.jpg`, `teaser.jpg`, `early-access.jpg`, `recap.jpg`                                                                            |
-| `…/products`         | One file per product, named by its id in `src/features/catalog/data/products.mock.ts` (e.g. `kelly-28-gold-togo.jpg`, `birkin-30-noir-togo.jpg`). |
-| `…/vault`            | `bags.jpg`, `watches.jpg`, `small-leather-goods.jpg`, `under-5000.jpg`, `new-in.jpg`, `back-in-the-vault.jpg`                                     |
-| `…/home`             | `authentication.jpg`, `send-a-piece.jpg`, `check-a-passport.jpg`                                                                                  |
+| Folder               | Files                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/images/hero` | `everyday-classics.webp`, `teaser.webp`, `early-access.webp`, `recap.webp`                                                                                      |
+| `…/products`         | One file per product, named by its id in `src/features/catalog/data/stock.ts` (real stock) or `products.mock.ts` (demo pieces), e.g. `alma-bb-red-vernis.webp`. |
+| `…/vault`            | `bags.webp`, `watches.webp`, `small-leather-goods.webp`, `under-5000.webp`, `new-in.webp`, `back-in-the-vault.webp`                                             |
+| `…/home`             | `authentication.webp`, `send-a-piece.webp`, `check-a-passport.webp`                                                                                             |
 
 ## Troubleshooting
 

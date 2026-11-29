@@ -78,3 +78,135 @@
   background-position: bottom;
   background-size: 40px 14px;
 }
+
+/* --- Home hero: the logo on near-black, as on the brand artwork --- */
+
+.brand-hero {
+  background: radial-gradient(90% 90% at 72% 42%, #3a1d14 0%, #1a0a07 48%, #0a0403 100%);
+}
+
+.logo-glow {
+  background: radial-gradient(circle, rgb(217 196 160 / 0.22), transparent 68%);
+  animation: logo-breathe 5s ease-in-out infinite;
+}
+
+/* A band of light crossing the monogram, clipped to its shape. */
+.logo-shine {
+  background: linear-gradient(110deg, transparent 42%, rgb(255 248 225 / 0.9) 50%, transparent 58%)
+    no-repeat 160% 0 / 260% 100%;
+  mask: url('/images/brand/monogram.webp') center / 100% 100% no-repeat;
+  animation: logo-shine 5s ease-in-out infinite;
+}
+
+.marquee {
+  animation: marquee 45s linear infinite;
+}
+
+/* The hero's tab line fills over this long, then the next scene begins. */
+.scene-timer {
+  transform-origin: left;
+  animation: scene-timer 9s linear forwards;
+}
+
+.stage-in {
+  animation: stage-in 700ms ease-out;
+}
+
+.route-draw {
+  stroke-dasharray: 1;
+  animation: route-draw 1.4s ease-out;
+}
+
+@keyframes scene-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A band of light passing over a photo being checked. */
+.scan-line {
+  background: linear-gradient(transparent, rgb(255 241 201 / 0.55), transparent);
+  animation: scan-line 3.2s ease-in-out infinite alternate;
+}
+
+.bid-pop {
+  animation: bid-pop 350ms ease-out;
+}
+
+.ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 1.8s ease-out infinite;
+}
+
+@keyframes scan-line {
+  from {
+    top: -15%;
+  }
+  to {
+    top: 95%;
+  }
+}
+
+@keyframes bid-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ping {
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes logo-breathe {
+  50% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes logo-shine {
+  0%,
+  30% {
+    background-position: 160% 0;
+  }
+  75%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-glow,
+  .logo-shine,
+  .marquee,
+  .scene-timer,
+  .stage-in,
+  .route-draw,
+  .bid-pop {
+    animation: none;
+  }
+}

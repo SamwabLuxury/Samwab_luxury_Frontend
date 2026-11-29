@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { routes } from '@/shared/config'
+import { paths, routes } from '@/shared/config'
 import type { EmailContent, MessageAction } from '../types'
 
 /**
@@ -278,7 +278,7 @@ function Actions({
 
 const footerLinks = [
   { label: 'Track an order', href: routes.track },
-  { label: 'Returns', href: routes.myVault },
+  { label: 'Returns', href: paths.trust('returns') },
   { label: 'Concierge on WhatsApp', href: routes.concierge },
 ] as const
 

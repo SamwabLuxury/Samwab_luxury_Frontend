@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { AppProviders } from '@/app/providers/AppProviders'
+import { BAG_KEY } from '@/features/bag'
 import { appRoutes } from './routes'
 
 let currentRouter: ReturnType<typeof createMemoryRouter> | undefined
@@ -10,6 +11,11 @@ let currentRouter: ReturnType<typeof createMemoryRouter> | undefined
 /** Navigates the app mounted by the last renderAt call, keeping its signed-in session. */
 function renderAgainAt(path: string) {
   void currentRouter?.navigate(path)
+}
+
+/** Puts pieces in the bag kept on this browser, before the app is mounted. */
+function fillBag(...itemIds: string[]) {
+  localStorage.setItem(BAG_KEY, JSON.stringify({ itemIds, savedIds: [] }))
 }
 
 function renderAt(path: string) {
@@ -36,13 +42,102 @@ describe('home', () => {
   })
 })
 
+describe('home hero', () => {
+  it('rolls the real pieces past, each opening its page, and can be paused', async () => {
+    renderAt('/')
+    const strip = screen.getByRole('list', { name: 'Pieces in this drop' })
+    expect(within(strip).getAllByRole('link')).toHaveLength(8)
+    expect(within(strip).getByRole('link', { name: /Alma BB/ })).toHaveAttribute(
+      'href',
+      '/piece/alma-bb-red-vernis',
+    )
+    expect(
+      screen.getByRole('img', { name: 'Samwab Luxury, vintage bags and accessories' }),
+    ).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Roll the Samwab Luxury emblem' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pause animation' }))
+    expect(strip.parentElement).not.toHaveClass('marquee')
+    expect(screen.getByRole('button', { name: 'Play animation' })).toBeInTheDocument()
+  })
+
+  it('shows what Samwab does, scene by scene', async () => {
+    renderAt('/')
+    const open = (name: string) => userEvent.click(screen.getByRole('tab', { name }))
+
+    await open('Featured pieces')
+    const panel = screen.getByRole('tabpanel', { name: 'Featured pieces' })
+    expect(within(panel).getByRole('heading', { name: 'Alma BB, red Vernis' })).toBeInTheDocument()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Next' }))
+    expect(within(panel).getByRole('heading', { name: 'Saddle bag, Oblique' })).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: 'See this piece' })).toHaveAttribute(
+      'href',
+      '/piece/saddle-bag-oblique',
+    )
+
+    await open('Worldwide')
+    const worldwide = screen.getByRole('tabpanel', { name: 'Worldwide' })
+    await userEvent.click(within(worldwide).getByRole('button', { name: 'London' }))
+    expect(
+      screen.getByRole('img', { name: /routes from Illinois to 10 cities.*London highlighted/ }),
+    ).toBeInTheDocument()
+
+    await open('24-hour returns')
+    const slider = screen.getByRole('slider')
+    expect(screen.getByRole('img', { name: '18 hours left to return' })).toBeInTheDocument()
+    fireEvent.change(slider, { target: { value: '25' } })
+    expect(screen.getByText('The return window has closed.')).toBeInTheDocument()
+  })
+
+  it('moves on when a scene’s time is up, and by arrow key', async () => {
+    renderAt('/')
+    const tab = (name: string) => screen.getByRole('tab', { name })
+    // jsdom has no AnimationEvent, so React listens for the prefixed name here.
+    fireEvent(
+      tab('The drop').querySelector('.scene-timer')!,
+      new Event('webkitAnimationEnd', { bubbles: true }),
+    )
+    expect(tab('Featured pieces')).toHaveAttribute('aria-selected', 'true')
+    tab('Featured pieces').focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(tab('Authenticated')).toHaveFocus()
+    expect(tab('Authenticated')).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('coming soon', () => {
+  it('lets visitors try what’s next, marked as examples', async () => {
+    renderAt('/')
+    const section = screen.getByRole('region', { name: 'Where Samwab is going next' })
+    const open = async (name: string) => {
+      await userEvent.click(within(section).getByRole('tab', { name }))
+      return within(screen.getByRole('tabpanel', { name }))
+    }
+    expect(within(section).getAllByText(/^Coming soon/).length).toBeGreaterThan(1)
+
+    const auction = await open('Auctions')
+    expect(auction.getByText('Example auction')).toBeInTheDocument()
+    await userEvent.click(auction.getByRole('button', { name: 'Try a bid of $1,100' }))
+    expect(auction.getByText('$1,100')).toBeInTheDocument()
+
+    const consign = await open('Consignment')
+    await userEvent.click(consign.getByRole('button', { name: 'You’re paid' }))
+    expect(consign.getByRole('status')).toHaveTextContent('After the return window closes.')
+
+    const match = await open('Nearest match')
+    expect(match.getByRole('status')).toHaveTextContent('Nearest example buyer: New York')
+    await userEvent.click(match.getByRole('button', { name: 'Accra' }))
+    expect(match.getByRole('status')).toHaveTextContent('Nearest example buyer: Lagos')
+  })
+})
+
 describe('shop', () => {
   it('leads with the open drop, then the vault', () => {
     renderAt('/shop')
     expect(
       screen.getByRole('heading', { level: 1, name: 'Drop 03 · Everyday Classics' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('6 of 8 pieces left')).toBeInTheDocument()
+    expect(screen.getByText('8 of 8 pieces left')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'The rest of the vault' })).toBeInTheDocument()
   })
 
@@ -81,7 +176,20 @@ describe('shop', () => {
 })
 
 describe('bag', () => {
+  it('starts empty, and keeps what was added after a reload', async () => {
+    renderAt('/piece/garden-dionysus-mini')
+    expect(screen.getByRole('link', { name: 'Bag (0)' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add to bag' }))
+    cleanup()
+    renderAt('/bag')
+    expect(screen.getByRole('link', { name: 'Bag (1)' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Garden Dionysus mini chain bag' }),
+    ).toBeInTheDocument()
+  })
+
   it('lists the pieces and keeps the header count in sync', async () => {
+    fillBag('alma-bb-red-vernis', 'saddle-bag-oblique')
     renderAt('/bag')
     expect(screen.getByRole('heading', { level: 1, name: 'Your bag' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Bag (2)' })).toBeInTheDocument()
@@ -91,12 +199,11 @@ describe('bag', () => {
     expect(screen.getByRole('link', { name: 'Bag (1)' })).toBeInTheDocument()
   })
 
-  it('asks for a delivery method before checkout', async () => {
+  it('offers only the member’s own courier', () => {
+    fillBag('alma-bb-red-vernis')
     renderAt('/bag')
-    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Choose how you’d like to receive your pieces.',
-    )
+    expect(screen.getByText('Send your own courier')).toBeInTheDocument()
+    expect(screen.queryByText(/Collect from the vault/)).not.toBeInTheDocument()
   })
 })
 
@@ -125,15 +232,13 @@ describe('account', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
   })
 
-  it('opens the account menu with roles and signs out', async () => {
+  it('opens the account menu and signs out', async () => {
     renderAt('/sign-in')
     await signInThroughForm()
     await userEvent.click(screen.getByRole('button', { name: 'Account menu for Amara Bello' }))
 
     const menu = screen.getByRole('dialog', { name: 'Account' })
-    expect(within(menu).getByText('In use')).toBeInTheDocument()
-    expect(within(menu).getByRole('button', { name: 'Switch' })).toBeInTheDocument()
-    expect(within(menu).getByRole('link', { name: 'Set up' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Track an order' })).toBeInTheDocument()
 
     await userEvent.click(within(menu).getByRole('button', { name: 'Sign out' }))
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
@@ -206,14 +311,14 @@ describe('join Samwab', () => {
     await userEvent.type(within(dialog()).getByLabelText('Confirm password'), 'n')
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
 
-    // 4 · Names, and Nigeria explains naira and delivery.
+    // 4 · Names, and Nigeria is priced in dollars too.
     expect(
       await screen.findByRole('dialog', { name: 'What should we call you?' }),
     ).toBeInTheDocument()
     await userEvent.type(within(dialog()).getByLabelText('First name'), 'Ngozi')
     await userEvent.type(within(dialog()).getByLabelText('Last name'), 'Okafor')
-    await userEvent.click(within(dialog()).getByLabelText('Nigeria · NGN'))
-    expect(within(dialog()).getByText(/Prices in naira/)).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByLabelText('Nigeria · USD'))
+    expect(within(dialog()).getByText(/Prices in US dollars/)).toBeInTheDocument()
     await userEvent.click(within(dialog()).getByLabelText('International · USD'))
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
 
@@ -273,9 +378,11 @@ describe('join Samwab', () => {
 })
 
 describe('piece page', () => {
-  it('shows the lot, the three numbered sections and other lots', () => {
+  it('shows the lot, the three numbered sections and other pieces', () => {
     renderAt('/piece/kelly-28-gold-togo')
     expect(screen.getByRole('heading', { level: 1, name: 'Kelly 28' })).toBeInTheDocument()
+    expect(screen.getByText(/It isn’t for sale/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to bag' })).not.toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Seven marks, each on the map' }),
     ).toBeInTheDocument()
@@ -283,7 +390,7 @@ describe('piece page', () => {
     expect(
       screen.getByRole('heading', { name: 'Its record, and every hand it passed through' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Other lots in Drop 03' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'More from the vault' })).toBeInTheDocument()
   })
 
   it('explains on-arrival checks for partner-held pieces', () => {
@@ -300,25 +407,96 @@ describe('piece page', () => {
   })
 })
 
+describe('real stock', () => {
+  it('shows the sheet’s details, and no passport or price claims it doesn’t have', () => {
+    renderAt('/piece/alma-bb-red-vernis')
+    expect(screen.getByRole('heading', { level: 1, name: 'Alma BB' })).toBeInTheDocument()
+    expect(screen.getByText('23 × 17 × 11 cm')).toBeInTheDocument()
+    expect(screen.getByText('SW-0002')).toBeInTheDocument()
+    expect(screen.getByText('By LegitApp, before it was listed.')).toBeInTheDocument()
+    expect(screen.getByText('Your courier collects it in Illinois, USA.')).toBeInTheDocument()
+    expect(screen.queryByText('Fair price for this piece')).not.toBeInTheDocument()
+    expect(screen.queryByText(/each on the map/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: /^Passport/ })).not.toBeInTheDocument()
+  })
+
+  it('can be bought by shoppers in Nigeria', async () => {
+    renderAt('/piece/lady-lock-python')
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+    expect(screen.getByText(/Shipping to: Nigeria/)).toBeInTheDocument()
+    expect(screen.getByText('Available worldwide', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to bag' })).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(/Exotic skin/)
+  })
+})
+
 describe('checkout', () => {
+  beforeEach(() => fillBag('alma-bb-red-vernis', 'saddle-bag-oblique'))
+
   it('takes a member from bag to a confirmed order, and empties the bag', async () => {
     const router = renderAt('/sign-in')
     await signInThroughForm()
     await router.navigate('/checkout')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pay $25,150' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pay $5,117' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('radio', { name: /Collect from the vault/ }))
-    expect(screen.getByRole('button', { name: 'Pay $23,100 + tax' })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Collect from the vault/ })).not.toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Card number'), '4242 4242 4242 4242')
     await userEvent.type(screen.getByLabelText('MM / YY'), '12 / 29')
     await userEvent.type(screen.getByLabelText('CVC'), '123')
-    await userEvent.click(screen.getByRole('button', { name: 'Pay $23,100 + tax' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pay $5,117' }))
 
     expect(await screen.findByRole('heading', { name: 'Thank you, Amara.' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/orders/2611-0043')
+  })
+
+  it('lets a guest join on the way to checkout, asks for an address, and delivers to it', async () => {
+    const router = renderAt('/checkout')
+    await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+    const dialog = () => within(screen.getByRole('dialog'))
+    await userEvent.type(dialog().getByLabelText('Email'), 'ngozi@example.com')
+    await userEvent.click(dialog().getByRole('button', { name: 'Continue' }))
+    await userEvent.type(await dialog().findByLabelText('Digit 1'), '481920')
+    await userEvent.click(dialog().getByRole('button', { name: 'Confirm' }))
+    await userEvent.type(await dialog().findByLabelText('Password'), 'quiet-gold-lantern')
+    await userEvent.type(dialog().getByLabelText('Confirm password'), 'quiet-gold-lantern')
+    await userEvent.click(dialog().getByRole('button', { name: 'Continue' }))
+    await userEvent.type(await dialog().findByLabelText('First name'), 'Ngozi')
+    await userEvent.type(dialog().getByLabelText('Last name'), 'Okafor')
+    await userEvent.click(dialog().getByLabelText('Nigeria · USD'))
+    await userEvent.click(dialog().getByRole('button', { name: 'Continue' }))
+    await userEvent.click(await dialog().findByLabelText(/I agree to the/))
+    await userEvent.click(dialog().getByRole('button', { name: 'Create my account' }))
+
+    expect(await screen.findByLabelText('Country')).toHaveValue('Nigeria')
+    expect(router.state.location.pathname).toBe('/checkout')
+    await userEvent.type(screen.getByLabelText('Card number'), '4242 4242 4242 4242')
+    await userEvent.type(screen.getByLabelText('MM / YY'), '12 / 29')
+    await userEvent.type(screen.getByLabelText('CVC'), '123')
+    await userEvent.type(screen.getByLabelText('Address'), '   ')
+    await userEvent.type(screen.getByLabelText('City'), 'Lekki')
+    await userEvent.click(screen.getByRole('button', { name: 'Pay $4,700' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please add the address')
+
+    await userEvent.type(screen.getByLabelText('Address'), '12 Admiralty Way')
+    await userEvent.click(screen.getByRole('button', { name: 'Pay $4,700' }))
+    expect(await screen.findByRole('heading', { name: 'Thank you, Ngozi.' })).toBeInTheDocument()
+    expect(screen.getByText(/12 Admiralty Way · Lekki/)).toBeInTheDocument()
+    expect(screen.getAllByText('Authenticated')).toHaveLength(2)
+    expect(screen.getAllByText(/Your courier collects it in Illinois, USA/)).toHaveLength(2)
+  })
+
+  it('changes the delivery address, and the sales tax with it', async () => {
+    const router = renderAt('/sign-in')
+    await signInThroughForm()
+    await router.navigate('/checkout')
+    await userEvent.click(await screen.findByRole('button', { name: 'Change delivery address' }))
+    await userEvent.selectOptions(screen.getByLabelText('State'), 'CA')
+    expect(screen.getByRole('button', { name: 'Pay $4,700' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Use my saved address' }))
+    expect(screen.getByRole('button', { name: 'Pay $5,117' })).toBeInTheDocument()
   })
 
   it('opens the receipt for the design order', () => {
@@ -580,21 +758,19 @@ describe('utility pages', () => {
     expect(router.state.location.pathname).toBe('/shop')
   })
 
-  it('searches pieces and opens a passport from six digits', async () => {
+  it('searches pieces and item codes', async () => {
     const router = renderAt('/')
-    await userEvent.click(
-      screen.getByRole('button', { name: /Search pieces, houses or a passport/ }),
-    )
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'Kelly')
+    await userEvent.click(screen.getByRole('button', { name: /Search pieces or houses/ }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'Saddle')
     expect(
       within(screen.getByRole('dialog', { name: 'Search' })).getByRole('link', {
-        name: /Kelly 28, Gold Togo/,
+        name: /Saddle bag, Oblique/,
       }),
     ).toBeInTheDocument()
 
     await userEvent.clear(screen.getByRole('searchbox', { name: 'Search' }))
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), '004217{Enter}')
-    expect(router.state.location.pathname).toBe('/verify')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'SW-0018{Enter}')
+    expect(router.state.location.pathname).toBe('/piece/twist-epi-pink')
   })
 })
 

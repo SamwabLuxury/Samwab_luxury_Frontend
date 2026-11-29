@@ -17,7 +17,7 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
       <Navigate
         to={routes.signIn}
         replace
-        state={{ from: `${location.pathname}${location.search}` }}
+        state={{ from: `${location.pathname}${location.search}`, membersOnly: true }}
       />
     )
   }

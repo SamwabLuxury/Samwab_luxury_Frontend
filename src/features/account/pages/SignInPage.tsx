@@ -13,7 +13,8 @@ export function SignInPage() {
   const { user, signIn, auth } = useSession()
   const navigate = useNavigate()
   const location = useLocation()
-  const returnTo = (location.state as { from?: string } | null)?.from ?? routes.home
+  const state = location.state as { from?: string; membersOnly?: boolean } | null
+  const returnTo = state?.from ?? routes.home
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -42,7 +43,11 @@ export function SignInPage() {
     navigate(returnTo, { replace: true })
   }
 
-  const join = joinLink(returnTo, email)
+  // "Join" opens over the page she came from; a members-only page would send her back here, so it
+  // opens over the shop and takes her there afterwards.
+  const join = state?.membersOnly
+    ? joinLink(routes.shop, email, returnTo)
+    : joinLink(returnTo, email)
 
   if (error?.code === 'no_account') {
     return (

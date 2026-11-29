@@ -1,10 +1,11 @@
 /**
- * Placeholder piece content until the catalogue API exists.
+ * Piece content: real stock from its sheet details, demo pieces from the design.
  * Kelly 28 and the Arco Tote carry the content from the design; other pieces get details
  * derived from their catalogue data so every piece page renders fully.
  */
-import type { Product } from '@/features/catalog'
+import { findStockItem, gradeLabel, type Product } from '@/features/catalog'
 import type { ComparableSale, GalleryShot, PieceDetails, PricingBreakdown } from '../types'
+import { stockDetails } from './stockDetails'
 
 const gallery = (product: Product, captions: readonly string[]): GalleryShot[] => {
   const framings = [
@@ -25,11 +26,11 @@ const gallery = (product: Product, captions: readonly string[]): GalleryShot[] =
 
 /** Average of the comparables, adjusted line by line to land exactly on the asking price. */
 function derivePricing(product: Product): PricingBreakdown {
-  const { low, high } = product.fairPrice
+  const { low, high } = product.fairPrice ?? { low: product.price, high: product.price }
   const mid = Math.round((low + high) / 2)
   const comparables: ComparableSale[] = [
     { id: 'c1', price: low, date: 'Oct 2026', note: 'Very good' },
-    { id: 'c2', price: mid, date: 'Sep 2026', note: product.grade },
+    { id: 'c2', price: mid, date: 'Sep 2026', note: gradeLabel(product.grade) },
     { id: 'c3', price: high, date: 'Aug 2026', note: 'Excellent, full set' },
   ]
   const average = Math.round(
@@ -42,7 +43,7 @@ function derivePricing(product: Product): PricingBreakdown {
       {
         id: 'condition',
         label: 'Condition and completeness',
-        note: `${product.grade}${product.inclusions ? `, ${product.inclusions}` : ''}`,
+        note: `${gradeLabel(product.grade)}${product.inclusions ? `, ${product.inclusions}` : ''}`,
         amount: product.price - average,
       },
     ],
@@ -53,7 +54,7 @@ function derivePricing(product: Product): PricingBreakdown {
 function deriveDetails(product: Product): PieceDetails {
   return {
     subtitle: [product.inclusions, product.year].filter(Boolean).join(' · '),
-    description: `${product.designer} ${product.name}, graded ${product.grade.toLowerCase()} and passported before it was listed. Every mark is photographed and on the map below.`,
+    description: `${product.designer} ${product.name}, graded ${gradeLabel(product.grade).toLowerCase()} and passported before it was listed. Every mark is photographed and on the map below.`,
     gallery: gallery(product, ['Front', 'Back', 'Detail', 'Hardware', 'Interior', 'Base']),
     marksPhoto: product.image,
     marks: [
@@ -77,7 +78,7 @@ function deriveDetails(product: Product): PieceDetails {
       { label: 'Designer', value: product.designer },
       { label: 'Model', value: product.name },
       { label: 'Year', value: String(product.year) },
-      { label: 'Grade', value: product.grade },
+      { label: 'Grade', value: gradeLabel(product.grade) },
       { label: 'Checked by', value: product.checkedBy },
       { label: 'Custody', value: product.custody },
       { label: 'Passport', value: `Nº ${product.passportNumber}` },
@@ -188,5 +189,7 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
 
 /** Everything the piece page shows about a piece beyond its catalogue card. */
 export function getPieceDetails(product: Product): PieceDetails {
+  const item = findStockItem(product.id)
+  if (item) return stockDetails(item, product)
   return (authored[product.id] ?? deriveDetails)(product)
 }

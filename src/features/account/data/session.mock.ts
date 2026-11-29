@@ -50,6 +50,10 @@ export const demoUser: SessionUser = {
 export function formatAddress(address: PostalAddress, separator = ', '): string {
   return [
     [address.line1, address.line2].filter(Boolean).join(', '),
-    `${address.city}, ${address.region} ${address.postcode}`,
-  ].join(separator)
+    [address.city, [address.region, address.postcode].filter(Boolean).join(' ')]
+      .filter(Boolean)
+      .join(', '),
+  ]
+    .filter(Boolean)
+    .join(separator)
 }
