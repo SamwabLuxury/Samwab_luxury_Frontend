@@ -1,68 +1,77 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { routes } from '@/shared/config'
-import { AppleLogo, Button, CodeInput, Field, GoogleLogo, TextButton, TextInput } from '@/shared/ui'
+import { Button, buttonStyles, Field, PasswordInput, TextButton, TextInput } from '@/shared/ui'
 import { AuthFrame } from '../components/AuthFrame'
-import { demoUser } from '../data/session.mock'
+import { SocialButtons } from '../components/SocialButtons'
+import { joinLink } from '../join/joinLink'
+import { AuthError } from '../model/authService'
 import { useSession } from '../model/useSession'
 
-const CODE_LENGTH = 6
-
-/**
- * Passwordless sign-in: email, then a 6-digit code.
- * Placeholder until authentication exists: any complete code signs in the demo member.
- */
+/** Email and password sign-in, with a way into "Join Samwab" for new members. */
 export function SignInPage() {
-  const { user, signIn } = useSession()
+  const { user, signIn, auth } = useSession()
   const navigate = useNavigate()
   const location = useLocation()
   const returnTo = (location.state as { from?: string } | null)?.from ?? routes.home
 
-  const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<AuthError | null>(null)
+  const [busy, setBusy] = useState(false)
 
   if (user) return <Navigate to={returnTo} replace />
 
-  function finish() {
-    signIn(email ? { ...demoUser, email } : demoUser)
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      signIn(await auth.signIn(email, password))
+      navigate(returnTo, { replace: true })
+    } catch (caught) {
+      setError(caught instanceof AuthError ? caught : new AuthError('invalid', 'Please try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function social(provider: 'apple' | 'google') {
+    if (!auth.socialSignIn) return
+    signIn(await auth.socialSignIn(provider))
     navigate(returnTo, { replace: true })
   }
 
-  function submitEmail(event: FormEvent) {
-    event.preventDefault()
-    setStep('code')
-  }
+  const join = joinLink(returnTo, email)
 
-  function submitCode(event: FormEvent) {
-    event.preventDefault()
-    if (code.length === CODE_LENGTH) finish()
-  }
-
-  if (step === 'code') {
+  if (error?.code === 'no_account') {
     return (
       <AuthFrame>
-        <h1 className="font-serif text-3xl font-normal">Check your email</h1>
+        <h1 className="font-serif text-3xl font-normal">We couldn’t find that account</h1>
         <p className="mt-2 text-xs leading-relaxed text-muted">
-          We sent a {CODE_LENGTH}-digit code to {email}. It works for 10 minutes.
+          There’s no Samwab account for {email} yet. You can create one with this email in about a
+          minute.
         </p>
-        <form onSubmit={submitCode} className="mt-6">
-          <CodeInput length={CODE_LENGTH} value={code} onChange={setCode} />
-          <Button type="submit" disabled={code.length < CODE_LENGTH} className="mt-5 h-11 w-full">
-            Continue
-          </Button>
-        </form>
-        <p className="mt-4 flex flex-wrap gap-x-1 text-[11px] text-muted">
-          Didn’t arrive?
-          <TextButton onClick={() => setCode('')}>Send a new code</TextButton>·
-          <TextButton
-            onClick={() => {
-              setCode('')
-              setStep('email')
-            }}
-          >
-            Use a different email
-          </TextButton>
+        <Link
+          to={join.to}
+          state={join.state}
+          className={buttonStyles({ className: 'mt-6 h-11 w-full' })}
+        >
+          Create an account with this email
+        </Link>
+        <Button
+          variant="outline"
+          className="mt-2.5 h-11 w-full"
+          onClick={() => {
+            setError(null)
+            setEmail('')
+            setPassword('')
+          }}
+        >
+          Try a different email
+        </Button>
+        <p className="mt-5 text-[10px] text-muted">
+          Signed up with Apple or Google before? Use the same button you used then.
         </p>
       </AuthFrame>
     )
@@ -70,14 +79,13 @@ export function SignInPage() {
 
   return (
     <AuthFrame>
-      <h1 className="font-serif text-3xl font-normal">Sign in or create an account</h1>
+      <h1 className="font-serif text-3xl font-normal">Sign in</h1>
       <p className="mt-2 text-xs leading-relaxed text-muted">
-        One account to buy, sell and bid. You start as a buyer; selling and bidding are switched on
-        when you need them.
+        One account to buy, sell and bid, with every order and passport in one place.
       </p>
 
-      <form onSubmit={submitEmail} className="mt-6">
-        <Field label="Email">
+      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <Field label="Email" error={error?.field === 'email' ? error.message : undefined}>
           <TextInput
             type="email"
             required
@@ -87,32 +95,31 @@ export function SignInPage() {
             onChange={(event) => setEmail(event.target.value)}
           />
         </Field>
-        <Button type="submit" className="mt-4 h-11 w-full">
-          Continue
+        <Field label="Password" error={error?.field === 'password' ? error.message : undefined}>
+          <PasswordInput
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </Field>
+        {error && !error.field && (
+          <p role="alert" className="text-[11px] text-danger">
+            {error.message}
+          </p>
+        )}
+        <Button type="submit" disabled={busy || !email || !password} className="h-11 w-full">
+          {busy ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>
-      <p className="mt-3 text-[10px] text-muted">
-        We email you a {CODE_LENGTH}-digit code. No password to remember; add one later in Settings
-        if you like.
-      </p>
 
-      <div className="my-5 flex items-center gap-3 text-[10px] text-muted">
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
-      </div>
-      <div className="space-y-2.5">
-        <Button variant="outline" className="h-11 w-full gap-2.5" onClick={finish}>
-          <AppleLogo />
-          Continue with Apple
-        </Button>
-        <Button variant="outline" className="h-11 w-full gap-2.5" onClick={finish}>
-          <GoogleLogo />
-          Continue with Google
-        </Button>
-      </div>
-      <p className="mt-5 text-[10px] text-muted">
-        By continuing you agree to our Terms and Privacy notice.
+      {auth.socialSignIn && <SocialButtons onChoose={(provider) => void social(provider)} />}
+
+      <p className="mt-5 flex flex-wrap gap-x-1 text-[11px] text-muted">
+        New to Samwab?
+        <TextButton onClick={() => navigate(join.to, { state: join.state })}>
+          Create an account
+        </TextButton>
       </p>
     </AuthFrame>
   )

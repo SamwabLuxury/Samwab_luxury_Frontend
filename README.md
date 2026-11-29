@@ -38,6 +38,8 @@ The app runs on placeholder data by default. To load the shop and piece pages fr
   components already use (`toProduct`, `toPieceDetails`, `toDrop`). Components don't know which
   source the data came from.
 - **Wired so far:**
+  - Sign-in (email and password) and "Join Samwab" (email and password, the emailed code, name,
+    terms and drop emails), restoring the login on reload.
   - The shop's vault grid, filters and counts.
   - The piece page, including sold pieces and the price explainer.
   - Drops can be fetched and mapped, but the home page still uses placeholder drops.

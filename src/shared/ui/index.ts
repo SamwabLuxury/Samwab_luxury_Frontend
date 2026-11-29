@@ -18,7 +18,9 @@ export { Field } from './Field'
 export { HorizontalScroller } from './HorizontalScroller'
 export {
   ArrowRightIcon,
+  CheckIcon,
   ChevronDownIcon,
+  CloseIcon,
   FilterIcon,
   MinusIcon,
   PlusIcon,
@@ -45,8 +47,11 @@ export { StatusCard, type StatusFact } from './StatusCard'
 export { TextButton, TextLink } from './TextLink'
 export { textLinkStyles, type TextLinkSize } from './textLink.styles'
 export { TextInput } from './TextInput'
+export { textInputStyles } from './textInput.styles'
 export { TrustStrip } from './TrustStrip'
 export { Modal } from './Modal'
 export { StepList } from './StepList'
 export { Monogram, Wordmark } from './Wordmark'
 export { ZoomLens } from './ZoomLens'
+export { Checkbox } from './Checkbox'
+export { PasswordInput } from './PasswordInput'

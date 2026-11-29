@@ -60,3 +60,19 @@ export function FilterIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="m3.5 8.5 3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

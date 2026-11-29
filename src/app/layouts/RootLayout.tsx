@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { JoinModal, WelcomeToast } from '@/features/account'
 import { ConciergeDrawer } from './components/ConciergeDrawer'
 import { SiteFooter } from './components/SiteFooter'
 import { SiteHeader } from './components/SiteHeader'
@@ -12,6 +13,8 @@ export function RootLayout() {
       </main>
       <SiteFooter />
       <ConciergeDrawer />
+      <JoinModal />
+      <WelcomeToast />
     </div>
   )
 }

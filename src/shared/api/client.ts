@@ -11,6 +11,11 @@ export interface RequestOptions {
   /** Required by POST /orders/: a new UUID per press of Pay, reused only to retry. */
   idempotencyKey?: string
   signal?: AbortSignal
+  /**
+   * Error statuses that are an answer, not a failure: their body is returned instead of thrown.
+   * Login uses 401 to say "signed out" or "a step is still pending".
+   */
+  answerStatuses?: readonly number[]
 }
 
 const CSRF_COOKIE = 'csrftoken'
@@ -76,7 +81,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw ApiError.network()
   }
 
-  if (!response.ok) throw await ApiError.fromResponse(response)
+  if (!response.ok && !options.answerStatuses?.includes(response.status)) {
+    throw await ApiError.fromResponse(response)
+  }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }

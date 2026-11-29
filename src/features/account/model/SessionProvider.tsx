@@ -1,22 +1,51 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SessionUser } from '../data/session.mock'
+import { authService as defaultAuthService, type AuthService } from './authService'
 import { SessionContext, type SessionContextValue } from './sessionContext'
 
 interface SessionProviderProps {
   children: ReactNode
   /** Starting session; visitors are signed out by default. */
   initialUser?: SessionUser | null
+  /** Where accounts live; placeholder accounts unless the app runs against the API. */
+  auth?: AuthService
 }
 
-/** Holds who is signed in. Swap the internals for real authentication later; consumers won't change. */
-export function SessionProvider({ children, initialUser = null }: SessionProviderProps) {
+/** Holds who is signed in, restoring an existing login when the app opens. */
+export function SessionProvider({
+  children,
+  initialUser = null,
+  auth = defaultAuthService,
+}: SessionProviderProps) {
   const [user, setUser] = useState<SessionUser | null>(initialUser)
+  const [restoring, setRestoring] = useState(initialUser === null && auth.restoresSession)
+
+  useEffect(() => {
+    if (!restoring) return undefined
+    let active = true
+    auth
+      .restore()
+      .catch(() => null)
+      .then((restored) => {
+        if (!active) return
+        if (restored) setUser((current) => current ?? restored)
+        setRestoring(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [auth, restoring])
 
   const value = useMemo<SessionContextValue>(
     () => ({
       user,
+      status: restoring ? 'restoring' : 'ready',
+      auth,
       signIn: setUser,
-      signOut: () => setUser(null),
+      signOut: () => {
+        setUser(null)
+        void auth.signOut()
+      },
       setMode: (mode) => setUser((current) => (current ? { ...current, mode } : current)),
       enableRole: (role, summary) =>
         setUser((current) =>
@@ -25,7 +54,7 @@ export function SessionProvider({ children, initialUser = null }: SessionProvide
             : current,
         ),
     }),
-    [user],
+    [user, restoring, auth],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

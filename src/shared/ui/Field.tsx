@@ -4,15 +4,22 @@ import { cn } from '@/shared/lib/cn'
 interface FieldProps {
   label: string
   hint?: ReactNode
-  /** A single input/select/textarea; the field wires its id and aria-describedby. */
-  children: ReactElement<{ id?: string; 'aria-describedby'?: string }>
+  /** Shown in place of the hint, in red, and marks the control invalid. */
+  error?: ReactNode
+  /** A single input/select/textarea; the field wires its id, description and validity. */
+  children: ReactElement<{
+    id?: string
+    'aria-describedby'?: string
+    'aria-invalid'?: boolean
+  }>
   className?: string
 }
 
-/** Small caps label above a form control, with an optional hint underneath. */
-export function Field({ label, hint, children, className }: FieldProps) {
+/** Small caps label above a form control, with an optional hint or error underneath. */
+export function Field({ label, hint, error, children, className }: FieldProps) {
   const id = useId()
-  const hintId = `${id}-hint`
+  const noteId = `${id}-note`
+  const note = error ?? hint
   return (
     <div className={className}>
       <label
@@ -21,10 +28,18 @@ export function Field({ label, hint, children, className }: FieldProps) {
       >
         {label}
       </label>
-      {cloneElement(children, { id, ...(hint ? { 'aria-describedby': hintId } : {}) })}
-      {hint && (
-        <p id={hintId} className={cn('mt-1.5 text-[10px] text-muted')}>
-          {hint}
+      {cloneElement(children, {
+        id,
+        ...(note ? { 'aria-describedby': noteId } : {}),
+        ...(error ? { 'aria-invalid': true } : {}),
+      })}
+      {note && (
+        <p
+          id={noteId}
+          role={error ? 'alert' : undefined}
+          className={cn('mt-1.5 text-[10px]', error ? 'text-danger' : 'text-muted')}
+        >
+          {note}
         </p>
       )}
     </div>

@@ -100,23 +100,24 @@ describe('bag', () => {
   })
 })
 
-/** Walks the passwordless sign-in: email, then a 6-digit code. */
-async function signInThroughForm() {
-  await userEvent.type(screen.getByLabelText('Email'), 'amara.bello@example.com')
-  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  await userEvent.type(screen.getByLabelText('Digit 1'), '481516')
-  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+/** Signs in the demo member (placeholder accounts take any password of 8+ characters). */
+async function signInThroughForm(
+  email = 'amara.bello@example.com',
+  password = 'a-long-passphrase',
+) {
+  await userEvent.type(screen.getByLabelText('Email'), email)
+  await userEvent.type(screen.getByLabelText('Password'), password)
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByRole('button', { name: /^Account menu for/ })
 }
 
 describe('account', () => {
-  it('shows "Sign in" to visitors, then the member chip after signing in by email code', async () => {
+  it('shows "Sign in" to visitors, then the member chip after signing in with a password', async () => {
     const router = renderAt('/shop')
     expect(screen.queryByText('Amara Bello')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: 'Sign in' }))
-    expect(
-      screen.getByRole('heading', { name: 'Sign in or create an account' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
     await signInThroughForm()
 
     expect(router.state.location.pathname).toBe('/shop')
@@ -143,6 +144,131 @@ describe('account', () => {
     await signInThroughForm()
     expect(screen.getByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
     expect(screen.getByText('Kelly 28, Gold Togo')).toBeInTheDocument()
+  })
+
+  it('says when the password is wrong', async () => {
+    renderAt('/sign-in')
+    await userEvent.type(screen.getByLabelText('Email'), 'amara.bello@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'short')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByText(/That email and password don’t match/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('offers to create an account for an email it doesn’t know, starting with that email', async () => {
+    const router = renderAt('/sign-in')
+    await userEvent.type(screen.getByLabelText('Email'), 'nobody.yet@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'a-long-passphrase')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'We couldn’t find that account' }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Create an account with this email' }))
+
+    expect(router.state.location.search).toBe('?join=open')
+    const join = screen.getByRole('dialog', { name: 'Join Samwab' })
+    expect(within(join).getByLabelText('Email')).toHaveValue('nobody.yet@example.com')
+  })
+})
+
+describe('join Samwab', () => {
+  it('confirms the email before the password, then the details, and lands signed in', async () => {
+    const router = renderAt('/shop?join=open')
+    const dialog = () => screen.getByRole('dialog')
+
+    // 1 · Just the email; no password yet.
+    expect(within(dialog()).getByText('1 of 5')).toBeInTheDocument()
+    expect(within(dialog()).queryByLabelText('Password')).not.toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('Email'), 'ngozi.okafor@example.com')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
+
+    // 2 · The emailed code; a wrong one says so and counts down.
+    expect(await screen.findByRole('dialog', { name: 'Check your email' })).toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('Digit 1'), '000000')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Confirm' }))
+    expect(
+      await within(dialog()).findByText(/That code doesn’t match.*2 tries left/),
+    ).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Send a new code' }))
+    expect(within(dialog()).getByText('A new code is on its way.')).toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('Digit 1'), '481920')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Confirm' }))
+
+    // 3 · With the email confirmed, a password, typed twice.
+    expect(await screen.findByRole('dialog', { name: 'Create a password' })).toBeInTheDocument()
+    expect(within(dialog()).getByText('3 of 5')).toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('Password'), 'quiet-gold-lantern')
+    await userEvent.type(within(dialog()).getByLabelText('Confirm password'), 'quiet-gold-lanter')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
+    expect(within(dialog()).getByText('The passwords don’t match.')).toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('Confirm password'), 'n')
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
+
+    // 4 · Names, and Nigeria explains naira and delivery.
+    expect(
+      await screen.findByRole('dialog', { name: 'What should we call you?' }),
+    ).toBeInTheDocument()
+    await userEvent.type(within(dialog()).getByLabelText('First name'), 'Ngozi')
+    await userEvent.type(within(dialog()).getByLabelText('Last name'), 'Okafor')
+    await userEvent.click(within(dialog()).getByLabelText('Nigeria · NGN'))
+    expect(within(dialog()).getByText(/Prices in naira/)).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByLabelText('International · USD'))
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Continue' }))
+
+    // 5 · Houses are optional; the terms are not.
+    expect(await screen.findByRole('dialog', { name: 'What draws your eye?' })).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Hermès' }))
+    expect(within(dialog()).getByRole('button', { name: 'Hermès' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Create my account' }))
+    expect(
+      within(dialog()).getByText('Please agree to the Terms to create your account.'),
+    ).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByLabelText(/I agree to the/))
+    await userEvent.click(within(dialog()).getByRole('button', { name: 'Create my account' }))
+
+    // Back on the page, signed in.
+    expect(await screen.findByText('Welcome, Ngozi. Your account is ready.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/shop')
+    expect(
+      screen.getByRole('button', { name: 'Account menu for Ngozi Okafor' }),
+    ).toBeInTheDocument()
+  })
+
+  it('turns into “Welcome back?” for an email that has an account, and signs in on the spot', async () => {
+    renderAt('/shop?join=open')
+    await userEvent.type(screen.getByLabelText('Email'), 'amara.bello@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Welcome back?' })).toBeInTheDocument()
+    expect(
+      screen.getByText('There’s already a Samwab account with this email.'),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in instead' }))
+    await userEvent.type(screen.getByLabelText('Password'), 'a-long-passphrase')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Account menu for Amara Bello' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('skips the email steps when joining with Google, with the name filled in', async () => {
+    renderAt('/?join=open')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'What should we call you?' })
+    expect(within(dialog).getByText('2 of 3')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/Signed in with Google as amara.bello@gmail.com/),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('First name')).toHaveValue('Amara')
   })
 })
 

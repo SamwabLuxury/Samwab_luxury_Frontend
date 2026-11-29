@@ -32,6 +32,8 @@ export const routes = {
   devNotifications: '/dev/notifications',
   /** Opens the concierge drawer over the current page. */
   concierge: '?concierge=open',
+  /** Opens "Join Samwab" over the current page. */
+  join: '?join=open',
 } as const
 
 export type AppRoute = (typeof routes)[keyof typeof routes]

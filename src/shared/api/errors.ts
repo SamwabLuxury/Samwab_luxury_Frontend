@@ -43,6 +43,7 @@ export class ApiError extends Error {
   static async fromResponse(response: Response): Promise<ApiError> {
     const body: unknown = await response.json().catch(() => null)
     if (isProblem(body)) return new ApiError(body)
+    if (isAllauthError(body)) return fromAllauth(body)
     return new ApiError({
       status: response.status,
       code: response.status === 404 ? 'not_found' : 'server_error',
@@ -63,6 +64,34 @@ function isProblem(body: unknown): body is ProblemDetails {
     typeof (body as ProblemDetails).code === 'string' &&
     typeof (body as ProblemDetails).detail === 'string'
   )
+}
+
+/** Sign-up and login (django-allauth) report errors their own way: a list with `param`. */
+interface AllauthError {
+  status: number
+  errors: { message: string; code: string; param?: string }[]
+}
+
+function isAllauthError(body: unknown): body is AllauthError {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    Array.isArray((body as AllauthError).errors) &&
+    (body as AllauthError).errors.length > 0
+  )
+}
+
+/** The first error decides the code; every error with a field becomes a field message. */
+function fromAllauth(body: AllauthError): ApiError {
+  const [first] = body.errors
+  return new ApiError({
+    status: body.status,
+    code: first?.code ?? 'invalid',
+    detail: first?.message ?? FALLBACK_DETAIL,
+    errors: body.errors
+      .filter((error) => error.param)
+      .map((error) => ({ field: error.param ?? '', code: error.code, message: error.message })),
+  })
 }
 
 export function isApiError(error: unknown, code?: string): error is ApiError {

@@ -5,6 +5,8 @@ interface CodeInputProps {
   value: string
   onChange: (value: string) => void
   label?: string
+  /** Outlines every box in red, e.g. after a wrong code. */
+  invalid?: boolean
 }
 
 /** One box per digit for one-time codes. Typing advances; Backspace steps back; paste fills all. */
@@ -13,6 +15,7 @@ export function CodeInput({
   value,
   onChange,
   label = 'Verification code',
+  invalid = false,
 }: CodeInputProps) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
   const digits = Array.from({ length }, (_, index) => value[index] ?? '')
@@ -47,6 +50,7 @@ export function CodeInput({
           autoComplete={index === 0 ? 'one-time-code' : 'off'}
           maxLength={1}
           aria-label={`Digit ${index + 1}`}
+          aria-invalid={invalid || undefined}
           value={digit}
           onPaste={handlePaste}
           onKeyDown={(event) => handleKeyDown(index, event)}
@@ -55,7 +59,7 @@ export function CodeInput({
             setDigit(index, next)
             if (next && index < length - 1) refs.current[index + 1]?.focus()
           }}
-          className="size-11 rounded-[2px] border border-line bg-white text-center font-mono text-lg text-ink focus:border-ink focus:outline-none"
+          className="size-11 rounded-[2px] border border-line bg-white text-center font-mono text-lg text-ink focus:border-ink focus:outline-none aria-invalid:border-danger"
         />
       ))}
     </div>

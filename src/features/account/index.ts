@@ -1,5 +1,8 @@
 export { AccountChip } from './components/AccountChip'
 export { AccountMenu } from './components/AccountMenu'
+export { JoinModal } from './join/JoinModal'
+export { joinLink } from './join/joinLink'
+export { WelcomeToast } from './join/WelcomeToast'
 export { RequireRole } from './components/RequireRole'
 export { RequireSignIn } from './components/RequireSignIn'
 export {
