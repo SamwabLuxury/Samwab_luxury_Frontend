@@ -1,0 +1,53 @@
+/** Every route path in the app. Link with these constants, never with string literals. */
+export const routes = {
+  home: '/',
+  shop: '/shop',
+  piece: '/piece/:pieceId',
+  sell: '/sell',
+  vault: '/vault',
+  verify: '/verify',
+  journal: '/journal',
+  journalArticle: '/journal/:slug',
+  terms: '/terms',
+  joinList: '/list',
+  status: '/status',
+  becomeSeller: '/become-seller',
+  becomeBidder: '/become-bidder',
+  bidRoom: '/bid',
+  signIn: '/sign-in',
+  bag: '/bag',
+  checkout: '/checkout',
+  order: '/orders/:orderId',
+  receipt: '/orders/:orderId/receipt',
+  myVault: '/my-vault',
+  myVaultPiece: '/my-vault/:pieceId',
+  myVaultVerify: '/my-vault/:pieceId/verify',
+  myVaultReturn: '/my-vault/:pieceId/return',
+  custodyRecord: '/verify/:pieceId',
+  track: '/track',
+  trust: '/trust/:topic',
+  account: '/account',
+  settings: '/settings',
+  /** Development only: previews of every email and WhatsApp message. */
+  devNotifications: '/dev/notifications',
+  /** Opens the concierge drawer over the current page. */
+  concierge: '?concierge=open',
+} as const
+
+export type AppRoute = (typeof routes)[keyof typeof routes]
+
+/** Builders for routes with parameters, so ids are always encoded the same way. */
+export const paths = {
+  piece: (pieceId: string) => `/piece/${encodeURIComponent(pieceId)}`,
+  order: (orderId: string) => `/orders/${encodeURIComponent(orderId)}`,
+  receipt: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/receipt`,
+  myVaultPiece: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}`,
+  myVaultVerify: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/verify`,
+  myVaultReturn: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/return`,
+  custodyRecord: (pieceId: string) => `/verify/${encodeURIComponent(pieceId)}`,
+  journalArticle: (slug: string) => `/journal/${encodeURIComponent(slug)}`,
+  trust: (topic: string) => `/trust/${encodeURIComponent(topic)}`,
+  sellStep: (step: string) => `/sell/${encodeURIComponent(step)}`,
+  track: (orderId: string, email: string) =>
+    `/track?${new URLSearchParams({ order: orderId, email }).toString()}`,
+} as const

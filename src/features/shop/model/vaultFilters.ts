@@ -1,0 +1,146 @@
+import type { Keeper, Product } from '@/features/catalog'
+import { formatPrice } from '@/shared/lib/formatPrice'
+
+export type PriceBand = 'under-1000' | '1000-5000' | '5000-10000' | 'over-10000'
+export type SortKey = 'newest' | 'price-asc' | 'price-desc'
+
+export interface VaultFilters {
+  designers: readonly string[]
+  keeper: Keeper | null
+  price: PriceBand | null
+  sort: SortKey
+}
+
+interface Option<T extends string> {
+  value: T
+  label: string
+}
+
+export const PRICE_BANDS: Record<PriceBand, { label: string; min: number; max: number }> = {
+  'under-1000': { label: 'Under $1,000', min: 0, max: 1_000 },
+  '1000-5000': { label: '$1,000 – $5,000', min: 1_000, max: 5_000 },
+  '5000-10000': { label: '$5,000 – $10,000', min: 5_000, max: 10_000 },
+  'over-10000': { label: 'Over $10,000', min: 10_000, max: Number.POSITIVE_INFINITY },
+}
+
+export const PRICE_OPTIONS: readonly Option<PriceBand>[] = (
+  Object.keys(PRICE_BANDS) as PriceBand[]
+).map((value) => ({ value, label: PRICE_BANDS[value].label }))
+
+export const KEEPER_OPTIONS: readonly Option<Keeper>[] = [
+  { value: 'samwab', label: 'Samwab vault' },
+  { value: 'partner', label: 'Partner-held' },
+]
+
+export const SORT_OPTIONS: readonly Option<SortKey>[] = [
+  { value: 'newest', label: 'Newest in vault' },
+  { value: 'price-asc', label: 'Price, low to high' },
+  { value: 'price-desc', label: 'Price, high to low' },
+]
+
+/** Houses listed before "All N houses" expands the designer menu. */
+export const DESIGNER_LIST_LIMIT = 7
+
+export const DEFAULT_FILTERS: VaultFilters = {
+  designers: [],
+  keeper: null,
+  price: null,
+  sort: 'newest',
+}
+
+/** URL search-param names, so filtered lists can be shared and survive a reload. */
+export const PARAM = {
+  designer: 'designer',
+  keeper: 'kept',
+  price: 'price',
+  sort: 'sort',
+  show: 'show',
+} as const
+
+const pick = <T extends string>(options: readonly Option<T>[], value: string | null): T | null =>
+  options.find((option) => option.value === value)?.value ?? null
+
+export function parseFilters(params: URLSearchParams): VaultFilters {
+  return {
+    designers: params.getAll(PARAM.designer),
+    keeper: pick(KEEPER_OPTIONS, params.get(PARAM.keeper)),
+    price: pick(PRICE_OPTIONS, params.get(PARAM.price)),
+    sort: pick(SORT_OPTIONS, params.get(PARAM.sort)) ?? DEFAULT_FILTERS.sort,
+  }
+}
+
+/** Writes filters into a copy of `params`, leaving unrelated params untouched. */
+export function writeFilters(params: URLSearchParams, filters: VaultFilters): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.delete(PARAM.designer)
+  filters.designers.forEach((designer) => next.append(PARAM.designer, designer))
+  setOrDelete(next, PARAM.keeper, filters.keeper)
+  setOrDelete(next, PARAM.price, filters.price)
+  setOrDelete(next, PARAM.sort, filters.sort === DEFAULT_FILTERS.sort ? null : filters.sort)
+  return next
+}
+
+function setOrDelete(params: URLSearchParams, key: string, value: string | null) {
+  if (value) params.set(key, value)
+  else params.delete(key)
+}
+
+export function matchesFilters(product: Product, filters: VaultFilters): boolean {
+  if (filters.designers.length > 0 && !filters.designers.includes(product.designer)) return false
+  if (filters.keeper && product.keeper !== filters.keeper) return false
+  if (filters.price) {
+    const band = PRICE_BANDS[filters.price]
+    if (product.price < band.min || product.price >= band.max) return false
+  }
+  return true
+}
+
+const comparators: Record<SortKey, (a: Product, b: Product) => number> = {
+  newest: (a, b) => b.addedAt.localeCompare(a.addedAt),
+  'price-asc': (a, b) => a.price - b.price,
+  'price-desc': (a, b) => b.price - a.price,
+}
+
+export function applyFilters(products: readonly Product[], filters: VaultFilters): Product[] {
+  return products
+    .filter((product) => matchesFilters(product, filters))
+    .sort(comparators[filters.sort])
+}
+
+export interface DesignerCount {
+  designer: string
+  count: number
+}
+
+/** Houses in the vault with how many pieces each, most stocked first. */
+export function countByDesigner(products: readonly Product[]): DesignerCount[] {
+  const counts = new Map<string, number>()
+  products.forEach((product) =>
+    counts.set(product.designer, (counts.get(product.designer) ?? 0) + 1),
+  )
+  return [...counts]
+    .map(([designer, count]) => ({ designer, count }))
+    .sort((a, b) => b.count - a.count || a.designer.localeCompare(b.designer))
+}
+
+export function hasActiveFilters(filters: VaultFilters): boolean {
+  return filters.designers.length > 0 || filters.keeper !== null || filters.price !== null
+}
+
+/** Human summary of the active filters, e.g. ["Hermès", "under $1,000"]. */
+export function describeFilters(filters: VaultFilters): string[] {
+  const parts: string[] = [...filters.designers]
+  if (filters.keeper)
+    parts.push(KEEPER_OPTIONS.find((o) => o.value === filters.keeper)?.label ?? '')
+  if (filters.price) {
+    const band = PRICE_BANDS[filters.price]
+    parts.push(
+      band.min === 0
+        ? `under ${formatPrice(band.max)}`
+        : Number.isFinite(band.max)
+          ? `${formatPrice(band.min)}–${formatPrice(band.max)}`
+          : `over ${formatPrice(band.min)}`,
+    )
+  }
+  return parts
+}

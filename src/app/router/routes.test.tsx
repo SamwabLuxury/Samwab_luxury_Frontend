@@ -1,0 +1,535 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { AppProviders } from '@/app/providers/AppProviders'
+import { appRoutes } from './routes'
+
+let currentRouter: ReturnType<typeof createMemoryRouter> | undefined
+
+/** Navigates the app mounted by the last renderAt call, keeping its signed-in session. */
+function renderAgainAt(path: string) {
+  void currentRouter?.navigate(path)
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
+  currentRouter = router
+  render(
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  )
+  return router
+}
+
+describe('home', () => {
+  it.each([
+    ['live', 'Everyday Classics.', 'All eight pieces'],
+    ['teaser', 'Thursday, 18:00.', 'What’s under the cloth'],
+    ['early-access', 'Drop 04 is open to the list.', 'Drop 04'],
+    ['recap', 'Now in their hands.', 'What sold'],
+  ])('renders the %s phase', (phase, heroTitle, sectionTitle) => {
+    renderAt(`/?phase=${phase}`)
+    expect(screen.getByRole('heading', { level: 1, name: heroTitle })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: sectionTitle })).toBeInTheDocument()
+  })
+})
+
+describe('shop', () => {
+  it('leads with the open drop, then the vault', () => {
+    renderAt('/shop')
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Drop 03 · Everyday Classics' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('6 of 8 pieces left')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'The rest of the vault' })).toBeInTheDocument()
+  })
+
+  it('shows four vault pieces at a time and remembers the page in the URL', async () => {
+    const router = renderAt('/shop')
+    const vault = screen.getByRole('region', { name: 'The rest of the vault' })
+    expect(within(vault).getAllByRole('article')).toHaveLength(4)
+
+    await userEvent.click(within(vault).getByRole('button', { name: /^Show 4 more/ }))
+    expect(within(vault).getAllByRole('article')).toHaveLength(8)
+    expect(router.state.location.search).toBe('?show=8')
+  })
+
+  it('offers a way out when filters match nothing', async () => {
+    renderAt('/shop?designer=Herm%C3%A8s&price=under-1000')
+    expect(screen.getByRole('heading', { name: 'Nothing matches, yet.' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Clear all filters/ }))
+    expect(screen.queryByRole('heading', { name: 'Nothing matches, yet.' })).not.toBeInTheDocument()
+  })
+
+  it('magnifies a vault photo under the mouse, and the photo still opens the piece', () => {
+    renderAt('/shop')
+    const vault = screen.getByRole('region', { name: 'The rest of the vault' })
+    const card = within(vault).getAllByRole('article')[0] as HTMLElement
+    const photoLink = card.querySelector('a[aria-hidden]') as HTMLAnchorElement
+    expect(photoLink.getAttribute('href')).toMatch(/^\/piece\//)
+
+    fireEvent.pointerMove(photoLink.firstElementChild as HTMLElement, {
+      pointerType: 'mouse',
+      clientX: 50,
+      clientY: 50,
+    })
+    expect(within(card).getByTestId('zoom-lens')).toBeInTheDocument()
+  })
+})
+
+describe('bag', () => {
+  it('lists the pieces and keeps the header count in sync', async () => {
+    renderAt('/bag')
+    expect(screen.getByRole('heading', { level: 1, name: 'Your bag' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Bag (2)' })).toBeInTheDocument()
+
+    const [first] = screen.getAllByRole('button', { name: 'Remove' })
+    await userEvent.click(first!)
+    expect(screen.getByRole('link', { name: 'Bag (1)' })).toBeInTheDocument()
+  })
+
+  it('asks for a delivery method before checkout', async () => {
+    renderAt('/bag')
+    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Choose how you’d like to receive your pieces.',
+    )
+  })
+})
+
+/** Walks the passwordless sign-in: email, then a 6-digit code. */
+async function signInThroughForm() {
+  await userEvent.type(screen.getByLabelText('Email'), 'amara.bello@example.com')
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  await userEvent.type(screen.getByLabelText('Digit 1'), '481516')
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+}
+
+describe('account', () => {
+  it('shows "Sign in" to visitors, then the member chip after signing in by email code', async () => {
+    const router = renderAt('/shop')
+    expect(screen.queryByText('Amara Bello')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+    expect(
+      screen.getByRole('heading', { name: 'Sign in or create an account' }),
+    ).toBeInTheDocument()
+    await signInThroughForm()
+
+    expect(router.state.location.pathname).toBe('/shop')
+    expect(screen.getByRole('button', { name: 'Account menu for Amara Bello' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+  })
+
+  it('opens the account menu with roles and signs out', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    await userEvent.click(screen.getByRole('button', { name: 'Account menu for Amara Bello' }))
+
+    const menu = screen.getByRole('dialog', { name: 'Account' })
+    expect(within(menu).getByText('In use')).toBeInTheDocument()
+    expect(within(menu).getByRole('button', { name: 'Switch' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Set up' })).toBeInTheDocument()
+
+    await userEvent.click(within(menu).getByRole('button', { name: 'Sign out' }))
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('sends visitors to sign in before My Vault, then shows it', async () => {
+    renderAt('/my-vault')
+    await signInThroughForm()
+    expect(screen.getByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
+    expect(screen.getByText('Kelly 28, Gold Togo')).toBeInTheDocument()
+  })
+})
+
+describe('piece page', () => {
+  it('shows the lot, the three numbered sections and other lots', () => {
+    renderAt('/piece/kelly-28-gold-togo')
+    expect(screen.getByRole('heading', { level: 1, name: 'Kelly 28' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Seven marks, each on the map' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How we arrived at $14,200' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Its record, and every hand it passed through' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Other lots in Drop 03' })).toBeInTheDocument()
+  })
+
+  it('explains on-arrival checks for partner-held pieces', () => {
+    renderAt('/piece/datejust-36-jubilee')
+    expect(
+      screen.getByRole('heading', { name: 'Its record, and who checks it' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Verification pending')).toBeInTheDocument()
+  })
+
+  it('shows the shipping notice for exotic pieces', () => {
+    renderAt('/piece/arco-tote-cognac')
+    expect(screen.getByRole('note')).toHaveTextContent(/Ships within Nigeria only/)
+  })
+})
+
+describe('checkout', () => {
+  it('takes a member from bag to a confirmed order, and empties the bag', async () => {
+    const router = renderAt('/sign-in')
+    await signInThroughForm()
+    await router.navigate('/checkout')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pay $25,150' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: /Collect from the vault/ }))
+    expect(screen.getByRole('button', { name: 'Pay $23,100 + tax' })).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('Card number'), '4242 4242 4242 4242')
+    await userEvent.type(screen.getByLabelText('MM / YY'), '12 / 29')
+    await userEvent.type(screen.getByLabelText('CVC'), '123')
+    await userEvent.click(screen.getByRole('button', { name: 'Pay $23,100 + tax' }))
+
+    expect(await screen.findByRole('heading', { name: 'Thank you, Amara.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/orders/2611-0043')
+  })
+
+  it('opens the receipt for the design order', () => {
+    renderAt('/orders/2611-0042/receipt')
+    expect(screen.getByRole('heading', { name: 'Receipt' })).toBeInTheDocument()
+    expect(screen.getByText('$25,150.00 USD')).toBeInTheDocument()
+  })
+})
+
+describe('sign-in page', () => {
+  it('stands alone: no site header, menu or footer', () => {
+    renderAt('/sign-in')
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  })
+})
+
+describe('message previews (development only)', () => {
+  it('shows all six emails and their WhatsApp versions', async () => {
+    renderAt('/dev/notifications')
+    expect(await screen.findByRole('heading', { name: 'Emails and WhatsApp' })).toBeInTheDocument()
+    expect(screen.getAllByTitle(/\(email\)$/)).toHaveLength(6)
+    expect(screen.getAllByRole('link', { name: 'Track the order' })).toHaveLength(2)
+  })
+})
+
+describe('custody record', () => {
+  it('lists every hand-over and filters by kind', async () => {
+    renderAt('/verify/kelly-28-gold-togo')
+    expect(
+      screen.getByRole('heading', { name: 'Custody record · Hermès Kelly 28' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Seal 004201 closed in front of the owner')).toBeInTheDocument()
+    expect(screen.getByText('Packed for its buyer')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Checks · 3' }))
+    expect(screen.queryByText('Seal 004201 closed in front of the owner')).not.toBeInTheDocument()
+    expect(screen.getByText('Certificate E-48213')).toBeInTheDocument()
+  })
+})
+
+describe('order tracking', () => {
+  it('finds an order by number and email, piece by piece', async () => {
+    renderAt('/track')
+    await userEvent.type(screen.getByLabelText('Order number'), '2611-0042')
+    await userEvent.type(screen.getByLabelText('Email'), 'amara.bello@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Find it' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Order 2611-0042' })).toBeInTheDocument()
+    expect(screen.getByText('Ready to collect', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText('On its way to Vault 1')).toBeInTheDocument()
+  })
+
+  it('says so when the email does not match', () => {
+    renderAt('/track?order=2611-0042&email=someone@else.com')
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t find that order')
+  })
+})
+
+describe('my vault decisions', () => {
+  it('opens "What next for it?" and "An offer" as drawers', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/my-vault')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose' }))
+    const keep = screen.getByRole('dialog', { name: 'What next for it?' })
+    await userEvent.click(within(keep).getByRole('radio', { name: /Sell it/ }))
+    await userEvent.click(within(keep).getByRole('button', { name: 'Sell it' }))
+    expect(screen.getByRole('dialog', { name: 'Done.' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to My Vault' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Review offer' }))
+    const offer = screen.getByRole('dialog', { name: 'An offer' })
+    await userEvent.click(within(offer).getByRole('button', { name: 'Accept $3,900' }))
+    expect(screen.getByRole('dialog', { name: 'Accepted.' })).toBeInTheDocument()
+  })
+})
+
+describe('buyer to verify', () => {
+  it('confirms after three yeses', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/my-vault/gold-link-bracelet/verify')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, it matches' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, it matches' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, it works' }))
+    expect(screen.getByRole('heading', { name: 'It’s yours.' })).toBeInTheDocument()
+  })
+
+  it('starts a return to the seller when something differs', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/my-vault/gold-link-bracelet/verify')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'No, it doesn’t' }))
+    await userEvent.type(screen.getByLabelText('In a sentence or two'), 'The clasp is different.')
+    await userEvent.click(screen.getByRole('button', { name: 'Send it back' }))
+    expect(screen.getByRole('heading', { name: 'We’ve told the seller.' })).toBeInTheDocument()
+  })
+})
+
+describe('returns', () => {
+  it('starts a change-of-mind return in three questions', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/my-vault/kelly-28-gold-togo/return')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Why are you sending it back?' }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(screen.getByRole('heading', { name: 'Is it as it arrived?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(screen.getByRole('heading', { name: 'How will it get back to us?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Start the return' }))
+    expect(screen.getByRole('heading', { name: 'Return started.' })).toBeInTheDocument()
+  })
+
+  it('sends a not-as-described claim with a description', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/my-vault/kelly-28-gold-togo/return')
+
+    await userEvent.click(await screen.findByRole('radio', { name: /It isn’t as described/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(screen.getByRole('heading', { name: 'Show us what’s different.' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    await userEvent.type(
+      screen.getByLabelText('In a sentence or two'),
+      'A mark on the front corner.',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Send the claim' }))
+    expect(screen.getByRole('heading', { name: 'Claim sent.' })).toBeInTheDocument()
+  })
+})
+
+describe('verify a piece', () => {
+  it.each([
+    ['0042 17', 'Hermès Kelly 28'],
+    ['0042 71', 'We can’t find Nº 0042 71.'],
+    ['0038 22', 'We couldn’t verify this piece, so we returned it to its owner.'],
+    ['0045 12', 'Hermès Garden Party 36 · sold in Drop 03.'],
+  ])('checks Nº %s', async (number, heading) => {
+    renderAt('/verify')
+    await userEvent.type(screen.getByLabelText('Passport number'), number)
+    await userEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
+  })
+
+  it('explains a tag that does not match the piece', async () => {
+    renderAt('/verify?n=004217')
+    await userEvent.click(screen.getByRole('button', { name: 'It doesn’t match what I’m holding' }))
+    expect(
+      screen.getByRole('heading', { name: 'This Nº belongs to a Hermès Kelly 28.' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('trust centre', () => {
+  it.each([
+    ['how-we-check', 'How we check every piece.'],
+    ['grading', 'Grading scale, New to Fair.'],
+    ['returns', 'Returns.'],
+    ['channels', 'Official channels.'],
+    ['not-affiliated', 'Not affiliated with any house.'],
+  ])('renders %s with links to the other topics', (topic, title) => {
+    renderAt(`/trust/${topic}`)
+    expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'More from the trust centre' })).toBeInTheDocument()
+  })
+})
+
+describe('sell a piece', () => {
+  it('opens the desk, then walks a piece from details to listed', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/sell')
+
+    expect(await screen.findByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
+    expect(screen.getByText(/Needs you · an offer on Lady Dior Medium/)).toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getAllByRole('link', { name: 'Send a piece in' }).at(-1)!)
+    expect(
+      screen.getByRole('heading', { name: 'Which piece are you sending in?' }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to photographs' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to condition' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to price' }))
+    expect(
+      screen.getByRole('heading', { name: 'Higher than 4 of 6 recent sales.' }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to declare and list' }))
+
+    expect(screen.getByRole('heading', { name: 'Check it, then list it.' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'List it' })).toBeDisabled()
+    for (const box of screen.getAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.click(screen.getByRole('button', { name: 'List it' }))
+    expect(
+      screen.getByRole('heading', { name: 'Listed. Now we wait for the right buyer.' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('becoming a seller and a bidder', () => {
+  it('walks the seller onboarding to the stamp', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/become-seller')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start · about 8 minutes' }))
+    expect(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to Stripe ↗' }))
+    await userEvent.type(screen.getByLabelText('Digit 1'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on two-step' }))
+    expect(screen.getByRole('heading', { name: 'You’re a seller, Amara' })).toBeInTheDocument()
+  })
+
+  it('sends members without bidding to set it up, then opens the bid room', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/bid')
+
+    expect(await screen.findByRole('heading', { name: 'Bid in drops' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Start · about 1 minute' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm card' }))
+    expect(screen.getByRole('heading', { name: 'You can bid, Amara' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Go to your bids' }))
+    expect(await screen.findByRole('heading', { name: 'Birkin 30, Noir Togo' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Place bid · $18,600' }))
+    expect(screen.getByRole('status')).toHaveTextContent('13 bids · you are leading')
+  })
+})
+
+describe('utility pages', () => {
+  it.each([
+    ['/vault', 'Where every piece waits.'],
+    ['/journal', 'How to read a Kelly’s date stamp.'],
+    ['/terms', 'Terms and policies.'],
+    ['/list', 'See every drop 24 hours early.'],
+  ])('renders %s', async (path, title) => {
+    renderAt(path)
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
+
+  it('shows service status', () => {
+    renderAt('/status')
+    expect(screen.getByText('6/6')).toBeInTheDocument()
+  })
+
+  it('opens the concierge drawer over the current page', async () => {
+    const router = renderAt('/shop')
+    await userEvent.click(screen.getAllByRole('link', { name: 'Concierge on WhatsApp' })[0]!)
+    expect(screen.getByRole('dialog', { name: 'Talk to a person.' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/shop')
+  })
+
+  it('searches pieces and opens a passport from six digits', async () => {
+    const router = renderAt('/')
+    await userEvent.click(
+      screen.getByRole('button', { name: /Search pieces, houses or a passport/ }),
+    )
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'Kelly')
+    expect(
+      within(screen.getByRole('dialog', { name: 'Search' })).getByRole('link', {
+        name: /Kelly 28, Gold Togo/,
+      }),
+    ).toBeInTheDocument()
+
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search' }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), '004217{Enter}')
+    expect(router.state.location.pathname).toBe('/verify')
+  })
+})
+
+describe('unavailable pieces', () => {
+  it('shows "Sold." for a sold piece, with pieces still in the vault', () => {
+    renderAt('/piece/garden-party-36-toile')
+    expect(
+      screen.getByRole('heading', { name: 'The Garden Party 36 has found a home.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'In the vault now' })).toBeInTheDocument()
+  })
+
+  it('shows "Abroad." when shipping to Nigeria and the piece is held elsewhere', async () => {
+    renderAt('/piece/datejust-36-jubilee')
+    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
+    expect(
+      screen.getByRole('heading', { name: 'Not available for delivery to Nigeria.' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('main navigation', () => {
+  const shopLink = () =>
+    within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Shop' })
+
+  it('"Shop" leads to the Shop page and is highlighted there', () => {
+    renderAt('/shop')
+    expect(shopLink()).toHaveAttribute('href', '/shop')
+    expect(shopLink()).toHaveClass('border-ink')
+  })
+
+  it('"Shop" is not highlighted on the homepage', () => {
+    renderAt('/')
+    expect(shopLink()).not.toHaveClass('border-ink')
+  })
+
+  it('nothing in the shop page links to the homepage, except the logo', () => {
+    renderAt('/shop')
+    const homeLinks = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href') === '/')
+    expect(homeLinks.map((link) => link.getAttribute('aria-label'))).toEqual(['Samwab home'])
+  })
+
+  it('"+ N more in this drop" reveals the rest of the drop on the Shop page', async () => {
+    const router = renderAt('/shop')
+    const showcase = screen.getByRole('region', { name: 'Drop 03 pieces' })
+    expect(within(showcase).getAllByRole('listitem')).toHaveLength(3)
+
+    await userEvent.click(within(showcase).getByRole('button', { name: '+ 5 more in this drop' }))
+    expect(within(showcase).getAllByRole('listitem')).toHaveLength(8)
+    expect(router.state.location.pathname).toBe('/shop')
+  })
+})
+
+describe('fallback', () => {
+  it('renders the not-found page for unknown paths', () => {
+    renderAt('/does-not-exist')
+    expect(
+      screen.getByRole('heading', { name: 'This page isn’t in the vault.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+  })
+})

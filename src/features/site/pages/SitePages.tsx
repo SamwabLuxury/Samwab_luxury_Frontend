@@ -1,0 +1,225 @@
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useParams } from 'react-router'
+import { getProduct, ProductCard } from '@/features/catalog'
+import { paths, routes } from '@/shared/config'
+import {
+  Button,
+  Card,
+  Field,
+  imageAsset,
+  ImageBanner,
+  Media,
+  Section,
+  SelectInput,
+  TextInput,
+  TextLink,
+} from '@/shared/ui'
+import { journalArticles, policies, services, vaultPage } from '../data/site.content'
+
+/** The Vault: where every piece waits. */
+export function VaultPage() {
+  return (
+    <>
+      <ImageBanner
+        size="banner"
+        image={vaultPage.image}
+        eyebrow="The vault"
+        title="Where every piece waits."
+      >
+        <p className="mt-3 max-w-md text-xs text-white/85">
+          Vault 1 is where pieces are received, checked and kept insured, until they go to their
+          next owner.
+        </p>
+      </ImageBanner>
+      <Section>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {vaultPage.cards.map((card) => (
+            <li key={card.title}>
+              <Card className="h-full p-5">
+                <h2 className="font-serif text-xl">{card.title}</h2>
+                <p className="mt-1 text-[11px] text-muted">{card.body}</p>
+                <TextLink to={card.link.to} className="mt-3">
+                  {card.link.label}
+                </TextLink>
+              </Card>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-[10px] text-muted">{vaultPage.note}</p>
+      </Section>
+    </>
+  )
+}
+
+/** /journal opens the latest article until there are enough for an index. */
+export function JournalIndexPage() {
+  const latest = journalArticles[0]
+  return latest ? <Navigate to={paths.journalArticle(latest.slug)} replace /> : null
+}
+
+export function JournalArticlePage() {
+  const { slug = '' } = useParams()
+  const article = journalArticles.find((candidate) => candidate.slug === slug)
+  if (!article) throw new Response('Article not found', { status: 404 })
+
+  return (
+    <>
+      <ImageBanner
+        size="banner"
+        image={article.image}
+        eyebrow={article.eyebrow}
+        title={article.title}
+      >
+        <p className="mt-3 max-w-md text-xs text-white/85">{article.intro}</p>
+      </ImageBanner>
+      <Section>
+        <article className="mx-auto max-w-xl">
+          <p className="text-[10px] text-muted">{article.byline}</p>
+          <p className="mt-3 text-sm leading-relaxed text-ink">{article.lead}</p>
+          <figure className="mt-6">
+            <Media asset={article.figure.image} className="aspect-[3/2]" />
+            <figcaption className="mt-1.5 text-[10px] text-muted">
+              {article.figure.caption}
+            </figcaption>
+          </figure>
+          {article.sections.map((section) => (
+            <section key={section.heading} className="mt-6">
+              <h2 className="font-serif text-2xl">{section.heading}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink/85">{section.body}</p>
+            </section>
+          ))}
+          <div className="mt-8 max-w-[220px]">
+            <ProductCard product={getProduct(article.featuredPieceId)} />
+          </div>
+        </article>
+      </Section>
+    </>
+  )
+}
+
+export function TermsPage() {
+  return (
+    <>
+      <ImageBanner
+        size="banner"
+        image={imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine')}
+        eyebrow="Trust centre"
+        title="Terms and policies."
+      >
+        <p className="mt-3 max-w-md text-xs text-white/85">
+          The agreements behind every sale, in full. Short summaries first; the full text is one tap
+          away.
+        </p>
+      </ImageBanner>
+      <Section>
+        <ul className="divide-y divide-line border-y border-line">
+          {policies.map((policy) => (
+            <li
+              key={policy.title}
+              className="grid items-center gap-2 py-4 md:grid-cols-[1fr_auto_auto] md:gap-8"
+            >
+              <span>
+                <span className="block font-serif text-xl">{policy.title}</span>
+                <span className="block text-[11px] text-muted">{policy.body}</span>
+              </span>
+              <span className="text-[10px] text-muted">Last updated · to be confirmed</span>
+              <TextLink to={routes.concierge}>Read</TextLink>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  )
+}
+
+const referralOptions = ['Instagram', 'TikTok', 'eBay', 'Whatnot', 'WhatsApp', 'A friend'].map(
+  (label) => ({
+    value: label.toLowerCase(),
+    label,
+  }),
+)
+
+export function JoinListPage() {
+  const [joined, setJoined] = useState(false)
+
+  function join(event: FormEvent) {
+    event.preventDefault()
+    setJoined(true)
+  }
+
+  return (
+    <>
+      <ImageBanner
+        size="banner"
+        image={imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist')}
+        eyebrow="The list"
+        title="See every drop 24 hours early."
+      >
+        <p className="mt-3 max-w-md text-xs text-white/85">
+          One email a week, and a WhatsApp message when a drop opens. No offers, no discounts, just
+          the pieces.
+        </p>
+      </ImageBanner>
+      <Section>
+        {joined ? (
+          <p role="status" className="mx-auto max-w-md text-center font-serif text-2xl">
+            You’re on the list. We’ll write before the doors open.
+          </p>
+        ) : (
+          <form onSubmit={join} className="mx-auto max-w-md space-y-4">
+            <Field label="Email">
+              <TextInput type="email" required autoComplete="email" placeholder="you@example.com" />
+            </Field>
+            <Field label="WhatsApp (optional)">
+              <TextInput type="tel" autoComplete="tel" placeholder="+1 ···" />
+            </Field>
+            <Field label="How did you hear about us? (optional)">
+              <SelectInput options={referralOptions} placeholder="Choose one" defaultValue="" />
+            </Field>
+            <label className="flex items-center gap-2 text-[11px] text-ink">
+              <input type="checkbox" required className="size-4 accent-espresso" />
+              Yes, email and message me about drops. I can stop any time.
+            </label>
+            <Button type="submit" className="h-11 w-full">
+              Join the list
+            </Button>
+          </form>
+        )}
+      </Section>
+    </>
+  )
+}
+
+export function StatusPage() {
+  const [updated] = useState(() =>
+    new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
+  )
+  return (
+    <>
+      <section className="bg-espresso py-16 text-center text-cream">
+        <p className="font-serif text-7xl leading-none text-gold">
+          {services.length}/{services.length}
+        </p>
+        <p className="mt-2 font-mono text-[10px] text-cream/70">
+          services working · updated {updated}
+        </p>
+      </section>
+      <Section>
+        <ul className="mx-auto max-w-3xl divide-y divide-line border-y border-line text-xs">
+          {services.map((service) => (
+            <li key={service} className="flex justify-between py-3.5">
+              <span className="text-ink">{service}</span>
+              <span className="text-muted">Working</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mx-auto mt-4 max-w-3xl text-[11px] text-muted">
+          Rather talk to someone?{' '}
+          <Link to={routes.concierge} className="text-ink underline underline-offset-4">
+            Message the concierge on WhatsApp
+          </Link>
+        </p>
+      </Section>
+    </>
+  )
+}

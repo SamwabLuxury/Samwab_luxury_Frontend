@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { kellyListing } from '@/test/fixtures/listings'
+import { toProduct } from './mapListing'
+
+describe('toProduct', () => {
+  it('maps an API listing onto the app’s product', () => {
+    expect(toProduct(kellyListing)).toEqual({
+      id: kellyListing.id,
+      passportNumber: '0042 17',
+      name: 'Kelly 28, Gold Togo',
+      designer: 'Hermès',
+      grade: 'Excellent',
+      checkedBy: 'Samwab',
+      keeper: 'samwab',
+      custody: 'In vault',
+      year: 2019,
+      price: 14_200, // cents → dollars
+      currency: 'USD',
+      fairPrice: { low: 13_100, high: 15_600 },
+      provenance: 'In vault',
+      inclusions: 'Box, dust bag and receipt',
+      status: 'available',
+      addedAt: '2026-11-20T10:00:00Z',
+      // The first listing photo by staff order, at grid size.
+      image: {
+        src: 'https://res.cloudinary.com/samwab/thumb/photo-1.jpg',
+        alt: 'Kelly 28, Gold Togo, listing photo 1',
+        tone: 'stone',
+      },
+    })
+  })
+
+  it('copes with the fields sellers and staff leave empty', () => {
+    const product = toProduct({
+      ...kellyListing,
+      status: 'sold',
+      fulfilment: 'from_home',
+      price_explainer: null,
+      piece: {
+        ...kellyListing.piece,
+        condition_grade: '',
+        authentication_basis: '',
+        production_year: null,
+        passport_number: null,
+        media: [],
+        lot_record: [],
+      },
+    })
+
+    expect(product).toMatchObject({
+      status: 'sold',
+      keeper: 'partner',
+      checkedBy: 'Pending',
+      year: null,
+      passportNumber: '',
+      fairPrice: { low: 14_200, high: 14_200 },
+      image: { src: '' },
+    })
+  })
+})

@@ -1,0 +1,79 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Typography */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Times New Roman', ui-serif, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Brand palette */
+  --color-cream: #f6f2eb;
+  --color-paper: #fbf9f5;
+  --color-sand: #e9e1d4;
+  --color-espresso: #2c1712;
+  --color-oxblood: #1f0b09;
+  --color-gold: #b08a55;
+  --color-gold-soft: #d9c4a0;
+  --color-ink: #2a201c;
+  --color-muted: #7d716a;
+  --color-line: rgb(42 32 28 / 0.1);
+  --color-line-gold: #e7dbc6;
+
+  /* Placeholder tones used until real photography is in place */
+  --color-tone-terracotta: #c4907a;
+  --color-tone-stone: #9a948f;
+  --color-tone-mist: #e7e5e3;
+  --color-tone-wood: #7a5a40;
+  --color-tone-wine: #3b1311;
+  --color-tone-mustard: #d6a63c;
+  --color-tone-slate: #55524f;
+
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 1rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink;
+  }
+
+  /* Everything clickable shows the hand. Utilities (e.g. cursor-zoom-in) still override this. */
+  a[href],
+  button:not(:disabled),
+  [role='button'],
+  [role='tab'],
+  [role='option'],
+  [role='menuitem'],
+  summary,
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label:has(input:not(:disabled, [type='text'], [type='email'], [type='number'], [type='search'])) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Fine wave engraving behind passport card footers. */
+@utility bg-guilloche {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14' viewBox='0 0 40 14' fill='none' stroke='%23d9c4a0' stroke-width='0.6'%3E%3Cpath d='M0 7c5-6 15-6 20 0s15 6 20 0'/%3E%3Cpath d='M0 7c5 6 15 6 20 0s15-6 20 0'/%3E%3Cpath d='M0 11c5-5 15-5 20 0s15 5 20 0' opacity='.6'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: bottom;
+  background-size: 40px 14px;
+}
