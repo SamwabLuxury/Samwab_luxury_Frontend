@@ -30,7 +30,7 @@ const conditionChecks = [
   'Everything it came with is going back in the box',
 ] as const
 
-/** Our photographs a buyer compares against, for a not-as-described claim. */
+/** Our Vault 1 photographs a buyer compares against, for a not-as-described claim. */
 const comparisonShots = [
   { id: 'front', label: 'The front', focus: '' },
   { id: 'stamp', label: 'The stamp', focus: 'object-[50%_30%]' },
@@ -89,7 +89,7 @@ export function ReturnPage() {
       <OutcomeLayout
         step={`Return · order ${orderId}`}
         title="Return started."
-        intro="We’ve emailed you our Illinois return address and a return reference for your courier."
+        intro="We’ve emailed you the vault address and a return reference for your courier."
         summaryTitle="Your return"
         summary={[
           { label: 'Piece', value: product.name },
@@ -104,7 +104,7 @@ export function ReturnPage() {
           { id: 'collected', label: 'Collected', caption: 'Next', state: 'current' },
           {
             id: 'checked',
-            label: 'Checked in Illinois',
+            label: 'Checked at Vault 1',
             caption: 'Opened on camera',
             state: 'upcoming',
           },
@@ -168,13 +168,13 @@ export function ReturnPage() {
             checked={notAsDescribed}
             onChange={() => setReason('not-as-described')}
             title="It isn’t as described"
-            description="It differs from its passport or its photographs. Tell us within 24 hours of delivery."
-            aside="23 h left"
+            description="It differs from its passport or its photographs."
+            aside="Until 8 Dec"
           />
         </div>
         <p className="mt-4 text-[11px] text-muted">
           {notAsDescribed ? 'If we agree, you’re' : 'You’re'} refunded {refund} the way you paid,
-          once it’s back in Illinois and checked.
+          once it’s checked at Vault 1.
         </p>
         <div className="mt-6 flex items-center gap-5">
           <Button
@@ -219,7 +219,7 @@ export function ReturnPage() {
           ))}
         </fieldset>
         <p className="mt-4 text-[11px] text-muted">
-          We check it in Illinois against its listing and photographs.
+          We open it on camera at Vault 1 and check it against its passport and photographs.
         </p>
         <div className="mt-6 flex items-center gap-5">
           <Button
@@ -249,7 +249,7 @@ export function ReturnPage() {
           checked
           onChange={() => undefined}
           title="Use your own courier"
-          description="We email you our Illinois address and a return reference."
+          description="We email you the Vault 1 address and a return reference."
         />
         <p className="mt-4 text-[11px] text-muted">Who pays return shipping: to be confirmed.</p>
         <div className="mt-6 flex items-center gap-5">
@@ -269,7 +269,7 @@ export function ReturnPage() {
         back={nav('Back', 'why')}
         step="Question 2 of 3"
         title="Show us what’s different."
-        intro="Our photograph is on the left. Add yours beside it."
+        intro="Our photograph from Vault 1 is on the left. Add yours beside it."
       >
         <ul className="space-y-3">
           {comparisonShots.map((shot) => (
@@ -316,7 +316,7 @@ export function ReturnPage() {
         items={[
           { label: 'If we agree', value: `Full refund · ${refund} USD` },
           { label: 'Return shipping', value: 'To be confirmed' },
-          { label: 'Refunded', value: 'The way you paid, once it’s back in Illinois and checked' },
+          { label: 'Refunded', value: 'The way you paid, once it’s checked at Vault 1' },
         ]}
       />
       <p className="mt-4 text-[11px] text-muted">

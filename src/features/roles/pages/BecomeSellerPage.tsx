@@ -1,3 +1,4 @@
+import { withName } from '@/shared/lib/text'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/account'
@@ -64,7 +65,7 @@ export function BecomeSellerPage() {
       <RoleIntro
         eyebrow="Selling · same account"
         title="Sell a piece you own"
-        intro={`You stay ${user?.firstName ?? 'yourself'}, signed in as you are. Selling adds a desk for your listings to your account.`}
+        intro={`You stay ${user?.firstName || 'yourself'}, signed in as you are. Selling adds a desk for your listings to your account.`}
         points={[
           {
             title: 'Send it in, insured',
@@ -101,7 +102,7 @@ export function BecomeSellerPage() {
       <RoleStamp
         role="Seller"
         stampedOn={stampedOn}
-        title={`You’re a seller, ${user?.firstName ?? ''}`}
+        title={withName('You’re a seller', user?.firstName)}
         intro="Same account, a new desk. Switch between Buying and Selling from your name, any time."
         summary={[
           { label: 'Identity', value: `Checked ${today}` },

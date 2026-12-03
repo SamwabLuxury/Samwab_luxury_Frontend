@@ -1,5 +1,5 @@
 import { findDropOf, formatDropLabel } from '@/features/drops'
-import { demoProducts, type Product } from '@/features/catalog'
+import { products, type Product } from '@/features/catalog'
 
 /** Passports closed after a piece failed our checks. Placeholder until the records API exists. */
 const closedPassports = [{ number: '0038 22', closedOn: '12 Oct 2026' }] as const
@@ -26,7 +26,7 @@ export function lookupPassport(input: string): PassportLookup {
   const closed = closedPassports.find((passport) => digits(passport.number) === wanted)
   if (closed) return { kind: 'closed', number, closedOn: closed.closedOn }
 
-  const product = demoProducts.find((candidate) => digits(candidate.passportNumber) === wanted)
+  const product = products.find((candidate) => digits(candidate.passportNumber) === wanted)
   if (!product) return { kind: 'not-found', number }
 
   if (product.status === 'sold') {

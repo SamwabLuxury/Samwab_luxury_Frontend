@@ -1,17 +1,32 @@
-import type { FormEvent } from 'react'
-import { buttonStyles, Eyebrow, Price } from '@/shared/ui'
+import { useState, type FormEvent } from 'react'
+import { buttonStyles, Eyebrow, Price, RadioGroup, type Choice } from '@/shared/ui'
+
+export type DeliveryMethod = 'collect' | 'courier'
+
+const deliveryOptions: readonly Choice<DeliveryMethod>[] = [
+  { value: 'collect', label: 'Collect from the vault' },
+  { value: 'courier', label: 'Send your own courier' },
+]
 
 interface BagSummaryProps {
   subtotal: number
   currency?: string
-  onCheckout: () => void
+  /** Called once a delivery method is chosen and the member checks out. */
+  onCheckout: (delivery: DeliveryMethod) => void
 }
 
-/** Order summary card: totals, delivery and checkout. */
+/** Order summary card: totals, delivery choice and checkout. */
 export function BagSummary({ subtotal, currency = 'USD', onCheckout }: BagSummaryProps) {
+  const [delivery, setDelivery] = useState<DeliveryMethod>()
+  const [showError, setShowError] = useState(false)
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    onCheckout()
+    if (!delivery) {
+      setShowError(true)
+      return
+    }
+    onCheckout(delivery)
   }
 
   return (
@@ -37,8 +52,16 @@ export function BagSummary({ subtotal, currency = 'USD', onCheckout }: BagSummar
       </dl>
 
       <div className="mt-6">
-        <p className="text-xs text-ink">Delivery</p>
-        <p className="mt-1 text-[11px] text-muted">Send your own courier</p>
+        <RadioGroup
+          legend="Delivery"
+          options={deliveryOptions}
+          value={delivery}
+          onChange={(value) => {
+            setDelivery(value)
+            setShowError(false)
+          }}
+          error={showError ? 'Choose how you’d like to receive your pieces.' : undefined}
+        />
       </div>
 
       <div className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
@@ -56,7 +79,7 @@ export function BagSummary({ subtotal, currency = 'USD', onCheckout }: BagSummar
         Checkout
       </button>
       <p className="mt-3 text-[11px] leading-relaxed text-muted">
-        Paid in full at checkout. Full refund if it’s ever found not genuine.
+        Paid in full at checkout. If authentication fails, you get a full refund.
       </p>
     </form>
   )

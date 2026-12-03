@@ -17,28 +17,29 @@ export const trustTopics: readonly TrustTopic[] = [
   {
     id: 'how-we-check',
     name: 'How we check every piece',
-    teaser: 'By LegitApp, before it’s listed.',
+    teaser: 'Twice, by our reviewer and by LegitApp.',
     title: 'How we check every piece.',
     intro:
-      'Every piece is authenticated by LegitApp before it’s offered. If it’s listed, it has passed.',
-    image: imageAsset('home/authentication.webp', 'Structured bags on a shelf', 'stone'),
+      'Twice, before it’s ever offered: by our reviewer at Vault 1, and by LegitApp, independently.',
+    image: imageAsset('home/authentication.jpg', 'Structured bags on a shelf', 'stone'),
   },
   {
     id: 'grading',
     name: 'Grading scale',
     teaser: 'New to Fair, with photographs of each.',
     title: 'Grading scale, New to Fair.',
-    intro: 'One grade for every piece, decided by a person before it’s listed.',
-    image: imageAsset('home/send-a-piece.webp', 'Leather bags laid flat', 'mist'),
+    intro:
+      'One grade for every piece, decided by a person, with every mark photographed so you see it before you buy.',
+    image: imageAsset('home/send-a-piece.jpg', 'Leather bags laid flat', 'mist'),
   },
   {
     id: 'returns',
     name: 'Returns',
-    teaser: '24 hours to change your mind, or to tell us it isn’t as described.',
+    teaser: '24 hours to change your mind; 14 days if it isn’t as described.',
     title: 'Returns.',
     intro:
-      'One plain clock: 24 hours from delivery, whether you change your mind or a piece isn’t what we said it was.',
-    image: imageAsset('home/authentication.webp', 'Bags on a shelf', 'stone'),
+      'Two clocks, both plain: one if you change your mind, one if a piece isn’t what we said it was.',
+    image: imageAsset('home/authentication.jpg', 'Bags on a shelf', 'stone'),
   },
   {
     id: 'channels',
@@ -47,7 +48,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Official channels.',
     intro:
       'If it isn’t on this list, it isn’t us. Check here before you pay, share a passport, or message anyone claiming to be Samwab.',
-    image: imageAsset('home/check-a-passport.webp', 'A watch on a dark plinth', 'wine'),
+    image: imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine'),
   },
   {
     id: 'not-affiliated',
@@ -56,7 +57,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Not affiliated with any house.',
     intro:
       'We sell pieces made by the great houses. We are not one of them, and they don’t endorse us.',
-    image: imageAsset('vault/bags.webp', 'Black and tan croc totes', 'mist'),
+    image: imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist'),
   },
 ]
 
@@ -66,29 +67,29 @@ export function findTrustTopic(id: string): TrustTopic | undefined {
 
 export const checkSteps = [
   {
-    title: 'Looked over by our team',
-    body: 'Materials, making, markings and paperwork.',
-    image: imageAsset('hero/everyday-classics.webp', 'Review', 'terracotta'),
+    title: 'Sealed and received',
+    body: 'Under a numbered seal, opened on camera at Vault 1.',
+    image: imageAsset('vault/small-leather-goods.jpg', 'Arrival', 'mist'),
   },
   {
-    title: 'Authenticated, or not listed',
-    body: 'Only pieces LegitApp has authenticated go on sale.',
-    image: imageAsset('home/check-a-passport.webp', 'Authentication', 'wine'),
+    title: 'Looked over by our reviewer',
+    body: 'Materials, making, markings and paperwork.',
+    image: imageAsset('hero/everyday-classics.jpg', 'Review', 'terracotta'),
+  },
+  {
+    title: 'Checked by LegitApp',
+    body: 'Independently, with a certificate on file.',
+    image: imageAsset('home/check-a-passport.jpg', 'LegitApp', 'wine'),
   },
   {
     title: 'Graded in five steps, New to Fair',
-    body: 'The grade is on its listing, so you see it first.',
-    image: imageAsset('home/send-a-piece.webp', 'Grading', 'mist'),
+    body: 'Every mark photographed, so you see it first.',
+    image: imageAsset('home/send-a-piece.jpg', 'Grading', 'mist'),
   },
   {
-    title: 'Collected by your courier',
-    body: 'In Illinois, USA. We message you the pickup address.',
-    image: imageAsset('vault/small-leather-goods.webp', 'Collection', 'mist'),
-  },
-  {
-    title: 'Returned within 24 hours, if you need to',
-    body: 'From delivery, to the same Illinois address.',
-    image: imageAsset('vault/bags.webp', 'Returns', 'mist'),
+    title: 'Passported and kept insured',
+    body: 'Each step stamped on it as it happens.',
+    image: imageAsset('vault/bags.jpg', 'Passported', 'mist'),
   },
 ] as const
 
@@ -105,50 +106,44 @@ export const grades = [
   {
     name: 'New',
     body: 'No signs of use, protective film or tags may remain.',
-    images: ['vault/bags.webp', 'products/santos-medium-steel.webp', 'hero/recap.webp'],
+    images: ['vault/bags.jpg', 'products/santos-medium-steel.jpg', 'hero/recap.jpg'],
   },
   {
     name: 'Excellent',
     body: 'Faint wear visible only on close inspection.',
-    images: ['home/send-a-piece.webp', 'home/authentication.webp', 'home/check-a-passport.webp'],
+    images: ['home/send-a-piece.jpg', 'home/authentication.jpg', 'home/check-a-passport.jpg'],
   },
   {
     name: 'Very good',
     body: 'Light wear on corners, handles or hardware; no repairs needed.',
     images: [
-      'vault/small-leather-goods.webp',
-      'products/speedy-25-bandouliere.webp',
-      'products/lady-dior-medium.webp',
+      'vault/small-leather-goods.jpg',
+      'products/speedy-25-bandouliere.jpg',
+      'products/lady-dior-medium.jpg',
     ],
   },
   {
     name: 'Good',
     body: 'Visible wear, possible restoration, fully functional.',
-    images: ['products/jodie-mini-bordeaux.webp', 'hero/recap.webp', 'vault/watches.webp'],
+    images: ['products/jodie-mini-bordeaux.jpg', 'hero/recap.jpg', 'vault/watches.jpg'],
   },
   {
     name: 'Fair',
     body: 'Heavy wear or restoration, priced and described accordingly.',
     images: [
-      'home/authentication.webp',
-      'products/speedy-25-bandouliere.webp',
-      'vault/small-leather-goods.webp',
+      'home/authentication.jpg',
+      'products/speedy-25-bandouliere.jpg',
+      'vault/small-leather-goods.jpg',
     ],
   },
 ] as const
 
 export const returnSteps = [
+  { title: 'Start it from your order', body: 'In My Vault, or from the link in your order email.' },
+  { title: 'Send it back', body: 'Sealed, with the return reference we give you.' },
   {
-    title: 'Start it from your order',
-    body: 'Message the concierge with your order number, within 24 hours of delivery.',
-  },
-  {
-    title: 'Send it back',
-    body: 'By courier to our Illinois address, with the return reference we give you.',
-  },
-  {
-    title: 'We check it in Illinois',
-    body: 'Against its listing and photographs.',
+    title: 'We check it at Vault 1',
+    body: 'Opened on camera, against its passport and photographs.',
   },
   { title: 'You’re refunded', body: 'The way you paid, once it’s checked.' },
 ] as const

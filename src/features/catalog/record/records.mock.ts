@@ -3,7 +3,6 @@
  * Kelly 28 carries the record from the design; other pieces get a record derived from their data.
  */
 import { imageAsset } from '@/shared/ui'
-import { gradeLabel } from '../lib/grade'
 import type { Product } from '../types'
 import type { CustodyEvent, PieceRecord, UpcomingHandOver } from './types'
 
@@ -21,7 +20,7 @@ const deliveryLeg: readonly UpcomingHandOver[] = [
 const kellyRecord: PieceRecord = {
   passport: {
     description: 'Togo · gold · palladium hardware · 2019',
-    checkedBy: 'Entrupy · E-48213',
+    checkedBy: 'LegitApp · E-48213',
     condition: 'Excellent · 7 flaws',
     restoration: 'Handle re-stitched, 2024',
     custody: 'Vault 1 · shelf 14-B',
@@ -62,7 +61,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Filmed', 'Seal intact'],
         proof: 'film',
         category: 'seal',
-        image: imageAsset('products/picotin-lock-18.webp', 'Arrival at Vault 1', 'mist'),
+        image: imageAsset('products/picotin-lock-18.jpg', 'Arrival at Vault 1', 'mist'),
       },
       {
         id: 'intake',
@@ -93,27 +92,27 @@ const kellyRecord: PieceRecord = {
         tags: ['Signed'],
         proof: 'signature',
         category: 'check',
-        image: imageAsset('products/classic-flap-medium.webp', 'Grading table', 'mist'),
+        image: imageAsset('products/classic-flap-medium.jpg', 'Grading table', 'mist'),
       },
       {
         id: 'entrupy',
         from: 'Our reviewer',
-        to: 'Entrupy check',
-        stage: 'Entrupy',
+        to: 'LegitApp check',
+        stage: 'LegitApp',
         date: '05.11',
         day: '5 Nov',
         timestamp: '05.11.2026 · 15:05',
-        title: 'Verified by Entrupy.',
+        title: 'Verified by LegitApp.',
         note: 'Certificate E-48213',
         body: 'Independent verification; certificate attached to the passport.',
         tags: ['Certificate'],
         proof: 'certificate',
         category: 'check',
-        image: imageAsset('products/datejust-36-jubilee.webp', 'Entrupy scan', 'wine'),
+        image: imageAsset('products/datejust-36-jubilee.jpg', 'LegitApp scan', 'wine'),
       },
       {
         id: 'shelf',
-        from: 'Entrupy check',
+        from: 'LegitApp check',
         to: 'Shelf 14-B',
         stage: 'Vault 1',
         date: 'now',
@@ -177,7 +176,7 @@ function deriveRecord(product: Product): PieceRecord {
       date: 'now',
       day: '6 Nov',
       timestamp: '06.11.2026 · 12:00',
-      title: `Graded: ${gradeLabel(product.grade)}.`,
+      title: `Graded: ${product.grade}.`,
       note: `Checked by ${product.checkedBy}`,
       body: `Checked by ${product.checkedBy} and held, insured, until it ships.`,
       tags: ['Insured'],
@@ -207,7 +206,7 @@ function deriveRecord(product: Product): PieceRecord {
     passport: {
       description: [product.inclusions || product.designer, product.year].join(' · '),
       checkedBy: partner ? 'On arrival at Vault 1' : product.checkedBy,
-      condition: gradeLabel(product.grade),
+      condition: product.grade,
       restoration: 'None',
       custody: product.custody,
       verified: !partner,
@@ -230,7 +229,7 @@ function deriveRecord(product: Product): PieceRecord {
               id: 'checked',
               stage: 'Graded',
               title: 'Checked and graded',
-              note: 'Entrupy, then a specialist',
+              note: 'LegitApp, then a specialist',
             },
             ...deliveryLeg.slice(1),
           ],

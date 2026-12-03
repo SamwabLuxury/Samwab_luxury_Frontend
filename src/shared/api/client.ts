@@ -8,6 +8,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Query
   body?: unknown
+  /** Extra headers, e.g. allauth's X-Password-Reset-Key. */
+  headers?: Readonly<Record<string, string>>
   /** Required by POST /orders/: a new UUID per press of Pay, reused only to retry. */
   idempotencyKey?: string
   signal?: AbortSignal
@@ -59,7 +61,7 @@ async function csrfToken(): Promise<string | undefined> {
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET'
-  const headers = new Headers({ Accept: 'application/json' })
+  const headers = new Headers({ ...options.headers, Accept: 'application/json' })
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   if (UNSAFE.has(method)) {

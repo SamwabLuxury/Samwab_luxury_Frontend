@@ -4,11 +4,9 @@ export { PassportCard } from './components/PassportCard'
 export { ProductCard } from './components/ProductCard'
 export { ProductGrid } from './components/ProductGrid'
 export { ProductRail } from './components/ProductRail'
-export { findProduct, getProduct, recentlyViewedIds } from './data/lookup'
-export { demoProducts } from './data/products.mock'
-export { findStockItem, products, type StockItem } from './data/stock'
+export { findProduct, getProduct, products, recentlyViewedIds } from './data/products.mock'
 export { describeCondition, describeCustody } from './lib/custody'
-export { gradeLabel } from './lib/grade'
+export { pieceTitle } from './lib/pieceTitle'
 export { getPieceRecord } from './record/records.mock'
 export type {
   CustodyEvent,
@@ -21,7 +19,7 @@ export type {
   PieceRecord,
 } from './record/types'
 export type { Grade, Keeper, PriceRange, Product, ProductStatus } from './types'
-export { getListing, getListingFacets, listListings } from './api/catalogApi'
+export { getListing, getListingFacets, listCategories, listListings } from './api/catalogApi'
 export { listingPhotos, toMediaAsset, toProduct } from './api/mapListing'
 export type {
   ConditionGrade,
@@ -33,3 +31,10 @@ export type {
   PriceExplainerDto,
   ShopFacetsDto,
 } from './api/types'
+export {
+  getPassport,
+  passportPhotos,
+  passportToProduct,
+  toPieceRecord,
+  type PassportDto,
+} from './api/passportApi'

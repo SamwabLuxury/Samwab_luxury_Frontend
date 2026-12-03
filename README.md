@@ -23,8 +23,8 @@ npm run dev
 
 ## Connecting to the Samwab API
 
-The app runs on placeholder data by default. To load the shop and piece pages from the API, set
-`VITE_DATA_SOURCE=api` in `.env.local` and restart `npm run dev`.
+The app runs on placeholder data by default. To use the API instead, set `VITE_DATA_SOURCE=api` in
+`.env.local` and restart `npm run dev`.
 
 - **Same-site requests.** The API logs in with cookies and has no cross-site (CORS) settings. The
   dev server therefore forwards `/api` and `/_allauth` to `SAMWAB_API_ORIGIN`, so the browser sees
@@ -37,12 +37,24 @@ The app runs on placeholder data by default. To load the shop and piece pages fr
 - **Per feature.** Each feature keeps the API's shapes in `api/` and maps them onto the types its
   components already use (`toProduct`, `toPieceDetails`, `toDrop`). Components don't know which
   source the data came from.
-- **Wired so far:**
-  - Sign-in (email and password) and "Join Samwab" (email and password, the emailed code, name,
-    terms and drop emails), restoring the login on reload.
-  - The shop's vault grid, filters and counts.
-  - The piece page, including sold pieces and the price explainer.
-  - Drops can be fetched and mapped, but the home page still uses placeholder drops.
+- **Wired so far** (build E26, "Samwab API: sign-in and the homepage"):
+  - **Sign up:** the email (accepting the terms), then the emailed code or "Verify later", then a
+    password. She's signed in from the first step.
+  - **Sign in:** with an authenticator-code step for two-step accounts, and sign-out. The login
+    is restored on reload.
+  - **Forgot password:** the emailed code, then a new password, which signs her in.
+  - **My Vault:** "Verify your email" and "Finish your profile" (the name; the market stays in the
+    browser until the API has a field for it).
+  - **Home page:** the open, early-access, upcoming and latest closed drops with their lots; the
+    vault tiles, filtering the shop by category, price or "new only" (tiles the API can't filter
+    are hidden); and "Join the list".
+  - **Shop:** the vault grid, filters and counts.
+  - **Piece page:** including sold pieces and the price explainer.
+- **Placeholder accounts** (default mode):
+  - `amara.bello@example.com` already has an account and takes any password of 8 or more
+    characters.
+  - `two.step@example.com` asks for an authenticator code after its password.
+  - The code `000000` is always wrong.
 - **Cold starts.** The API is on Render's free plan, so the first request after a quiet spell
   can take up to a minute.
 
@@ -156,14 +168,14 @@ content and as WhatsApp content, built from a real `Order`.
 
 Every image is a named slot under `public/images/`. Until a file exists, the slot shows a
 flat colour close to the photo's dominant tone, so the layout stays intact. Export each
-image from Figma and save it at the matching path (WebP, ideally 2× the displayed size):
+image from Figma and save it at the matching path (JPG, ideally 2× the displayed size):
 
-| Folder               | Files                                                                                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `public/images/hero` | `everyday-classics.webp`, `teaser.webp`, `early-access.webp`, `recap.webp`                                                                                      |
-| `…/products`         | One file per product, named by its id in `src/features/catalog/data/stock.ts` (real stock) or `products.mock.ts` (demo pieces), e.g. `alma-bb-red-vernis.webp`. |
-| `…/vault`            | `bags.webp`, `watches.webp`, `small-leather-goods.webp`, `under-5000.webp`, `new-in.webp`, `back-in-the-vault.webp`                                             |
-| `…/home`             | `authentication.webp`, `send-a-piece.webp`, `check-a-passport.webp`                                                                                             |
+| Folder               | Files                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/images/hero` | `everyday-classics.jpg`, `teaser.jpg`, `early-access.jpg`, `recap.jpg`                                                                            |
+| `…/products`         | One file per product, named by its id in `src/features/catalog/data/products.mock.ts` (e.g. `kelly-28-gold-togo.jpg`, `birkin-30-noir-togo.jpg`). |
+| `…/vault`            | `bags.jpg`, `watches.jpg`, `small-leather-goods.jpg`, `under-5000.jpg`, `new-in.jpg`, `back-in-the-vault.jpg`                                     |
+| `…/home`             | `authentication.jpg`, `send-a-piece.jpg`, `check-a-passport.jpg`                                                                                  |
 
 ## Troubleshooting
 

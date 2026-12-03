@@ -16,20 +16,7 @@ const dayMonth = (date: Date) =>
 /** Where one piece of an order is, for the guest tracking page. */
 export function trackPiece(product: Product, order: Order): PieceTracking {
   const placed = parseLocalDate(order.placedAt)
-
-  if (product.passported === false) {
-    return {
-      status: 'Being prepared',
-      collect: 'In Illinois, USA · we’ll message you when',
-      lastUpdate: `${dayMonth(placed)} · paid`,
-      steps: [
-        { id: 'paid', label: 'Paid', caption: dayMonth(placed), state: 'done' },
-        { id: 'prepared', label: 'Prepared', caption: 'Now', state: 'current' },
-        { id: 'ready', label: 'Ready to collect', caption: 'Illinois, USA', state: 'upcoming' },
-        { id: 'collected', label: 'Collected', caption: 'By your courier', state: 'upcoming' },
-      ],
-    }
-  }
+  const collector = order.delivery.method === 'courier' ? 'By your courier' : 'By you, at the vault'
 
   if (product.keeper === 'partner') {
     const from = addDays(placed, 13)
@@ -57,7 +44,7 @@ export function trackPiece(product: Product, order: Order): PieceTracking {
       { id: 'paid', label: 'Paid', caption: dayMonth(placed), state: 'done' },
       { id: 'packed', label: 'Packed on camera', caption: dayMonth(packed), state: 'done' },
       { id: 'ready', label: 'Ready to collect', caption: dayMonth(packed), state: 'current' },
-      { id: 'collected', label: 'Collected', caption: 'By your courier', state: 'upcoming' },
+      { id: 'collected', label: 'Collected', caption: collector, state: 'upcoming' },
     ],
   }
 }

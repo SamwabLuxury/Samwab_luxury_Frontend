@@ -76,3 +76,28 @@ export function CheckIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function EyeIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path
+        d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="8" r="2" />
+    </svg>
+  )
+}
+
+export function EyeOffIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path
+        d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"
+        strokeLinejoin="round"
+      />
+      <circle cx="8" cy="8" r="2" />
+      <path d="m2.5 13.5 11-11" strokeLinecap="round" />
+    </svg>
+  )
+}

@@ -1,7 +1,9 @@
 /** Static marketing copy and imagery for the home page. */
+import { paths } from '@/shared/config'
 import { imageAsset } from '@/shared/ui'
-import type { PromiseStep } from '../components/AuthenticationSection'
-import type { CarouselTile } from '../components/VaultCarousel'
+import type { PromisePillar } from '../components/PromisePanels'
+import type { ServicePanel } from '../components/ServiceSplit'
+import type { VaultTile } from '../model/useVaultTiles'
 
 export const trustPoints = [
   'Authenticated by LegitApp',
@@ -10,67 +12,99 @@ export const trustPoints = [
   'Full refund if it’s ever found not genuine',
 ] as const
 
-export const vaultTiles: readonly CarouselTile[] = [
+/** "Shop the vault": each tile opens the shop already filtered. */
+export const vaultTiles: readonly VaultTile[] = [
   {
     id: 'bags',
     label: 'Bags',
-    href: '/shop',
-    image: imageAsset(
-      'products/brooklyn-mm-damier-ebene.webp',
-      'A Damier Ebene messenger bag',
-      'mist',
-    ),
+    filter: { category: 'bags' },
+    image: imageAsset('vault/bags.jpg', 'Black and tan totes', 'mist'),
+  },
+  {
+    id: 'watches',
+    label: 'Watches',
+    filter: { category: 'watches' },
+    image: imageAsset('vault/watches.jpg', 'A watch on a wooden deck', 'wood'),
   },
   {
     id: 'small-leather',
     label: 'Small leather goods',
-    href: '/shop',
-    image: imageAsset('products/viennois-wallet-monogram.webp', 'A monogram wallet', 'wine'),
+    filter: { category: 'small-leather-goods' },
+    image: imageAsset(
+      'vault/small-leather-goods.jpg',
+      'A green top-handle bag with a pink pouch',
+      'mist',
+    ),
   },
   {
     id: 'under-5k',
     label: 'Under $5,000',
-    href: '/shop',
-    image: imageAsset('products/cabata-nano-teal.webp', 'A teal nano tote', 'mist'),
+    filter: { price: 'under-5000' },
+    image: imageAsset('vault/under-5000.jpg', 'Two structured bags on a plinth', 'terracotta'),
   },
   {
-    id: 'new-in',
-    label: 'New in',
-    href: '/shop',
-    image: imageAsset('products/lucia-maiolica.webp', 'A maiolica-print top-handle bag', 'mist'),
+    id: 'new-only',
+    label: 'New only',
+    filter: { condition: 'new' },
+    image: imageAsset('vault/new-in.jpg', 'A teal flap bag among leaves', 'slate'),
+  },
+  {
+    id: 'back-in-vault',
+    label: 'Back in the vault',
+    // No way to ask the API for this yet: shown with the placeholder catalog only.
+    filter: null,
+    image: imageAsset('vault/back-in-the-vault.jpg', 'A burgundy top-handle bag', 'mist'),
   },
 ]
 
-export const authenticationSteps: readonly PromiseStep[] = [
+/** "Our promise": the three things every purchase comes with. */
+export const promisePillars: readonly PromisePillar[] = [
   {
     id: 'authenticated',
-    title: 'Authenticated before it’s listed',
-    body: 'If a piece is on the site, LegitApp has already authenticated it.',
+    numeral: 'I',
+    eyebrow: 'Authentication',
+    short: 'LegitApp',
+    title: 'Authenticated by LegitApp.',
+    body: 'If it’s listed, it has passed. Move over the photo, or tap it, to look closer at the bag and its tag.',
+    cta: { label: 'How we check', to: paths.trust('how-we-check') },
+    image: imageAsset('vault/bags.jpg', 'A black croc-embossed bag beside a tan one', 'mist'),
+    caption: 'Alma BB · Nº 0A6 6032',
   },
   {
-    id: 'graded',
-    title: 'Graded, New to Fair',
-    body: 'Every listing shows the grade, so you know the condition before you buy.',
-  },
-  {
-    id: 'courier',
-    title: 'Available worldwide, by your own courier',
-    body: 'Your courier collects in Illinois, USA, and delivers wherever you are.',
+    id: 'worldwide',
+    numeral: 'II',
+    eyebrow: 'Delivery',
+    short: 'Worldwide',
+    title: 'Available worldwide.',
+    body: 'Collect from the vault or send your own courier, wherever you are. Every piece leaves sealed, on camera.',
+    cta: { label: 'How delivery works', to: paths.trust('channels') },
+    image: imageAsset('vault/new-in.jpg', 'A teal flap bag among leaves', 'slate'),
   },
   {
     id: 'returns',
-    title: '24 hours to change your mind',
-    body: 'From delivery. Returns go back to the same Illinois address.',
-  },
-  {
-    id: 'refund',
-    title: 'A full refund if it’s ever found not genuine',
-    body: 'Our guarantee has no expiry. If a piece is ever found not genuine, you get every penny back.',
+    numeral: 'III',
+    eyebrow: 'Buyer to verify',
+    short: '24 hours',
+    title: '24 hours to be sure.',
+    body: 'When it arrives you have 24 hours to say it’s what you were shown. If it isn’t, it goes back and you’re refunded.',
+    cta: { label: 'How returns work', to: paths.trust('returns') },
+    image: imageAsset('vault/under-5000.jpg', 'Two structured bags on a plinth', 'terracotta'),
   },
 ]
 
-export const authenticationImage = imageAsset(
-  'home/authentication.webp',
-  'Structured leather bags with riveted straps on a shelf',
-  'stone',
-)
+export const servicePanels: readonly ServicePanel[] = [
+  {
+    id: 'sell',
+    eyebrow: 'Selling?',
+    title: 'Send a piece in.',
+    cta: { label: 'Start a submission', href: '/sell' },
+    image: imageAsset('home/send-a-piece.jpg', 'Three leather bags laid flat', 'mist'),
+  },
+  {
+    id: 'verify',
+    eyebrow: 'Verify a piece',
+    title: 'Check any passport.',
+    cta: { label: 'Check a passport', href: '/verify' },
+    image: imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine'),
+  },
+]

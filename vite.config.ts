@@ -43,6 +43,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
+      // Tests always run on placeholder data, whatever .env.local chooses for development.
+      env: { VITE_DATA_SOURCE: 'mock' },
       setupFiles: ['./src/test/setup.ts'],
       css: true,
       testTimeout: 20_000,

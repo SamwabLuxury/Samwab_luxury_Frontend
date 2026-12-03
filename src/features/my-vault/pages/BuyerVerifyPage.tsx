@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { gradeLabel } from '@/features/catalog'
 import { routes } from '@/shared/config'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import {
@@ -62,7 +61,7 @@ export function BuyerVerifyPage() {
           className="rounded-[2px] bg-sand/80 px-5 py-3"
           items={[
             { label: 'Piece', value: `${product.name} · Nº ${product.passportNumber}` },
-            { label: 'Grade', value: gradeLabel(product.grade) },
+            { label: 'Grade', value: product.grade },
             { label: 'Checked by', value: 'You' },
             { label: 'Paid to seller', value: `${price} USD` },
           ]}

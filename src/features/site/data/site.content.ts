@@ -2,7 +2,7 @@
 import { imageAsset } from '@/shared/ui'
 
 export const vaultPage = {
-  image: imageAsset('home/authentication.webp', 'Bags on a shelf at Vault 1', 'stone'),
+  image: imageAsset('home/authentication.jpg', 'Bags on a shelf at Vault 1', 'stone'),
   cards: [
     {
       title: 'Keep a piece with us',
@@ -50,13 +50,13 @@ export const journalArticles: readonly JournalArticle[] = [
       'A small letter, in a particular place, tells you the year it was made, not where it has been.',
     byline: 'By Samwab · 20 Nov 2026',
     image: imageAsset(
-      'hero/everyday-classics.webp',
+      'hero/everyday-classics.jpg',
       'A Kelly held up against a pink wall',
       'terracotta',
     ),
     lead: 'Most Kellys carry a blind stamp: a letter that marks the year it was made, pressed into the leather near the strap. On the Kelly in Drop 03, it’s a D.',
     figure: {
-      image: imageAsset('vault/small-leather-goods.webp', 'A green top-handle bag', 'mist'),
+      image: imageAsset('vault/small-leather-goods.jpg', 'A green top-handle bag', 'mist'),
       caption: 'The stamp, close up. Photographed at Vault 1.',
     },
     sections: [
@@ -66,7 +66,7 @@ export const journalArticles: readonly JournalArticle[] = [
       },
       {
         heading: 'What it doesn’t',
-        body: 'A stamp on its own proves nothing. Stamps can be copied. It’s one of many things our reviewer looks at.',
+        body: 'A stamp on its own proves nothing. Stamps can be copied. It’s one of many things our reviewer looks at, alongside an independent check by LegitApp.',
       },
     ],
     featuredPieceId: 'kelly-28-gold-togo',

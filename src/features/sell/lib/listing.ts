@@ -9,6 +9,7 @@ export function draftToProduct(draft: SellDraft): Product {
   return {
     id: 'draft',
     passportNumber: 'on arrival',
+    passportCode: null,
     name: `${piece.house} ${model}`,
     designer: piece.house,
     grade: 'Excellent',
@@ -21,6 +22,7 @@ export function draftToProduct(draft: SellDraft): Product {
     fairPrice: { low: price.minimum, high: price.asking },
     provenance: 'Listed today',
     inclusions: piece.inclusions.join(', '),
+    category: 'bags',
     status: 'available',
     addedAt: new Date(0).toISOString(),
     image: sampleThumb,

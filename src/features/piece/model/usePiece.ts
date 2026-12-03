@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import {
   findProduct,
   getListing,
+  getPassport,
   getPieceRecord,
   products,
+  toPieceRecord,
   toProduct,
   type PieceRecord,
   type Product,
@@ -18,7 +20,7 @@ import type { PieceDetails } from '../types'
 export interface LoadedPiece {
   product: Product
   details: PieceDetails
-  /** Passport and custody record; null until the API serves passports for listings. */
+  /** Passport and custody record; null while the piece has no passport yet. */
   record: PieceRecord | null
   /** Other pieces to show under it: its drop's lots, or more from the vault. */
   related: readonly Product[]
@@ -40,8 +42,7 @@ function useMockPiece(pieceId: string): PieceResult {
       status: 'ready',
       product,
       details: getPieceDetails(product),
-      // No passport yet means no record to show.
-      record: product.passported === false ? null : getPieceRecord(product),
+      record: getPieceRecord(product),
       related: (findDropOf(product.id)?.pieces ?? products)
         .filter((piece) => piece.id !== product.id && piece.status === 'available')
         .slice(0, RELATED_COUNT),
@@ -50,8 +51,21 @@ function useMockPiece(pieceId: string): PieceResult {
 }
 
 function useApiPiece(pieceId: string): PieceResult {
-  const listing = useQuery(`listing:${pieceId}`, (signal) => getListing(pieceId, signal))
+  // In development the home page stands in placeholder drops while the API has none (see
+  // useDrops); their pieces open from the placeholder catalog instead of a 404.
+  const isPlaceholder = env.isDev && findProduct(pieceId) !== undefined
+  const placeholder = useMockPiece(pieceId)
+  const listing = useQuery(isPlaceholder ? null : `listing:${pieceId}`, (signal) =>
+    getListing(pieceId, signal),
+  )
+  // Its passport (who checked it, condition, custody), once the listing names its code.
+  const passportCode = listing.data?.piece.passport_code ?? null
+  const passport = useQuery(
+    passportCode ? `passport-record:${passportCode.toLowerCase()}` : null,
+    (signal) => getPassport(passportCode ?? '', signal),
+  )
   return useMemo(() => {
+    if (isPlaceholder) return placeholder
     if (listing.status === 'error') {
       return isApiError(listing.error, 'not_found')
         ? { status: 'not-found' }
@@ -63,10 +77,10 @@ function useApiPiece(pieceId: string): PieceResult {
       status: 'ready',
       product,
       details: toPieceDetails(listing.data, product),
-      record: null,
+      record: passport.data ? toPieceRecord(passport.data) : null,
       related: [],
     }
-  }, [listing])
+  }, [listing, passport.data, isPlaceholder, placeholder])
 }
 
 /** A piece and everything its page shows, from the placeholder catalog or the API. */

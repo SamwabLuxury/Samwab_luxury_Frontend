@@ -1,5 +1,11 @@
-import { apiRequest, fetchUpTo } from '@/shared/api'
-import type { ListingDetailDto, ListingDto, ListingFilters, ShopFacetsDto } from './types'
+import { apiRequest, fetchUpTo, MAX_PAGE_SIZE, type Paginated } from '@/shared/api'
+import type {
+  CategoryDto,
+  ListingDetailDto,
+  ListingDto,
+  ListingFilters,
+  ShopFacetsDto,
+} from './types'
 
 /**
  * Live listings matching the filters, newest first, up to `limit` (lots of a drop that hasn't
@@ -20,6 +26,14 @@ export function getListingFacets(filters: ListingFilters, signal?: AbortSignal) 
 /** One listing with its price explainer. Sold pieces keep their page; others 404. */
 export function getListing(id: string, signal?: AbortSignal) {
   return apiRequest<ListingDetailDto>(`/api/v1/listings/${encodeURIComponent(id)}/`, {
+    ...(signal ? { signal } : {}),
+  })
+}
+
+/** Active categories in menu order; `parent_id` nests them. */
+export function listCategories(signal?: AbortSignal) {
+  return apiRequest<Paginated<CategoryDto>>('/api/v1/categories/', {
+    query: { page_size: MAX_PAGE_SIZE },
     ...(signal ? { signal } : {}),
   })
 }

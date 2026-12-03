@@ -44,7 +44,7 @@ export function PieceGallery({ name, shots }: PieceGalleryProps) {
         type="button"
         onClick={() => setViewing(true)}
         aria-label={`Open ${shot.caption.toLowerCase()} full screen`}
-        className="relative block cursor-zoom-in self-start"
+        className="relative block cursor-zoom-in"
       >
         <ZoomLens>
           <Media asset={shot.asset} priority className="aspect-[4/5]" imageClassName={shot.focus} />

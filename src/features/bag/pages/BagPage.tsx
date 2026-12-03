@@ -52,7 +52,10 @@ export function BagPage() {
 
         {!isEmpty && (
           <aside className="lg:sticky lg:top-6">
-            <BagSummary subtotal={bag.subtotal} onCheckout={() => navigate(routes.checkout)} />
+            <BagSummary
+              subtotal={bag.subtotal}
+              onCheckout={(delivery) => navigate(routes.checkout, { state: { delivery } })}
+            />
           </aside>
         )}
       </div>

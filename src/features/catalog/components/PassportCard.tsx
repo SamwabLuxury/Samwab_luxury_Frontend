@@ -2,6 +2,7 @@ import { cn } from '@/shared/lib/cn'
 import { DescriptionList, Pill } from '@/shared/ui'
 import type { PassportRecord, PassportStamp } from '../record/types'
 import type { Product } from '../types'
+import { pieceTitle } from '../lib/pieceTitle'
 import { GradeSeal } from './GradeSeal'
 
 const ALL_STAMPS: readonly PassportStamp[] = ['Received', 'Graded', 'Verified', 'Vault']
@@ -27,7 +28,7 @@ export function PassportCard({ product, passport, className }: PassportCardProps
       <div className="px-6 pt-5 pb-4 text-center">
         <p className="text-[9px] tracking-[0.2em] text-muted uppercase">Samwab · Passport</p>
         <h3 className="mt-3 font-serif text-2xl tracking-[0.06em] uppercase">
-          {product.designer} {product.name.split(',')[0]}
+          {pieceTitle(product)}
         </h3>
         <p className="mt-1 text-[11px] text-muted">{passport.description}</p>
         <div className="mt-5 flex justify-center">

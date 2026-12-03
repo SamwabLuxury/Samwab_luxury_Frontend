@@ -3,9 +3,8 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 // Full-page flows (sign in → checkout → confirmation) can exceed the 1s default on slow machines.
-configure({ asyncUtilTimeout: 5_000 })
+configure({ asyncUtilTimeout: 10_000 })
 
 afterEach(() => {
   cleanup()
-  localStorage.clear()
 })

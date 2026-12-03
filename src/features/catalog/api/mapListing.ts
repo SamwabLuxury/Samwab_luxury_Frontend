@@ -8,10 +8,10 @@ import type { Grade, Keeper, Product } from '../types'
 import type {
   AuthenticationBasis,
   ConditionGrade,
-  CustodyStatus,
   ListingDetailDto,
   ListingDto,
   MediaDto,
+  PieceDto,
 } from './types'
 
 const grades: Record<ConditionGrade, Grade> = {
@@ -28,19 +28,16 @@ const checkers: Record<AuthenticationBasis, string> = {
   buyer_authenticated: 'You, on arrival',
 }
 
-const custodyLabels: Record<CustodyStatus, string> = {
-  in_vault: 'In vault',
-  at_intake: 'At intake',
-  in_transit: 'In transit',
-  with_owner: 'With seller',
-  with_buyer: 'With buyer',
+/** A piece's shop photos, in the order staff set (the first is the front). */
+export function piecePhotos(piece: PieceDto): MediaDto[] {
+  return piece.media
+    .filter((media) => media.kind === 'listing')
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
 }
 
 /** Photos for the shop, in the order staff set. */
 export function listingPhotos(listing: ListingDto): MediaDto[] {
-  return listing.piece.media
-    .filter((media) => media.kind === 'listing')
-    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+  return piecePhotos(listing.piece)
 }
 
 export function toMediaAsset(media: MediaDto, size: keyof MediaDto['sizes']): MediaAsset {
@@ -48,6 +45,13 @@ export function toMediaAsset(media: MediaDto, size: keyof MediaDto['sizes']): Me
 }
 
 const NO_PHOTO: MediaAsset = { src: '', alt: '', tone: 'stone' }
+
+/** "Checked: LegitApp" when the API names the service; otherwise who checked it, or whether it passed. */
+export function checkedByOf(piece: PieceDto): string {
+  if (piece.checked_with) return piece.checked_with
+  if (piece.authentication_basis) return checkers[piece.authentication_basis]
+  return piece.verification_status === 'verified' ? 'Verified' : 'Pending'
+}
 
 export function toProduct(listing: ListingDto | ListingDetailDto): Product {
   const { piece } = listing
@@ -59,12 +63,14 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
   return {
     id: listing.id,
     passportNumber: piece.passport_number ?? '',
+    passportCode: piece.passport_code,
     name: piece.title,
     designer: piece.brand.name,
     grade: piece.condition_grade ? grades[piece.condition_grade] : 'Excellent',
-    checkedBy: piece.authentication_basis ? checkers[piece.authentication_basis] : 'Pending',
+    checkedBy: checkedByOf(piece),
     keeper,
-    custody: custodyLabels[piece.custody_status],
+    // Where it is kept ("Illinois, USA"); left out until the piece is in the vault.
+    custody: piece.custody_place ?? '',
     year: piece.production_year ?? null,
     price,
     currency: 'USD',
@@ -72,6 +78,7 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
       ? { low: fromMoney(sales.low), high: fromMoney(sales.high) }
       : { low: price, high: price },
     provenance: keeper === 'samwab' ? 'In vault' : 'From seller',
+    category: piece.category.slug,
     inclusions: piece.lot_record.find((row) => /inclu|comes with/i.test(row.label))?.value ?? '',
     status: listing.status === 'sold' ? 'sold' : 'available',
     addedAt: listing.published_at ?? '',

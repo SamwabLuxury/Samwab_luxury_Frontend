@@ -33,7 +33,7 @@ export const routes = {
   /** Opens the concierge drawer over the current page. */
   concierge: '?concierge=open',
   /** Opens "Join Samwab" over the current page. */
-  join: '?join=open',
+  join: '?account=join',
 } as const
 
 export type AppRoute = (typeof routes)[keyof typeof routes]

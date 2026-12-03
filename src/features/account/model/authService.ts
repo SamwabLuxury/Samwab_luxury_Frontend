@@ -1,30 +1,38 @@
-import { clearQueryCache, isApiError } from '@/shared/api'
+import { clearQueryCache, isApiError, type ApiError } from '@/shared/api'
 import { env } from '@/shared/config'
 import {
-  acceptLegalDocument,
+  authenticateTwoStep,
   changePassword,
+  checkPasswordResetCode,
   getAuthSession,
   getMe,
-  grantConsent,
   isSignedIn,
   listAddresses,
-  listLegalDocuments,
   login,
   logout,
   pendingFlow,
-  resendEmailCode,
+  requestPasswordReset,
+  resetPassword,
+  sendEmailCode,
   signup,
   updateMe,
-  verifyEmail,
+  verifyEmailCode,
   type AddressDto,
   type MeDto,
 } from '../api/authApi'
 import { demoUser, type PostalAddress, type SessionUser } from '../data/session.mock'
+import { checkPassword } from '../lib/passwordStrength'
 
 export type ShoppingFrom = 'international' | 'nigeria'
 
 export type AuthErrorCode =
-  'wrong_password' | 'no_account' | 'email_taken' | 'wrong_code' | 'invalid' | 'unavailable'
+  | 'wrong_password'
+  | 'no_account'
+  | 'email_taken'
+  | 'wrong_code'
+  | 'two_step'
+  | 'invalid'
+  | 'unavailable'
 
 /** A sign-in or sign-up problem the form can explain. `field` says where to show it. */
 export class AuthError extends Error {
@@ -39,46 +47,65 @@ export class AuthError extends Error {
   }
 }
 
+/** "Finish your profile": the name for receipts and passports, and the market for prices. */
 export interface Profile {
-  firstName: string
-  lastName: string
+  name: string
   shoppingFrom: ShoppingFrom
 }
 
-export interface JoinChoices {
-  /** Houses to hear about when they appear in a drop. */
-  houses: readonly string[]
-  /** "Email me when a new drop goes live". */
-  marketing: boolean
-  termsAccepted: boolean
-}
+/** Seconds before another code may be sent, when the API doesn't say. */
+export const DEFAULT_RESEND_SECONDS = 60
 
-/** Everything sign-up and sign-in need; the screens don't know where accounts live. */
+/** Everything the account screens need; they don't know where accounts live. */
 export interface AuthService {
   /** Whether a login can already exist on this browser (a session cookie), so it's worth checking. */
   restoresSession: boolean
   /** The member already signed in on this browser, if any. */
   restore: () => Promise<SessionUser | null>
+  /** Signs in; throws `two_step` when her authenticator code is needed next. */
   signIn: (email: string, password: string) => Promise<SessionUser>
-  /** Starts an account for this email and sends it a 6-digit code. */
+  /** The authenticator code, after a sign-in that asked for it. */
+  completeTwoStep: (code: string) => Promise<SessionUser>
+
+  // Sign-up: email → its code (or "Verify later") → a password.
+  /** Creates the account with the email (accepting the terms) and emails it a 6-digit code. */
   startSignUp: (email: string) => Promise<void>
-  /** Checks the emailed code and signs the new member in. */
-  confirmEmail: (code: string) => Promise<SessionUser>
-  resendCode: () => Promise<void>
-  /** The password she chose, once the email is confirmed. */
-  setPassword: (password: string) => Promise<void>
+  /** Checks the emailed code. */
+  confirmEmail: (code: string) => Promise<void>
+  /** Sends a fresh code; resolves to the seconds before another may be sent. */
+  resendCode: () => Promise<number>
+  /** Whether sign-up can carry on before the email is confirmed ("Verify later"). */
+  canVerifyLater: boolean
+  /** Sets her first password and hands back the signed-in member. */
+  createAccount: (password: string) => Promise<SessionUser>
+
+  // After sign-up, from My Vault.
+  /** Confirms the signed-in member's email with the code sent to it. */
+  verifyEmail: (code: string) => Promise<SessionUser>
   saveProfile: (profile: Profile) => Promise<SessionUser>
-  finishSignUp: (choices: JoinChoices) => Promise<void>
+
+  // Forgot password: email → its code → a new password.
+  requestPasswordReset: (email: string) => Promise<void>
+  checkResetCode: (code: string) => Promise<void>
+  resetPassword: (code: string, password: string) => Promise<SessionUser>
+
   signOut: () => Promise<void>
   /** Apple and Google; off until the API switches them on. */
   socialSignIn: ((provider: 'apple' | 'google') => Promise<SessionUser>) | null
 }
 
-export const MIN_PASSWORD_LENGTH = 8
-
-const WRONG_PASSWORD = 'That email and password don’t match. Please try again.'
-const EMAIL_TAKEN = 'There’s already a Samwab account with this email.'
-const SHORT_PASSWORD = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+/** The API's wording for each state; the placeholder accounts use the same words. */
+export const authMessages = {
+  wrongPassword: 'That email and password don’t match. Try again, or reset your password.',
+  noAccount: (email: string) =>
+    `There’s no Samwab account for ${email}. Check the spelling, or create an account with this email.`,
+  emailTaken:
+    'There’s already a Samwab account with this email. Sign in with your password instead.',
+  wrongCode: 'That code doesn’t match. Check the newest email, or send a new code.',
+  wrongTwoStepCode: 'That code doesn’t match. Check your authenticator app and try again.',
+  weakPassword: 'Choose a password that meets every rule below.',
+  twoStep: 'Enter the 6-digit code from your authenticator app.',
+} as const
 
 const newMemberRoles: SessionUser['roles'] = {
   selling: { enabled: false, summary: 'List a piece in about ten minutes' },
@@ -95,91 +122,159 @@ function initialsOf(name: string): string {
   return letters.slice(0, 2).join('') || '?'
 }
 
-/** A member's session from their name and email. */
-export function memberFrom(email: string, firstName = '', lastName = ''): SessionUser {
-  const first = firstName.trim() || (email.split('@')[0] ?? email)
-  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') || email
+/** First word as the first name, the rest as the last: "Amara Bello" → Amara / Bello. */
+export function splitName(name: string): { firstName: string; lastName: string } {
+  const [firstName = '', ...rest] = name.trim().split(/\s+/)
+  return { firstName, lastName: rest.join(' ') }
+}
+
+/** A member's session from their email and, once known, their name. */
+export function memberFrom(
+  email: string,
+  { firstName = '', lastName = '', emailVerified = true } = {},
+): SessionUser {
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ')
   return {
     ...demoUser,
-    name,
-    firstName: first,
-    initials: initialsOf(firstName || lastName ? name : first),
+    name: name || email,
+    firstName: firstName.trim(),
+    initials: initialsOf(name || email),
     email,
     address: noAddress,
     roles: newMemberRoles,
+    emailVerified,
+    needsProfile: !name,
   }
 }
 
 // --- Placeholder accounts, until the API is used ------------------------------------------
 
+/** An account that asks for an authenticator code after its password, to try that screen. */
+export const TWO_STEP_DEMO_EMAIL = 'two.step@example.com'
+
 /**
  * In-memory accounts so every state in the design can be tried: the demo member's email already
- * has an account; any other email has none until it signs up. Passwords need 8 characters; the
- * code 000000 is always wrong.
+ * has an account (any password of 8+ characters); other emails have none until they sign up.
+ * The code 000000 is always wrong.
  */
 function createMockAuth(): AuthService {
-  const members = new Map<string, SessionUser>([[demoUser.email, demoUser]])
-  let pending: { email: string; triesLeft: number } | null = null
+  const members = new Map<string, { member: SessionUser; password?: string }>([
+    [demoUser.email, { member: demoUser }],
+    [
+      TWO_STEP_DEMO_EMAIL,
+      { member: memberFrom(TWO_STEP_DEMO_EMAIL, { firstName: 'Ada', lastName: 'Obi' }) },
+    ],
+  ])
+  let pendingEmail: string | null = null
+  let twoStepFor: SessionUser | null = null
+  let resetEmail: string | null = null
   let current: SessionUser | null = null
-  const known = (email: string) => members.get(email.trim().toLowerCase())
+  const key = (email: string) => email.trim().toLowerCase()
+
+  const save = (member: SessionUser, password?: string) => {
+    const kept = password ?? members.get(key(member.email))?.password
+    members.set(key(member.email), kept ? { member, password: kept } : { member })
+    current = member
+    return member
+  }
+  const checkCode = (code: string, message: string = authMessages.wrongCode) => {
+    if (code === '000000') throw new AuthError('wrong_code', message, 'code')
+  }
+  const requireStrong = (password: string, email: string) => {
+    if (!checkPassword(password, email).acceptable) {
+      throw new AuthError('invalid', authMessages.weakPassword, 'password')
+    }
+  }
 
   return {
     restoresSession: false,
-    restore: async () => null,
+    // Only asked mid-sign-up (the account exists from step 1); nothing persists across reloads.
+    restore: async () => current,
     signIn: async (email, password) => {
-      const member = known(email)
-      if (!member) throw new AuthError('no_account', 'We couldn’t find that account.', 'email')
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        throw new AuthError('wrong_password', WRONG_PASSWORD, 'password')
+      const account = members.get(key(email))
+      if (!account) throw new AuthError('no_account', authMessages.noAccount(email.trim()), 'email')
+      const matches = account.password ? password === account.password : password.length >= 8
+      if (!matches) throw new AuthError('wrong_password', authMessages.wrongPassword, 'password')
+      if (key(email) === TWO_STEP_DEMO_EMAIL) {
+        twoStepFor = account.member
+        throw new AuthError('two_step', authMessages.twoStep)
       }
-      current = member
-      return member
+      current = account.member
+      return account.member
     },
+    completeTwoStep: async (code) => {
+      if (!twoStepFor) throw new AuthError('invalid', 'Please sign in again.')
+      checkCode(code, authMessages.wrongTwoStepCode)
+      current = twoStepFor
+      twoStepFor = null
+      return current
+    },
+
     startSignUp: async (email) => {
-      if (known(email)) throw new AuthError('email_taken', EMAIL_TAKEN, 'email')
-      pending = { email: email.trim().toLowerCase(), triesLeft: 3 }
+      if (members.has(key(email))) {
+        throw new AuthError('email_taken', authMessages.emailTaken, 'email')
+      }
+      pendingEmail = key(email)
+      // Signed in from this step, with the email not yet confirmed.
+      save(memberFrom(pendingEmail, { emailVerified: false }))
     },
     confirmEmail: async (code) => {
-      if (!pending) throw new AuthError('invalid', 'Please start again.', 'code')
-      if (code === '000000') {
-        pending.triesLeft -= 1
-        throw new AuthError(
-          'wrong_code',
-          `That code doesn’t match. Use the newest email from us · ${pending.triesLeft} ${pending.triesLeft === 1 ? 'try' : 'tries'} left.`,
-          'code',
-        )
-      }
-      current = memberFrom(pending.email)
-      members.set(pending.email, current)
-      pending = null
-      return current
+      if (!current) throw new AuthError('invalid', 'Please start again.', 'code')
+      checkCode(code)
+      save({ ...current, emailVerified: true })
     },
-    resendCode: async () => {
-      if (pending) pending.triesLeft = 3
+    resendCode: async () => DEFAULT_RESEND_SECONDS,
+    canVerifyLater: true,
+    createAccount: async (password) => {
+      if (!current || !pendingEmail) throw new AuthError('invalid', 'Please start again.')
+      requireStrong(password, pendingEmail)
+      pendingEmail = null
+      return save(current, password)
     },
-    setPassword: async (password) => {
-      if (password.length < MIN_PASSWORD_LENGTH) {
-        throw new AuthError('invalid', SHORT_PASSWORD, 'password')
-      }
+
+    verifyEmail: async (code) => {
+      if (!current) throw new AuthError('invalid', 'Please sign in again.', 'code')
+      checkCode(code)
+      return save({ ...current, emailVerified: true })
     },
-    saveProfile: async ({ firstName, lastName }) => {
+    saveProfile: async ({ name }) => {
       if (!current) throw new AuthError('invalid', 'Please sign in again.')
-      current = memberFrom(current.email, firstName, lastName)
-      members.set(current.email, current)
-      return current
+      const named = memberFrom(current.email, {
+        ...splitName(name),
+        emailVerified: current.emailVerified,
+      })
+      return save({ ...named, address: current.address, roles: current.roles })
     },
-    finishSignUp: async () => undefined,
+
+    requestPasswordReset: async (email) => {
+      resetEmail = key(email)
+    },
+    checkResetCode: async (code) => {
+      // A code only exists for an email with an account, so any code fails for the others.
+      if (!resetEmail || !members.has(resetEmail)) {
+        throw new AuthError('wrong_code', authMessages.wrongCode, 'code')
+      }
+      checkCode(code)
+    },
+    resetPassword: async (code, password) => {
+      const account = resetEmail ? members.get(resetEmail) : undefined
+      if (!account) throw new AuthError('wrong_code', authMessages.wrongCode, 'code')
+      checkCode(code)
+      requireStrong(password, account.member.email)
+      resetEmail = null
+      return save(account.member, password)
+    },
+
     signOut: async () => {
       current = null
     },
-    socialSignIn: async (provider) => {
-      current = memberFrom(
-        `amara.bello@${provider === 'google' ? 'gmail.com' : 'icloud.com'}`,
-        'Amara',
-        'Bello',
-      )
-      return current
-    },
+    socialSignIn: async (provider) =>
+      save(
+        memberFrom(`amara.bello@${provider === 'google' ? 'gmail.com' : 'icloud.com'}`, {
+          firstName: 'Amara',
+          lastName: 'Bello',
+        }),
+      ),
   }
 }
 
@@ -198,7 +293,11 @@ function addressFrom(address: AddressDto | undefined): PostalAddress {
 }
 
 export function toSessionUser(me: MeDto, addresses: readonly AddressDto[] = []): SessionUser {
-  const member = memberFrom(me.email, me.first_name, me.last_name)
+  const member = memberFrom(me.email, {
+    firstName: me.first_name,
+    lastName: me.last_name,
+    emailVerified: me.email_verified,
+  })
   const selling = me.roles.includes('owner') || me.roles.includes('dealer')
   return {
     ...member,
@@ -223,35 +322,41 @@ async function loadMember(): Promise<SessionUser> {
   return toSessionUser(me, addresses)
 }
 
-/** Turns API refusals into errors the forms know how to show. */
-function explain(error: unknown, context: 'signIn' | 'signUp' | 'code'): never {
-  if (!isApiError(error)) throw error
-  if (context === 'signIn' && error.code === 'email_password_mismatch') {
-    throw new AuthError('wrong_password', WRONG_PASSWORD, 'password')
-  }
-  if (context === 'signUp' && error.code === 'email_taken') {
-    throw new AuthError('email_taken', EMAIL_TAKEN, 'email')
-  }
-  if (context === 'code') throw new AuthError('wrong_code', error.message, 'code')
-  const passwordMessage = error.fieldErrors.password ?? error.fieldErrors.new_password
-  if (passwordMessage) throw new AuthError('invalid', passwordMessage, 'password')
-  if (error.fieldErrors.email) throw new AuthError('invalid', error.fieldErrors.email, 'email')
-  throw new AuthError('invalid', error.message)
+/** Where each API code is shown; its message is the API's own words, shown as they are. */
+const errorCodes: Record<string, { code: AuthErrorCode; field?: AuthError['field'] }> = {
+  no_account: { code: 'no_account', field: 'email' },
+  email_password_mismatch: { code: 'wrong_password', field: 'password' },
+  email_taken: { code: 'email_taken', field: 'email' },
+  incorrect_code: { code: 'wrong_code', field: 'code' },
+  code_expired: { code: 'wrong_code', field: 'code' },
+  password_too_short: { code: 'invalid', field: 'password' },
+  password_needs_letter_and_number: { code: 'invalid', field: 'password' },
+  password_too_similar: { code: 'invalid', field: 'password' },
+  password_too_common: { code: 'invalid', field: 'password' },
 }
 
-/**
- * A throwaway password for the moments between "enter your email" and "create a password".
- * The API's sign-up needs a password up front, so the account starts with this one, kept only in
- * memory, and the member's own password replaces it as soon as the email is confirmed.
- */
-function temporaryPassword(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24))
-  return `${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}-Sw1!`
+/** Turns an API refusal into an error the form knows where to show. */
+function explain(error: unknown): never {
+  if (!isApiError(error)) throw error
+  const known = errorCodes[error.code]
+  if (known) throw new AuthError(known.code, error.message, known.field)
+  throw new AuthError('invalid', fieldMessage(error) ?? error.message, fieldOf(error))
+}
+
+function fieldOf(error: ApiError): AuthError['field'] {
+  if (error.fieldErrors.code) return 'code'
+  if (error.fieldErrors.password || error.fieldErrors.new_password) return 'password'
+  if (error.fieldErrors.email) return 'email'
+  return undefined
+}
+
+function fieldMessage(error: ApiError): string | undefined {
+  const field = fieldOf(error)
+  if (field === 'password') return error.fieldErrors.password ?? error.fieldErrors.new_password
+  return field ? error.fieldErrors[field] : undefined
 }
 
 function createApiAuth(): AuthService {
-  let bridgePassword: string | null = null
-
   return {
     restoresSession: true,
     restore: async () => {
@@ -259,59 +364,61 @@ function createApiAuth(): AuthService {
       return session && isSignedIn(session) ? loadMember() : null
     },
     signIn: async (email, password) => {
-      const answer = await login(email, password).catch((error: unknown) =>
-        explain(error, 'signIn'),
-      )
+      const answer = await login(email, password).catch(explain)
       if (isSignedIn(answer)) return loadMember()
-      if (pendingFlow(answer) === 'verify_email') {
-        throw new AuthError(
-          'unavailable',
-          'Please confirm your email first: we’ve sent you a code.',
-        )
+      if (pendingFlow(answer) === 'mfa_authenticate') {
+        throw new AuthError('two_step', authMessages.twoStep)
       }
-      throw new AuthError('unavailable', 'Two-step sign-in isn’t available on the web yet.')
+      throw new AuthError('unavailable', 'Please try signing in again.')
     },
+    completeTwoStep: async (code) => {
+      const answer = await authenticateTwoStep(code).catch(explain)
+      if (!isSignedIn(answer)) {
+        throw new AuthError('wrong_code', authMessages.wrongTwoStepCode, 'code')
+      }
+      return loadMember()
+    },
+
     startSignUp: async (email) => {
-      const password = temporaryPassword()
-      await signup(email, password).catch((error: unknown) => explain(error, 'signUp'))
-      bridgePassword = password
+      await signup(email).catch(explain)
     },
     confirmEmail: async (code) => {
-      const answer = await verifyEmail(code).catch((error: unknown) => explain(error, 'code'))
-      if (!isSignedIn(answer)) throw new AuthError('invalid', 'Please sign in to continue.', 'code')
-      return loadMember()
+      await verifyEmailCode(code).catch(explain)
     },
     resendCode: async () => {
-      await resendEmailCode()
+      const sent = await sendEmailCode().catch(explain)
+      return sent.resend_after_seconds
     },
-    setPassword: async (password) => {
-      if (!bridgePassword) throw new AuthError('invalid', 'Please start again.', 'password')
-      await changePassword(bridgePassword, password).catch((error: unknown) =>
-        explain(error, 'signUp'),
-      )
-      bridgePassword = null
-    },
-    saveProfile: async ({ firstName, lastName, shoppingFrom }) => {
-      await updateMe({
-        first_name: firstName.trim(),
-        last_name: lastName.trim(),
-        ...(shoppingFrom === 'nigeria' ? { country: 'NG' } : {}),
-      })
+    canVerifyLater: true,
+    createAccount: async (password) => {
+      await changePassword(password).catch(explain)
       return loadMember()
     },
-    finishSignUp: async ({ marketing, termsAccepted }) => {
-      if (termsAccepted) {
-        const { results } = await listLegalDocuments()
-        const owed = results.filter(
-          (text) =>
-            (text.kind === 'terms_of_service' || text.kind === 'privacy_policy') &&
-            text.accepted !== true,
-        )
-        await Promise.all(owed.map((text) => acceptLegalDocument(text.kind, text.version)))
-      }
-      // Refused until a privacy policy is published; the choice can be made again in Settings.
-      if (marketing) await grantConsent('marketing').catch(() => undefined)
+
+    verifyEmail: async (code) => {
+      await verifyEmailCode(code).catch(explain)
+      return loadMember()
     },
+    // The market has no field yet (prices are in US dollars only), so only the name is saved.
+    saveProfile: async ({ name }) => {
+      const { firstName, lastName } = splitName(name)
+      await updateMe({ first_name: firstName, last_name: lastName }).catch(explain)
+      return loadMember()
+    },
+
+    requestPasswordReset: async (email) => {
+      await requestPasswordReset(email).catch(explain)
+    },
+    checkResetCode: async (code) => {
+      await checkPasswordResetCode(code).catch(explain)
+    },
+    resetPassword: async (code, password) => {
+      const answer = await resetPassword(code, password).catch(explain)
+      if (!isSignedIn(answer))
+        throw new AuthError('invalid', 'Please sign in with your new password.')
+      return loadMember()
+    },
+
     signOut: async () => {
       await logout().catch(() => undefined)
       clearQueryCache()

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { getProduct, gradeLabel } from '@/features/catalog'
+import { getProduct } from '@/features/catalog'
 import { formatDropLabel, nextDrop, useCountdown } from '@/features/drops'
 import { paths } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -68,8 +68,7 @@ export function BidRoomPage() {
         <p className="text-[10px] tracking-[0.16em] text-muted uppercase">{piece.designer}</p>
         <h1 className="mt-1 font-serif text-3xl">{piece.name}</h1>
         <p className="mt-1 font-mono text-[10px] text-muted">
-          Nº {piece.passportNumber} · graded {gradeLabel(piece.grade)} · checked by{' '}
-          {piece.checkedBy}
+          Nº {piece.passportNumber} · graded {piece.grade} · checked by {piece.checkedBy}
         </p>
 
         <div className="mt-4 flex items-end justify-between border-t border-line pt-4">

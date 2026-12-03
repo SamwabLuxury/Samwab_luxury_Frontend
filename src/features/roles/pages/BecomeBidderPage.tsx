@@ -1,3 +1,4 @@
+import { withName } from '@/shared/lib/text'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/account'
@@ -63,7 +64,7 @@ export function BecomeBidderPage() {
       <RoleStamp
         role="Bidder"
         stampedOn={stampedOn}
-        title={`You can bid, ${user?.firstName ?? ''}`}
+        title={withName('You can bid', user?.firstName)}
         intro="Your account can now buy, sell and bid. Switch from your name, any time."
         seals={['Buyer', 'Seller', 'Bidder']}
         actions={

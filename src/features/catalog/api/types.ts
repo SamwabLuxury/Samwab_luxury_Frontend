@@ -67,6 +67,14 @@ export interface PieceDto {
   lot_record: { label: string; value: string }[]
   passport_code: string | null
   passport_number: string | null
+  /** Samwab's item code, shown as "Nº SW-0003"; null when it has none. */
+  item_code?: string | null
+  /** The service that checked it, e.g. "LegitApp"; null until checked. */
+  checked_with?: string | null
+  /** That service's reference for the check, e.g. "E-48213". */
+  check_reference?: string | null
+  /** Where it is kept, e.g. "Illinois, USA"; null unless it is in the vault. */
+  custody_place?: string | null
 }
 
 /** A shop card (GET /listings/). */

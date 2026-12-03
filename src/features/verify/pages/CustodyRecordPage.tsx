@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import {
-  findProduct,
-  getPieceRecord,
+  pieceTitle,
   type CustodyEvent,
   type HandOverCategory,
   type ProofKind,
 } from '@/features/catalog'
-import { paths } from '@/shared/config'
+import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { padNumber } from '@/shared/lib/text'
 import {
@@ -19,6 +18,7 @@ import {
   TextLink,
   type MediaAsset,
 } from '@/shared/ui'
+import { usePassportRecord } from '../model/usePassportRecord'
 
 const proof: Record<ProofKind, { label: string; action: string }> = {
   film: { label: 'Filmed', action: 'Watch' },
@@ -39,13 +39,34 @@ const filterLabels: Record<Filter, string> = {
 /** Every hand that held a piece, with the proof for each. Public: anyone can check a passport. */
 export function CustodyRecordPage() {
   const { pieceId = '' } = useParams()
-  const found = findProduct(pieceId)
-  // Pieces without a passport have no custody record yet.
-  const product = found?.passported === false ? undefined : found
+  const state = usePassportRecord(pieceId)
   const [filter, setFilter] = useState<Filter>('all')
-  if (!product) throw new Response('Passport not found', { status: 404 })
 
-  const { custody } = getPieceRecord(product)
+  if (state.status === 'not-found') throw new Response('Passport not found', { status: 404 })
+  if (state.status === 'loading') {
+    return (
+      <Section spacing="sm">
+        <p aria-busy="true" className="py-24 text-center text-xs text-muted">
+          Opening the record…
+        </p>
+      </Section>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <Section spacing="sm">
+        <div role="alert" className="py-24 text-center">
+          <p className="font-serif text-2xl">The record didn’t load.</p>
+          <TextButton className="mt-4" onClick={state.retry}>
+            Try again
+          </TextButton>
+        </div>
+      </Section>
+    )
+  }
+
+  const { product, record } = state
+  const { custody } = record
   const events = custody.events
   const currentId = events.at(-1)?.id
   const count = (category: Filter) =>
@@ -65,11 +86,14 @@ export function CustodyRecordPage() {
       <header className="flex flex-wrap items-center gap-5 border-b border-line pb-6">
         <Media asset={product.image} className="aspect-square w-16 shrink-0" />
         <div className="min-w-0 flex-1">
-          <TextLink to={paths.piece(product.id)} className="text-[10px]">
+          <TextLink
+            to={`${routes.verify}?n=${encodeURIComponent(product.passportCode ?? product.passportNumber)}`}
+            className="text-[10px]"
+          >
             ‹ Passport Nº {product.passportNumber}
           </TextLink>
           <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight">
-            Custody record · {product.designer} {product.name.split(',')[0]}
+            Custody record · {pieceTitle(product)}
           </h1>
           <p className="mt-1 text-[11px] text-muted">
             Every hand that held it, with the proof for each.
@@ -112,6 +136,12 @@ export function CustodyRecordPage() {
           </button>
         ))}
       </div>
+
+      {events.length === 0 && (
+        <p className="mt-6 border-y border-line py-10 text-center text-[11px] text-muted">
+          No hand-overs recorded yet. Each one appears here, with its proof, as the piece moves.
+        </p>
+      )}
 
       <ol className="mt-6 border-t border-line">
         {shown.map((event) => (
@@ -172,9 +202,15 @@ function HandOverRow({ index, event, current, fallbackImage }: HandOverRowProps)
           {event.day}
         </p>
         <p className="mt-0.5 flex flex-wrap items-center gap-2 font-serif text-lg leading-tight text-ink">
-          {event.from}
-          <ArrowRightIcon className="size-3.5" />
-          {event.to}
+          {event.from && event.to ? (
+            <>
+              {event.from}
+              <ArrowRightIcon className="size-3.5" />
+              {event.to}
+            </>
+          ) : (
+            event.title
+          )}
         </p>
         <p className="mt-0.5 text-[10px] text-muted">{event.note}</p>
       </div>

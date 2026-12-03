@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { AccountMode, PostalAddress, SessionUser } from '../data/session.mock'
+import type { AccountMode, SessionUser } from '../data/session.mock'
 import type { AuthService } from './authService'
 
 export type OptionalRole = keyof SessionUser['roles']
@@ -15,8 +15,6 @@ export interface SessionContextValue {
   signOut: () => void
   /** Switch between buying, selling and bidding (only for roles the member has enabled). */
   setMode: (mode: AccountMode) => void
-  /** Remembers where the member wants pieces delivered, for this session. */
-  setAddress: (address: PostalAddress) => void
   /** Switches on selling or bidding once its onboarding is finished, with a fresh summary line. */
   enableRole: (role: OptionalRole, summary: string) => void
 }

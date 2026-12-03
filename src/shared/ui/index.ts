@@ -21,6 +21,8 @@ export {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
+  EyeIcon,
+  EyeOffIcon,
   FilterIcon,
   MinusIcon,
   PlusIcon,

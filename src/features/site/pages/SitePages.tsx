@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { getProduct, ProductCard } from '@/features/catalog'
+import { joinMailingList } from '@/features/newsletter'
+import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import {
   Button,
@@ -102,7 +104,7 @@ export function TermsPage() {
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('home/check-a-passport.webp', 'A watch on a dark plinth', 'wine')}
+        image={imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine')}
         eyebrow="Trust centre"
         title="Terms and policies."
       >
@@ -141,17 +143,30 @@ const referralOptions = ['Instagram', 'TikTok', 'eBay', 'Whatnot', 'WhatsApp', '
 
 export function JoinListPage() {
   const [joined, setJoined] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function join(event: FormEvent) {
+  async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setJoined(true)
+    const email = new FormData(event.currentTarget).get('email')
+    if (typeof email !== 'string') return
+    setBusy(true)
+    setError(null)
+    try {
+      await joinMailingList(email, 'join-page')
+      setJoined(true)
+    } catch (caught) {
+      setError(isApiError(caught) ? caught.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('vault/bags.webp', 'Black and tan croc totes', 'mist')}
+        image={imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist')}
         eyebrow="The list"
         title="See every drop 24 hours early."
       >
@@ -163,12 +178,18 @@ export function JoinListPage() {
       <Section>
         {joined ? (
           <p role="status" className="mx-auto max-w-md text-center font-serif text-2xl">
-            You’re on the list. We’ll write before the doors open.
+            Check your email to confirm. Once you do, we’ll write before the doors open.
           </p>
         ) : (
-          <form onSubmit={join} className="mx-auto max-w-md space-y-4">
-            <Field label="Email">
-              <TextInput type="email" required autoComplete="email" placeholder="you@example.com" />
+          <form onSubmit={(event) => void join(event)} className="mx-auto max-w-md space-y-4">
+            <Field label="Email" error={error ?? undefined}>
+              <TextInput
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
             </Field>
             <Field label="WhatsApp (optional)">
               <TextInput type="tel" autoComplete="tel" placeholder="+1 ···" />
@@ -180,8 +201,8 @@ export function JoinListPage() {
               <input type="checkbox" required className="size-4 accent-espresso" />
               Yes, email and message me about drops. I can stop any time.
             </label>
-            <Button type="submit" className="h-11 w-full">
-              Join the list
+            <Button type="submit" disabled={busy} className="h-11 w-full">
+              {busy ? 'Joining…' : 'Join the list'}
             </Button>
           </form>
         )}

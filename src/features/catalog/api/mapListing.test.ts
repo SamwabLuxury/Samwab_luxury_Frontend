@@ -7,12 +7,14 @@ describe('toProduct', () => {
     expect(toProduct(kellyListing)).toEqual({
       id: kellyListing.id,
       passportNumber: '0042 17',
+      passportCode: 'K28-0042',
       name: 'Kelly 28, Gold Togo',
       designer: 'Hermès',
       grade: 'Excellent',
       checkedBy: 'Samwab',
       keeper: 'samwab',
-      custody: 'In vault',
+      custody: '',
+      category: 'bags',
       year: 2019,
       price: 14_200, // cents → dollars
       currency: 'USD',
@@ -50,7 +52,7 @@ describe('toProduct', () => {
     expect(product).toMatchObject({
       status: 'sold',
       keeper: 'partner',
-      checkedBy: 'Pending',
+      checkedBy: 'Verified',
       year: null,
       passportNumber: '',
       fairPrice: { low: 14_200, high: 14_200 },

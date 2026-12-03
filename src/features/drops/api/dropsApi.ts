@@ -41,6 +41,7 @@ export function toDrop(drop: DropDto | DropPageDto): Drop {
     title: drop.name,
     phase: phases[drop.phase],
     opensAt: drop.opens_at,
+    closesAt: drop.closes_at,
     pieces: lots.map(toProduct),
   }
 }

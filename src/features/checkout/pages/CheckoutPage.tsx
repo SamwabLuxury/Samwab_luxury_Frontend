@@ -1,18 +1,18 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Navigate } from 'react-router'
-import { formatAddress, useSession, type PostalAddress } from '@/features/account'
+import { Navigate, useLocation } from 'react-router'
+import { formatAddress, useSession } from '@/features/account'
 import { useBag } from '@/features/bag'
-import { destinations, useShipping } from '@/features/shipping'
 import { paths, routes } from '@/shared/config'
+import { formatShortDate, parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
-import { Button, Field, RadioCard, SelectInput, TextButton, TextInput } from '@/shared/ui'
-import { AddressFields } from '../components/AddressFields'
+import { Button, Field, RadioCard, SelectInput, TextInput, TextLink } from '@/shared/ui'
 import { CheckoutStep } from '../components/CheckoutStep'
+import { CollectionSlotPicker } from '../components/CollectionSlotPicker'
 import { OrderSummaryPanel } from '../components/OrderSummaryPanel'
-import { isCompleteAddress, tidyAddress } from '../lib/address'
+import { collectionPoint } from '../data/orders.mock'
 import { computeTotals } from '../lib/totals'
 import { useOrders } from '../model/useOrders'
-import type { Delivery, PaymentMethod } from '../types'
+import type { CollectionSlot, Delivery, DeliveryMethod, PaymentMethod } from '../types'
 
 const referralOptions = [
   'Instagram',
@@ -32,17 +32,22 @@ const paymentLabels: Record<PaymentMethod, string> = {
 
 /** Checkout for signed-in members: contact, delivery, payment, one optional question. */
 export function CheckoutPage() {
-  const { user, setAddress } = useSession()
-  const { destination } = useShipping()
+  const { user } = useSession()
   const bag = useBag()
   const { placeOrder } = useOrders()
+  const location = useLocation()
   const deliveryName = useId()
   const paymentName = useId()
 
+  // The delivery choice made on the bag page carries over.
+  const [method, setMethod] = useState<DeliveryMethod>(
+    (location.state as { delivery?: DeliveryMethod } | null)?.delivery ?? 'courier',
+  )
+  const [slot, setSlot] = useState<CollectionSlot>({
+    date: collectionPoint.readyFrom,
+    time: collectionPoint.times[1] ?? collectionPoint.times[0],
+  })
   const [payment, setPayment] = useState<PaymentMethod>('card')
-  /** The address being typed; null while the saved one is used. */
-  const [draft, setDraft] = useState<PostalAddress | null>(null)
-  const [addressError, setAddressError] = useState(false)
   const [referral, setReferral] = useState('')
   /** Set once paid, so emptying the bag can't redirect away from the confirmation. */
   const [placedOrderId, setPlacedOrderId] = useState<string>()
@@ -51,37 +56,24 @@ export function CheckoutPage() {
   if (!user) return <Navigate to={routes.signIn} replace state={{ from: routes.checkout }} />
   if (bag.count === 0) return <Navigate to={routes.bag} replace />
 
-  const saved = tidyAddress(user.address)
-  const hasSaved = isCompleteAddress(saved)
-  // Members without an address start on the form, in the country they shop from.
-  const editing =
-    draft ??
-    (hasSaved
-      ? null
-      : {
-          ...saved,
-          country: saved.country || (destination === 'nigeria' ? destinations.nigeria.label : ''),
-        })
-  const address = editing ? tidyAddress(editing) : saved
-  const delivery: Delivery = { method: 'courier', address }
+  const delivery: Delivery =
+    method === 'courier' ? { method, address: user.address } : { method, slot }
   const totals = computeTotals(bag.items, delivery)
-  const payLabel = `Pay ${formatPrice(totals.dueNow)}`
+  const payLabel =
+    totals.tax === null
+      ? `Pay ${formatPrice(totals.dueNow)} + tax`
+      : `Pay ${formatPrice(totals.dueNow)}`
 
   function pay(event: FormEvent) {
     event.preventDefault()
     if (!user) return
-    if (!isCompleteAddress(address)) {
-      setAddressError(true)
-      return
-    }
-    setAddress(address)
     const order = placeOrder({
       paidWith: payment === 'card' ? 'Visa' : paymentLabels[payment],
       customer: {
         name: user.name,
         firstName: user.firstName,
         email: user.email,
-        address,
+        address: user.address,
       },
       items: bag.items,
       delivery,
@@ -96,7 +88,7 @@ export function CheckoutPage() {
         <h1 className="font-serif text-4xl font-normal tracking-tight">Checkout</h1>
 
         <div className="mt-6">
-          <CheckoutStep number={1} title="Contact">
+          <CheckoutStep number={1} title="Contact" change={{ to: routes.account }}>
             <p className="text-[11px] text-muted">
               {user.name} · {user.email}
             </p>
@@ -106,56 +98,44 @@ export function CheckoutPage() {
             <div className="space-y-2.5">
               <RadioCard
                 name={deliveryName}
+                value="collect"
+                checked={method === 'collect'}
+                onChange={() => setMethod('collect')}
+                title="Collect from the vault"
+                description={`${collectionPoint.name}, by appointment. We open the seal with you.`}
+                aside="Free"
+              />
+              {method === 'collect' && (
+                <CollectionSlotPicker
+                  place={collectionPoint.name}
+                  readyFrom={collectionPoint.readyFrom}
+                  days={collectionPoint.days}
+                  times={collectionPoint.times}
+                  value={slot}
+                  onChange={setSlot}
+                />
+              )}
+              <RadioCard
+                name={deliveryName}
                 value="courier"
-                checked
-                onChange={() => undefined}
+                checked={method === 'courier'}
+                onChange={() => setMethod('courier')}
                 title="Send your own courier"
                 description="Any insured courier; hand-over filmed, seal number on the receipt."
                 aside="Free"
               />
             </div>
-            <p className="mt-3 text-[11px] text-muted">
-              Your courier collects in Illinois, USA. We message you the pickup address once your
-              order is ready.
+            <p className="mt-4 flex items-baseline justify-between gap-4 text-[11px] text-ink">
+              <span>
+                {method === 'courier'
+                  ? `Your courier delivers to: ${formatAddress(user.address)}`
+                  : `Collect at: ${collectionPoint.name} · ${formatShortDate(parseLocalDate(slot.date))}, ${slot.time}`}
+              </span>
+              <TextLink to={routes.account}>Change</TextLink>
             </p>
-            {editing ? (
-              <>
-                <AddressFields
-                  value={editing}
-                  onChange={(next) => {
-                    setDraft(next)
-                    setAddressError(false)
-                  }}
-                />
-                {addressError && (
-                  <p role="alert" className="mt-2 text-[11px] text-danger">
-                    Please add the address your courier delivers to.
-                  </p>
-                )}
-                {hasSaved && (
-                  <TextButton className="mt-3" onClick={() => setDraft(null)}>
-                    Use my saved address
-                  </TextButton>
-                )}
-              </>
-            ) : (
-              <p className="mt-4 flex items-baseline justify-between gap-4 text-[11px] text-ink">
-                <span>
-                  Your courier delivers to: {formatAddress(address)}, {address.country}
-                </span>
-                <TextButton aria-label="Change delivery address" onClick={() => setDraft(saved)}>
-                  Change
-                </TextButton>
-              </p>
-            )}
           </CheckoutStep>
 
           <CheckoutStep number={3} title="Payment">
-            {/* Remove once payments are connected. */}
-            <p role="note" className="mb-3 border border-gold bg-sand/70 p-3 text-[11px] text-ink">
-              Preview: payments aren’t connected yet. Please don’t enter a real card. Nothing is
-              charged and no order is sent.
-            </p>
             <div className="divide-y divide-line rounded-[2px] border border-line bg-white/60">
               <RadioCard
                 variant="row"
@@ -230,6 +210,7 @@ export function CheckoutPage() {
           <OrderSummaryPanel
             items={bag.items}
             totals={totals}
+            deliveryLabel="Collection at the vault"
             action={
               <Button type="submit" className="h-11 w-full">
                 {payLabel}

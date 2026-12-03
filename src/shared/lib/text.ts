@@ -39,3 +39,8 @@ export function maskEmail(email: string): string {
 export function padNumber(value: number, length = 2): string {
   return String(value).padStart(length, '0')
 }
+
+/** "Good evening, Amara" when the name is known, plain "Good evening" when it isn't yet. */
+export function withName(phrase: string, name: string | null | undefined): string {
+  return name?.trim() ? `${phrase}, ${name.trim()}` : phrase
+}
