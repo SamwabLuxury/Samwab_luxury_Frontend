@@ -12,10 +12,11 @@ import {
 const make = (overrides: Partial<Product>): Product => ({
   id: 'x',
   passportNumber: '0000 00',
+  passportCode: null,
   name: 'Piece',
   designer: 'Hermès',
   grade: 'New',
-  checkedBy: 'Entrupy',
+  checkedBy: 'LegitApp',
   keeper: 'samwab',
   custody: 'Vault 1',
   year: 2020,
@@ -24,6 +25,7 @@ const make = (overrides: Partial<Product>): Product => ({
   fairPrice: { low: 900, high: 1_100 },
   provenance: 'In Vault 1',
   inclusions: '',
+  category: 'bags',
   status: 'available',
   addedAt: '2026-01-01T00:00:00.000Z',
   image: { src: '', alt: '', tone: 'mist' },
@@ -48,13 +50,38 @@ describe('vault filters', () => {
       designers: ['Hermès', 'Chanel'],
       keeper: 'partner',
       price: 'under-1000',
+      category: 'small-leather-goods',
+      condition: 'new',
       sort: 'price-asc',
     } as const
     expect(parseFilters(writeFilters(new URLSearchParams(), filters))).toEqual(filters)
   })
 
   it('ignores unknown values in the URL', () => {
-    expect(parseFilters(new URLSearchParams('price=free&sort=random'))).toEqual(DEFAULT_FILTERS)
+    expect(
+      parseFilters(new URLSearchParams('price=free&sort=random&condition=worn&category=../x')),
+    ).toEqual(DEFAULT_FILTERS)
+  })
+
+  it('reads the home page tiles’ links: a category, under $5,000, new only', () => {
+    expect(
+      parseFilters(new URLSearchParams('category=bags&price=under-5000&condition=new')),
+    ).toMatchObject({ category: 'bags', price: 'under-5000', condition: 'new' })
+
+    const bags = applyFilters(
+      [make({ id: 'tote', category: 'bags' }), make({ id: 'tank', category: 'watches' })],
+      { ...DEFAULT_FILTERS, category: 'bags' },
+    )
+    expect(bags.map((piece) => piece.id)).toEqual(['tote'])
+    expect(
+      applyFilters([make({ id: 'worn', grade: 'Excellent' }), make({ id: 'unworn' })], {
+        ...DEFAULT_FILTERS,
+        condition: 'new',
+      }).map((piece) => piece.id),
+    ).toEqual(['unworn'])
+    expect(describeFilters({ ...DEFAULT_FILTERS, category: 'small-leather-goods' })).toEqual([
+      'Small leather goods',
+    ])
   })
 
   it('filters by designer and price band, newest first by default', () => {

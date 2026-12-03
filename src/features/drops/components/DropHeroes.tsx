@@ -61,7 +61,8 @@ export function EarlyAccessHero({
 }
 
 /** After the drop closes, pointing at the next one. */
-export function RecapHero({ drop, image, next }: HeroProps & { next: Drop }) {
+/** The drop has closed; says when the next one opens, once it's announced. */
+export function RecapHero({ drop, image, next }: HeroProps & { next?: Drop | null | undefined }) {
   return (
     <ImageBanner
       image={image}
@@ -69,8 +70,8 @@ export function RecapHero({ drop, image, next }: HeroProps & { next: Drop }) {
       title="Now in their hands."
     >
       <p className={bodyClass}>
-        Every piece found its next owner. The next drop opens{' '}
-        {formatDropTime(new Date(next.opensAt))}.
+        Every piece found its next owner.
+        {next && ` The next drop opens ${formatDropTime(new Date(next.opensAt))}.`}
       </p>
     </ImageBanner>
   )

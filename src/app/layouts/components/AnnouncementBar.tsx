@@ -1,13 +1,16 @@
 import { Link } from 'react-router'
-import { formatDropLabel, formatDropTime, nextDrop } from '@/features/drops'
+import { formatDropLabel, formatDropTime, useDrops } from '@/features/drops'
 import { routes } from '@/shared/config'
 
 export function AnnouncementBar() {
+  const next = useDrops().schedule.upcoming
   return (
     <div className="bg-espresso text-micro text-cream/80">
       <ul className="mx-auto grid h-8 max-w-[1440px] items-center text-center md:grid-cols-3 md:divide-x md:divide-cream/15">
         <li className="hidden md:block">
-          {formatDropLabel(nextDrop)} opens {formatDropTime(new Date(nextDrop.opensAt))}
+          {next
+            ? `${formatDropLabel(next)} opens ${formatDropTime(new Date(next.opensAt))}`
+            : 'The vault is always open'}
         </li>
         <li>
           List members get 24 hours early{' '}

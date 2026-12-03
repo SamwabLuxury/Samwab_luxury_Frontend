@@ -14,7 +14,7 @@ export const verificationSteps: readonly VerificationStep[] = [
   },
   {
     id: 'check',
-    title: 'Checked by Entrupy',
+    title: 'Checked by LegitApp',
     body: 'Independent verification, with a certificate for the passport.',
   },
   {

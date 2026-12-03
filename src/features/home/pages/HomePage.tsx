@@ -1,35 +1,29 @@
 import type { ReactNode } from 'react'
 import {
-  currentDrop,
+  defaultPhase,
+  DropFeatureGrid,
   DropPiecesSection,
   EarlyAccessHero,
   formatDropLabel,
   formatDropTime,
   heroImages,
-  nextDrop,
+  LiveHero,
   NextDropSection,
-  nextDropPreview,
   RecapHero,
-  recapPieces,
   TeaserGrid,
   TeaserHero,
-  teaserPieces,
   useDropPhase,
+  useDrops,
   type DropPhase,
+  type DropSchedule,
 } from '@/features/drops'
-import { paths } from '@/shared/config'
-import { spellCount } from '@/shared/lib/text'
-import { TrustStrip } from '@/shared/ui'
-import { BrandHero } from '../components/BrandHero'
-import { ComingSoon } from '../components/ComingSoon'
-import { AuthenticationSection } from '../components/AuthenticationSection'
+import { paths, routes } from '@/shared/config'
+import { buttonStyles, ImageBanner, TrustStrip } from '@/shared/ui'
+import { PromisePanels } from '../components/PromisePanels'
+import { ServiceSplit } from '../components/ServiceSplit'
 import { VaultCarousel } from '../components/VaultCarousel'
-import {
-  authenticationImage,
-  authenticationSteps,
-  trustPoints,
-  vaultTiles,
-} from '../data/home.content'
+import { promisePillars, servicePanels, trustPoints } from '../data/home.content'
+import { useVaultTiles } from '../model/useVaultTiles'
 
 interface PhaseLayout {
   hero: ReactNode
@@ -39,64 +33,99 @@ interface PhaseLayout {
   showNextDrop: boolean
 }
 
-const nextOpensAt = formatDropTime(new Date(nextDrop.opensAt))
+/** The page's shape for a phase of the drops. Components stay generic; content comes from here. */
+function layoutFor(phase: DropPhase | null, drops: DropSchedule): PhaseLayout | null {
+  const next = drops.upcoming
+  const nextOpensAt = next ? formatDropTime(new Date(next.opensAt)) : null
 
-/** The page's shape for each phase of the drop. Components stay generic; content lives here. */
-const layouts: Record<DropPhase, PhaseLayout> = {
-  teaser: {
-    hero: <TeaserHero drop={nextDrop} image={heroImages.teaser} />,
-    featured: <TeaserGrid pieces={teaserPieces} aside={`Revealed ${nextOpensAt}`} />,
-    showNextDrop: false,
-  },
-  'early-access': {
-    hero: <EarlyAccessHero drop={nextDrop} image={heroImages.earlyAccess} />,
-    featured: (
-      <DropPiecesSection
-        title={formatDropLabel(nextDrop)}
-        aside={`Early access · Everyone else ${nextOpensAt}`}
-        pieces={nextDrop.pieces}
-      />
-    ),
-    showNextDrop: false,
-  },
-  live: {
-    hero: <BrandHero drop={currentDrop} />,
-    featured: (
-      <DropPiecesSection
-        eyebrow={`${formatDropLabel(currentDrop)} · ${currentDrop.title}`}
-        title={`All ${spellCount(currentDrop.pieces.length)} pieces`}
-        aside="Each piece is one of one · Closes Sunday, 23:59"
-        pieces={currentDrop.pieces}
-        cta={{ label: 'See the drop', href: '#drop' }}
-      />
-    ),
-    showNextDrop: true,
-  },
-  recap: {
-    hero: <RecapHero drop={currentDrop} next={nextDrop} image={heroImages.recap} />,
-    featured: <DropPiecesSection title="What sold" aside="View all" pieces={recapPieces} />,
-    showNextDrop: true,
-  },
+  if (phase === 'live' && drops.open) {
+    return {
+      hero: <LiveHero drop={drops.open} />,
+      featured: <DropFeatureGrid drop={drops.open} shopHref={routes.shop} />,
+      showNextDrop: true,
+    }
+  }
+  if (phase === 'early-access' && drops.members) {
+    const drop = drops.members
+    return {
+      hero: <EarlyAccessHero drop={drop} image={heroImages.earlyAccess} />,
+      // Visitors who aren't on the list see no lots until the drop opens to everyone.
+      featured:
+        drop.pieces.length > 0 ? (
+          <DropPiecesSection
+            title={formatDropLabel(drop)}
+            aside={`Early access · Everyone else ${formatDropTime(new Date(drop.opensAt))}`}
+            pieces={drop.pieces}
+          />
+        ) : null,
+      showNextDrop: false,
+    }
+  }
+  if (phase === 'teaser' && next) {
+    return {
+      hero: <TeaserHero drop={next} image={heroImages.teaser} />,
+      featured:
+        drops.teaser.pieces.length > 0 ? (
+          <TeaserGrid pieces={drops.teaser.pieces} aside={`Revealed ${nextOpensAt}`} />
+        ) : null,
+      showNextDrop: false,
+    }
+  }
+  if (phase === 'recap' && drops.closed) {
+    const sold = drops.closed.pieces.filter((piece) => piece.status === 'sold')
+    return {
+      hero: <RecapHero drop={drops.closed} next={next} image={heroImages.recap} />,
+      featured:
+        sold.length > 0 ? (
+          <DropPiecesSection title="What sold" aside="View all" pieces={sold} />
+        ) : null,
+      showNextDrop: true,
+    }
+  }
+  return null
+}
+
+/** Between drops (or before the first), the page leads with the vault itself. */
+const vaultLayout: PhaseLayout = {
+  hero: (
+    <ImageBanner image={heroImages.live} eyebrow="The vault" title="Always open.">
+      <a
+        href={routes.shop}
+        className={buttonStyles({ variant: 'light', size: 'sm', className: 'mt-7' })}
+      >
+        Shop the vault
+      </a>
+    </ImageBanner>
+  ),
+  featured: null,
+  showNextDrop: true,
 }
 
 export function HomePage() {
-  const layout = layouts[useDropPhase()]
+  const { status, schedule } = useDrops()
+  const phase = useDropPhase(defaultPhase(schedule))
+  const tiles = useVaultTiles()
+  const layout = layoutFor(phase, schedule) ?? vaultLayout
 
   return (
     <>
-      {layout.hero}
+      {status === 'loading' ? (
+        <div aria-busy="true" aria-label="Loading the drop" className="h-[560px] bg-espresso" />
+      ) : (
+        layout.hero
+      )}
       <TrustStrip points={trustPoints} />
       {layout.featured}
-      <VaultCarousel title="Shop the vault" tiles={vaultTiles} />
-      <AuthenticationSection
-        eyebrow="Our promise"
-        title="Checked before it reaches you. Vouched for after."
-        steps={authenticationSteps}
-        image={authenticationImage}
-        link={{ label: 'How we check every piece', to: paths.trust('how-we-check') }}
+      <PromisePanels
+        title="Our promise"
+        pillars={promisePillars}
+        link={{ label: 'Read the full guarantee', to: paths.trust('how-we-check') }}
       />
-      <ComingSoon />
-      {layout.showNextDrop && <NextDropSection drop={nextDrop} previews={nextDropPreview} />}
+      <VaultCarousel title="Shop the vault" tiles={tiles} />
+      {layout.showNextDrop && schedule.upcoming && (
+        <NextDropSection drop={schedule.upcoming} previews={schedule.teaser.previews} />
+      )}
+      <ServiceSplit panels={servicePanels} />
     </>
   )
 }

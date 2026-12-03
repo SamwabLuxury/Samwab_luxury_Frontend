@@ -1,9 +1,24 @@
 import { Link } from 'react-router'
-import { getPieceRecord, ProductCard, type Product, type ProofKind } from '@/features/catalog'
+import {
+  pieceTitle,
+  ProductCard,
+  type PieceRecord,
+  type Product,
+  type ProofKind,
+} from '@/features/catalog'
 import { findDropOf, formatDropLabel, formatDropTime } from '@/features/drops'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
-import { buttonStyles, Eyebrow, Media, Pill, Section, TextButton, TextLink } from '@/shared/ui'
+import {
+  buttonStyles,
+  Eyebrow,
+  Media,
+  Pill,
+  Section,
+  TextButton,
+  TextLink,
+  type MediaAsset,
+} from '@/shared/ui'
 
 const proofLabel: Record<ProofKind, string> = {
   film: 'Filmed',
@@ -25,16 +40,32 @@ const cannotConfirm = [
 
 interface VerifiedResultProps {
   product: Product
+  /** The passport and its custody. */
+  record: PieceRecord
+  /** The piece as it's for sale now, with its price; null when it isn't for sale. */
+  forSale: Product | null
+  /** The passport's photographs; without them the piece's own photo stands in. */
+  photos?: readonly { asset: MediaAsset; caption: string }[] | undefined
   onMismatch: () => void
 }
 
 /** A live passport: the piece, its checks, its custody, where it's listed, and the limits of a check. */
-export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
-  const { passport, custody } = getPieceRecord(product)
-  const drop = findDropOf(product.id)
+export function VerifiedResult({
+  product,
+  record,
+  forSale,
+  photos,
+  onMismatch,
+}: VerifiedResultProps) {
+  const { passport, custody } = record
+  const drop = forSale ? findDropOf(forSale.id) : undefined
   const currentId = custody.events.at(-1)?.id
-  const shots = ['Vault 1 intake photograph', 'The stamp, close up', 'The base and corners']
   const framings = ['', 'object-top', 'object-bottom']
+  const shots = photos?.length
+    ? photos.slice(0, 3)
+    : ['Vault 1 intake photograph', 'The stamp, close up', 'The base and corners'].map(
+        (caption) => ({ asset: product.image, caption }),
+      )
 
   return (
     <>
@@ -47,18 +78,18 @@ export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
             Passport Nº {product.passportNumber}
           </p>
           <h2 className="mt-2 font-serif text-4xl font-normal tracking-tight">
-            {product.designer} {product.name.split(',')[0]}
+            {pieceTitle(product)}
           </h2>
           <p className="mt-1 text-[11px] text-muted">{passport.description}</p>
         </div>
 
         <ul className="mt-8 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr]">
-          {shots.map((caption, index) => (
-            <li key={caption}>
+          {shots.map(({ asset, caption }, index) => (
+            <li key={`${caption}-${index}`}>
               <Media
-                asset={product.image}
+                asset={asset}
                 className="h-56 md:h-72"
-                imageClassName={framings[index]}
+                imageClassName={photos?.length ? undefined : framings[index]}
               />
               <p className="mt-1.5 text-[10px] text-muted">{caption}</p>
             </li>
@@ -73,13 +104,17 @@ export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
               note: passport.checkedBy,
             },
             { label: 'Grade', value: product.grade, note: passport.condition },
-            { label: 'Custody', value: product.custody, note: passport.custody },
+            {
+              label: 'Custody',
+              value: product.custody || passport.custody,
+              note: passport.custody,
+            },
             { label: 'Passport', value: 'Open', note: 'Live on samwab.com' },
           ].map((fact) => (
             <div key={fact.label} className="px-4 py-4 first:pl-0">
               <dt className="text-[10px] text-muted">{fact.label}</dt>
               <dd className="mt-1 font-serif text-xl text-ink">{fact.value}</dd>
-              <dd className="text-[10px] text-muted">{fact.note}</dd>
+              {fact.note !== fact.value && <dd className="text-[10px] text-muted">{fact.note}</dd>}
             </div>
           ))}
         </dl>
@@ -92,13 +127,20 @@ export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
         <div>
           <Eyebrow>Custody</Eyebrow>
           <h3 className="mt-2 font-serif text-3xl leading-tight">
-            From its owner to our shelf, without a gap.
+            {custody.events.length
+              ? 'From its owner to our shelf, without a gap.'
+              : 'Its custody record starts here.'}
           </h3>
           <p className="mt-3 text-[11px] text-ink/80">
             Every hand-over is tied to the passport, and happens on film or with a signature. The
             record shows each one, with its proof.
           </p>
-          <dl className="mt-5 grid grid-cols-3 divide-x divide-line border-y border-line">
+          <dl
+            className={cn(
+              'mt-5 grid grid-cols-3 divide-x divide-line border-y border-line',
+              custody.events.length === 0 && 'hidden',
+            )}
+          >
             {[
               [custody.seals, 'seal'],
               [custody.events.length, 'hand-overs'],
@@ -113,11 +155,16 @@ export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
               </div>
             ))}
           </dl>
-          <TextLink to={paths.custodyRecord(product.id)} className="mt-4">
+          <TextLink to={paths.custodyRecord(product.passportCode ?? product.id)} className="mt-4">
             See every hand-over
           </TextLink>
         </div>
-        <ol className="divide-y divide-line border-y border-line">
+        {custody.events.length === 0 && (
+          <p className="self-center border-y border-line py-10 text-center text-[11px] text-muted">
+            No hand-overs recorded yet. Each one appears here, with its proof, as the piece moves.
+          </p>
+        )}
+        <ol className="divide-y divide-line border-y border-line empty:hidden">
           {custody.events.map((event) => (
             <li
               key={event.id}
@@ -140,28 +187,30 @@ export function VerifiedResult({ product, onMismatch }: VerifiedResultProps) {
         </ol>
       </Section>
 
-      <Section containerClassName="grid items-center gap-10 md:grid-cols-[1fr_260px]">
-        <div>
-          <Eyebrow>{drop ? 'Available' : 'In the vault'}</Eyebrow>
-          <h3 className="mt-2 font-serif text-4xl font-normal tracking-tight">
-            {drop
-              ? `This piece is in ${formatDropLabel(drop)}.`
-              : 'This piece is for sale in the vault.'}
-          </h3>
-          <p className="mt-2 max-w-lg text-[11px] text-muted">
-            {drop
-              ? `${drop.title}, presented live ${formatDropTime(new Date(drop.opensAt))}. A record with this passport, which moves to its next owner on delivery.`
-              : 'It moves to its next owner, record and all, on delivery.'}
-          </p>
-          <Link
-            to={drop ? routes.shop : paths.piece(product.id)}
-            className={buttonStyles({ variant: 'outline', size: 'sm', className: 'mt-5' })}
-          >
-            {drop ? 'See the whole drop' : 'See the piece'}
-          </Link>
-        </div>
-        <ProductCard product={product} />
-      </Section>
+      {forSale && (
+        <Section containerClassName="grid items-center gap-10 md:grid-cols-[1fr_260px]">
+          <div>
+            <Eyebrow>{drop ? 'Available' : 'In the vault'}</Eyebrow>
+            <h3 className="mt-2 font-serif text-4xl font-normal tracking-tight">
+              {drop
+                ? `This piece is in ${formatDropLabel(drop)}.`
+                : 'This piece is for sale in the vault.'}
+            </h3>
+            <p className="mt-2 max-w-lg text-[11px] text-muted">
+              {drop
+                ? `${drop.title}, presented live ${formatDropTime(new Date(drop.opensAt))}. A record with this passport, which moves to its next owner on delivery.`
+                : 'It moves to its next owner, record and all, on delivery.'}
+            </p>
+            <Link
+              to={drop ? routes.shop : paths.piece(forSale.id)}
+              className={buttonStyles({ variant: 'outline', size: 'sm', className: 'mt-5' })}
+            >
+              {drop ? 'See the whole drop' : 'See the piece'}
+            </Link>
+          </div>
+          <ProductCard product={forSale} />
+        </Section>
+      )}
 
       <Section
         className="border-t border-line"

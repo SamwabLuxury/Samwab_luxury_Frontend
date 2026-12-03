@@ -13,6 +13,8 @@ interface ProductCardProps {
   badge?: ReactNode
   /** Shows a magnifier over the photo on mouse hover, e.g. in the shop. */
   zoomable?: boolean
+  /** "feature": the photo grows to fill a taller grid cell, e.g. the lead piece of a drop. */
+  size?: 'default' | 'feature'
 }
 
 /** The passport card: every piece is presented like the document it ships with. */
@@ -21,24 +23,27 @@ export function ProductCard({
   href = paths.piece(product.id),
   badge,
   zoomable = false,
+  size = 'default',
 }: ProductCardProps) {
   const isSold = product.status === 'sold'
+  const isFeature = size === 'feature'
   const specs = [
     { label: 'Checked', value: product.checkedBy },
-    { label: 'Custody', value: product.custody },
+    // Left out when the place isn't known (pieces from the API, for now).
+    ...(product.custody ? [{ label: 'Custody', value: product.custody }] : []),
     { label: 'Year', value: product.year ?? '—' },
   ]
   const photo = (
     <Media
       asset={product.image}
-      className="aspect-square"
+      className={isFeature ? 'h-full min-h-80' : 'aspect-square'}
       imageClassName={cn(isSold && 'opacity-60')}
     />
   )
 
   return (
     <article className="relative flex h-full flex-col overflow-hidden rounded-[3px] border border-line-gold bg-paper">
-      <div className="relative">
+      <div className={cn('relative', isFeature && 'flex-1')}>
         {zoomable ? (
           // Sits above the card's stretched title link so the lens receives the mouse; the photo
           // links to the piece itself. Hidden from assistive tech: the title link is the one to use.
@@ -59,16 +64,17 @@ export function ProductCard({
 
       <Perforation />
 
-      <div className="flex flex-1 flex-col px-4 pt-3">
+      <div className={cn('flex flex-col px-4 pt-3', !isFeature && 'flex-1', isFeature && 'px-5')}>
         <div className="flex items-center justify-between text-[9px] tracking-[0.16em] text-muted uppercase">
-          <span>{product.passported === false ? 'Item' : 'Passport'}</span>
+          <span>Passport</span>
           <span className="font-mono tracking-normal text-ink">Nº {product.passportNumber}</span>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <h3
             className={cn(
-              'font-serif text-lg leading-tight font-medium',
+              'font-serif leading-tight font-medium',
+              isFeature ? 'text-2xl' : 'text-lg',
               isSold ? 'text-muted' : 'text-ink',
             )}
           >

@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router'
 import { AccountMenu } from '@/features/account'
+import { useBag } from '@/features/bag'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Container, Wordmark } from '@/shared/ui'
@@ -16,6 +17,7 @@ const deskNavigation = [
 
 /** Chrome for the selling desk: dark header, seller navigation, no shop menu or footer. */
 export function SellingDeskLayout() {
+  const { count } = useBag()
   const { pathname, hash } = useLocation()
   const isActive = (item: (typeof deskNavigation)[number]) =>
     item.end ? `${pathname}${hash}` === item.to : pathname.startsWith(item.to)
@@ -29,7 +31,7 @@ export function SellingDeskLayout() {
             <span className="text-[10px] tracking-[0.18em] text-gold uppercase">Selling desk</span>
           </Link>
           <div className="text-ink">
-            <AccountMenu className="text-micro text-cream" />
+            <AccountMenu buyingSummary={`Bag (${count})`} className="text-micro text-cream" />
           </div>
         </Container>
         <nav aria-label="Selling desk">

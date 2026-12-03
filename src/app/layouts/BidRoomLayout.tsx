@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router'
 import { AccountMenu } from '@/features/account'
+import { useBag } from '@/features/bag'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Container, Wordmark } from '@/shared/ui'
@@ -15,6 +16,7 @@ const roomNavigation = [
 
 /** Dark chrome for live bidding: the room's own tabs, the account, nothing else. */
 export function BidRoomLayout() {
+  const { count } = useBag()
   return (
     <div className="min-h-screen bg-espresso text-cream">
       <header>
@@ -46,7 +48,7 @@ export function BidRoomLayout() {
             </ul>
           </nav>
           <div className="text-ink">
-            <AccountMenu className="text-micro text-cream" />
+            <AccountMenu buyingSummary={`Bag (${count})`} className="text-micro text-cream" />
           </div>
         </Container>
       </header>

@@ -1,6 +1,5 @@
 /**
- * Demo pieces from the design. Not on sale: they only fill the demo member's vault and orders, the
- * bid room and the passport examples. What the shop sells is in stock.ts.
+ * Placeholder inventory until the catalogue API exists.
  * Image files live in /public/images/products; missing files fall back to their tone.
  */
 import { imageAsset, type MediaTone } from '@/shared/ui'
@@ -14,26 +13,35 @@ type ProductSeed = Pick<
 
 let order = 0
 
+/** The category a placeholder piece belongs to, from its name (the API sends it with each piece). */
+function categoryOf(name: string): string {
+  if (/datejust|submariner|tank|santos|yacht-master|watch/i.test(name)) return 'watches'
+  if (/wallet|card|pouch|pochette|key/i.test(name)) return 'small-leather-goods'
+  if (/bracelet|ring|necklace|earring/i.test(name)) return 'jewellery'
+  return 'bags'
+}
+
 function product({ tone, ...seed }: ProductSeed): Product {
   // Earlier entries are treated as newer, so the list reads newest-first by default.
   const addedAt = new Date(Date.UTC(2026, 10, 27) - order++ * 86_400_000).toISOString()
   return {
-    demo: true,
-    checkedBy: 'Entrupy',
+    checkedBy: 'LegitApp',
+    passportCode: null,
     keeper: 'samwab',
     custody: 'Vault 1',
     currency: 'USD',
     fairPrice: { low: Math.round(seed.price * 0.92), high: Math.round(seed.price * 1.08) },
     provenance: 'In Vault 1',
     inclusions: '',
+    category: categoryOf(seed.name),
     status: 'available',
     addedAt,
-    image: imageAsset(`products/${seed.id}.webp`, seed.name, tone),
+    image: imageAsset(`products/${seed.id}.jpg`, seed.name, tone),
     ...seed,
   }
 }
 
-export const demoProducts: readonly Product[] = [
+export const products: readonly Product[] = [
   // Drop 03 · Everyday Classics
   product({
     id: 'kelly-28-gold-togo',
@@ -358,4 +366,25 @@ export const demoProducts: readonly Product[] = [
     provenance: 'Drop 04',
     tone: 'mustard',
   }),
+]
+
+const byId = new Map<string, Product>(products.map((item) => [item.id, item]))
+
+/** Looks up a product the app knows exists. Throws on unknown ids so data mistakes surface early. */
+export function getProduct(id: string): Product {
+  const found = byId.get(id)
+  if (!found) throw new Error(`Unknown product: ${id}`)
+  return found
+}
+
+export function findProduct(id: string): Product | undefined {
+  return byId.get(id)
+}
+
+/** Pieces the bag page offers under "Recently viewed · still in the vault". */
+export const recentlyViewedIds: readonly string[] = [
+  'speedy-25-bandouliere',
+  'picotin-lock-18',
+  'submariner-date-2015',
+  'jackie-1961-small-2021',
 ]

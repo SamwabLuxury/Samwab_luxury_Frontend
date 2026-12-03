@@ -24,6 +24,10 @@ export interface SessionUser {
   address: PostalAddress
   mode: AccountMode
   roles: { selling: AccountRole; bidding: AccountRole }
+  /** False until the sign-up code is entered ("Verify later"). */
+  emailVerified: boolean
+  /** True until she gives a name ("Finish your profile"). */
+  needsProfile: boolean
 }
 
 /** Demo member used by the placeholder sign-in until authentication exists. */
@@ -45,15 +49,13 @@ export const demoUser: SessionUser = {
     selling: { enabled: true, summary: 'Lady Dior listed · 1 offer to review' },
     bidding: { enabled: false, summary: 'One step: confirm a card for bids (Visa on file)' },
   },
+  emailVerified: true,
+  needsProfile: false,
 }
 
 export function formatAddress(address: PostalAddress, separator = ', '): string {
   return [
     [address.line1, address.line2].filter(Boolean).join(', '),
-    [address.city, [address.region, address.postcode].filter(Boolean).join(' ')]
-      .filter(Boolean)
-      .join(', '),
-  ]
-    .filter(Boolean)
-    .join(separator)
+    `${address.city}, ${address.region} ${address.postcode}`,
+  ].join(separator)
 }

@@ -6,11 +6,10 @@ import { formatPrice } from '@/shared/lib/formatPrice'
 import { useDismiss } from '@/shared/lib/useDismiss'
 import { Container, Media } from '@/shared/ui'
 
-/** Houses with pieces on sale. */
-const HOUSES = [...new Set(products.map((product) => product.designer))]
+const HOUSES = ['Hermès', 'Chanel', 'Rolex', 'Cartier', 'Dior'] as const
 const MAX_RESULTS = 3
 
-/** Search across pieces, houses and item codes. */
+/** Search across pieces and houses; six digits open that passport. */
 export function SearchPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const panelRef = useRef<HTMLDivElement>(null)
@@ -18,6 +17,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
   useDismiss(panelRef, onClose)
 
   const needle = query.trim().toLowerCase()
+  const digits = query.replace(/\D/g, '')
   const results = needle
     ? products
         .filter((product) =>
@@ -47,7 +47,8 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
             role="search"
             onSubmit={(event) => {
               event.preventDefault()
-              if (results[0]) go(paths.piece(results[0].id))
+              if (digits.length === 6) go(`${routes.verify}?n=${digits}`)
+              else if (results[0]) go(paths.piece(results[0].id))
             }}
             className="flex items-center gap-4 border-b border-ink/60 pb-2"
           >
@@ -70,7 +71,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
             </button>
           </form>
           <p className="mt-2 text-[10px] text-muted">
-            Search pieces, houses or an item code such as SW-0002.
+            Search pieces, houses or a passport Nº. Typing six digits opens that passport.
           </p>
 
           {results.length > 0 && (

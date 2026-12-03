@@ -1,7 +1,8 @@
+import { withName } from '@/shared/lib/text'
 import { Link, useParams } from 'react-router'
 import { formatAddress } from '@/features/account'
 import { GradeSeal } from '@/features/catalog'
-import { paths } from '@/shared/config'
+import { paths, routes } from '@/shared/config'
 import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { buttonStyles, DescriptionList, Eyebrow, Media, Pill } from '@/shared/ui'
@@ -24,7 +25,7 @@ export function OrderConfirmedPage() {
           Order {order.id} · Paid {formatLongDate(placed)}, {formatTime(placed)}
         </Eyebrow>
         <h1 className="mt-3 font-serif text-5xl font-normal tracking-tight">
-          Thank you, {order.customer.firstName}.
+          {withName('Thank you', order.customer.firstName)}.
         </h1>
         <p className="mt-3 font-serif text-lg text-ink/80">
           {order.items.length > 2 ? 'Your pieces are yours' : pieceWord}. Here is what happens next,
@@ -48,16 +49,12 @@ export function OrderConfirmedPage() {
                       </p>
                       <h2 className="text-base font-medium text-ink">{item.name}</h2>
                       <p className="mt-1 flex items-center gap-1.5 font-mono text-[9px] text-muted">
-                        {item.passported === false ? 'Item' : 'Passport'} Nº {item.passportNumber}
+                        Passport Nº {item.passportNumber}
                         <GradeSeal grade={item.grade} size="xs" />
                       </p>
                     </div>
                     <Pill variant={verified ? 'solid' : 'pending'} dot={verified}>
-                      {item.passported === false
-                        ? 'Authenticated'
-                        : verified
-                          ? 'Verified'
-                          : 'Verification pending'}
+                      {verified ? 'Verified' : 'Verification pending'}
                     </Pill>
                   </div>
                   <dl className="mt-3 divide-y divide-line border-t border-line text-[11px]">
@@ -83,11 +80,8 @@ export function OrderConfirmedPage() {
         </ul>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to={paths.track(order.id, order.customer.email)}
-            className={buttonStyles({ className: 'h-11 px-8' })}
-          >
-            Track your order
+          <Link to={routes.myVault} className={buttonStyles({ className: 'h-11 px-8' })}>
+            Follow them in My Vault
           </Link>
           <Link
             to={paths.receipt(order.id)}
@@ -106,9 +100,14 @@ export function OrderConfirmedPage() {
           className="mt-3"
           items={[
             ...order.items.map((item) => ({ label: item.name, value: formatPrice(item.price) })),
-            { label: order.totals.taxLabel, value: formatPrice(order.totals.tax) },
+            ...(order.totals.tax !== null
+              ? [{ label: order.totals.taxLabel, value: formatPrice(order.totals.tax) }]
+              : []),
             {
-              label: 'Delivery · your own courier',
+              label:
+                order.delivery.method === 'courier'
+                  ? 'Delivery · your own courier'
+                  : 'Collection at the vault',
               value: formatPrice(order.totals.delivery),
             },
           ]}
@@ -119,18 +118,24 @@ export function OrderConfirmedPage() {
         </div>
 
         <Eyebrow tone="muted" className="mt-8">
-          Delivering to
+          {order.delivery.method === 'courier' ? 'Delivering to' : 'Collecting at'}
         </Eyebrow>
         <p className="mt-2 text-[11px] leading-relaxed text-ink">
           {order.customer.name}
           <br />
-          {formatAddress(order.delivery.address, ' · ')}
-          <br />
-          {order.delivery.address.country}
+          {order.delivery.method === 'courier'
+            ? formatAddress(order.delivery.address, ' · ')
+            : `Vault 1, Lagos · ${order.delivery.slot.date}, ${order.delivery.slot.time}`}
+          {order.delivery.method === 'courier' && (
+            <>
+              <br />
+              {order.delivery.address.country}
+            </>
+          )}
         </p>
 
         <p className="mt-6 border-t border-line pt-4 text-[11px] text-ink">
-          Full refund if it’s ever found not genuine.
+          Full refund if a check fails.
         </p>
         <p className="mt-2 text-[11px] text-muted">
           Questions about this order? Concierge on WhatsApp, quoting {order.id}.

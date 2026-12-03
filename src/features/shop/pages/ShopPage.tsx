@@ -1,18 +1,22 @@
-import { currentDrop } from '@/features/drops'
+import { useDrops } from '@/features/drops'
 import { Container } from '@/shared/ui'
 import { DropBanner } from '../components/DropBanner'
 import { DropShowcase } from '../components/DropShowcase'
 import { VaultSection } from '../components/VaultSection'
 import { vaultInventory } from '../data/vaultInventory'
 
-/** Shop, drop first: the open drop leads, the always-on vault follows. */
+/** Shop, drop first: the open drop leads (when there is one), the always-on vault follows. */
 export function ShopPage() {
+  const open = useDrops().schedule.open
+
   return (
     <>
-      <Container className="space-y-6 pt-10">
-        <DropBanner drop={currentDrop} />
-        <DropShowcase drop={currentDrop} />
-      </Container>
+      {open && (
+        <Container className="space-y-6 pt-10">
+          <DropBanner drop={open} />
+          <DropShowcase drop={open} />
+        </Container>
+      )}
       <VaultSection inventory={vaultInventory} />
     </>
   )

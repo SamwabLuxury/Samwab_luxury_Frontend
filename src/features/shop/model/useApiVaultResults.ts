@@ -28,9 +28,14 @@ function needsClientFiltering(filters: VaultFilters): boolean {
   )
 }
 
-function priceFilter(filters: VaultFilters): ListingFilters {
+/** The filters the API applies itself: a top price, a category and "new only". */
+function serverSideFilters(filters: VaultFilters): ListingFilters {
   const band = filters.price ? PRICE_BANDS[filters.price] : null
-  return band && Number.isFinite(band.max) ? { price_max: toCents(band.max) } : {}
+  return {
+    ...(band && Number.isFinite(band.max) ? { price_max: toCents(band.max) } : {}),
+    ...(filters.category ? { category: filters.category } : {}),
+    ...(filters.condition === 'new' ? { condition_min: 'new' as const } : {}),
+  }
 }
 
 /** Vault results from GET /listings/ and /listings/facets/. */
@@ -40,7 +45,7 @@ export function useApiVaultResults(
   visibleCount: number,
 ): VaultResults {
   // House counts ignore the house filter, so this also names every house and its slug.
-  const base = priceFilter(filters)
+  const base = serverSideFilters(filters)
   const baseKey = JSON.stringify(base)
   const facets = useQuery(`facets:${baseKey}`, (signal) => getListingFacets(base, signal))
 

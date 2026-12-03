@@ -24,3 +24,11 @@ export const seedOrders: readonly Order[] = [
     totals: computeTotals(items, delivery),
   },
 ]
+
+/** Where collections happen, and when the vault can hand pieces over. */
+export const collectionPoint = {
+  name: 'Vault 1, Lagos',
+  readyFrom: '2026-11-26',
+  times: ['11:00', '14:00', '16:30'],
+  days: 5,
+} as const

@@ -1,3 +1,4 @@
+import { withName } from '@/shared/lib/text'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useSession } from '@/features/account'
@@ -52,7 +53,7 @@ export function SellerDeskPage() {
             {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
           <h1 className="mt-2 font-serif text-5xl font-normal tracking-tight">
-            {greeting(now.getHours())}, {user?.firstName}.
+            {withName(greeting(now.getHours()), user?.firstName)}.
           </h1>
         </div>
         <Link to={paths.sellStep('piece')} className={buttonStyles({ className: 'h-10 px-5' })}>

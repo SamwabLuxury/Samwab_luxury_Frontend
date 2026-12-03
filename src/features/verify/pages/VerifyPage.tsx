@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { pieceTitle } from '@/features/catalog'
 import { routes } from '@/shared/config'
 import { buttonStyles, imageAsset, ImageBanner, Section, TextButton, TrustStrip } from '@/shared/ui'
 import { PassportNotice } from '../components/PassportNotice'
 import { VerifiedResult } from '../components/VerifiedResult'
-import { lookupPassport } from '../data/passports'
+import { usePassportLookup } from '../model/usePassportLookup'
 
 const PARAM = 'n'
-const heroImage = imageAsset('vault/small-leather-goods.webp', 'A green top-handle bag', 'mist')
+const heroImage = imageAsset('vault/small-leather-goods.jpg', 'A green top-handle bag', 'mist')
 const trustPoints = [
   'Passports only open on samwab.com',
-  'Authenticated by LegitApp',
-  'Every piece graded',
+  'Checked by LegitApp',
+  'Every mark photographed',
   'Full refund if it’s ever found not genuine',
 ]
 
@@ -20,7 +21,8 @@ export function VerifyPage() {
   const [params, setParams] = useSearchParams()
   const [mismatch, setMismatch] = useState(false)
   const query = params.get(PARAM) ?? ''
-  const result = query ? lookupPassport(query) : null
+  const lookup = usePassportLookup(query)
+  const result = lookup.status === 'ready' ? lookup.result : null
 
   function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,8 +46,8 @@ export function VerifyPage() {
         title="Check any passport."
       >
         <p className="mt-3 max-w-md text-xs text-white/85">
-          Type the Nº printed on the tag, or scan its code with your phone. The record you see is
-          the one we keep.
+          Type the Nº printed on the tag, or the code under its QR, or scan it with your phone. The
+          record you see is the one we keep.
         </p>
         <form
           onSubmit={check}
@@ -59,10 +61,9 @@ export function VerifyPage() {
             </span>
             <input
               name={PARAM}
-              aria-label="Passport number"
+              aria-label="Passport number or code"
               defaultValue={query}
               key={query}
-              inputMode="numeric"
               placeholder="0042 17"
               className="h-10 w-full bg-transparent font-mono text-xs focus:outline-none"
             />
@@ -77,15 +78,35 @@ export function VerifyPage() {
       </ImageBanner>
       <TrustStrip points={trustPoints} />
 
+      {lookup.status === 'loading' && (
+        <p aria-busy="true" className="py-20 text-center text-xs text-muted">
+          Checking the passport…
+        </p>
+      )}
+      {lookup.status === 'error' && (
+        <div role="alert" className="py-20 text-center">
+          <p className="font-serif text-2xl">We couldn’t check it just now.</p>
+          <TextButton className="mt-4" onClick={lookup.retry}>
+            Try again
+          </TextButton>
+        </div>
+      )}
+
       {result?.kind === 'verified' && !mismatch && (
-        <VerifiedResult product={result.product} onMismatch={() => setMismatch(true)} />
+        <VerifiedResult
+          product={result.product}
+          record={result.record}
+          forSale={result.forSale}
+          photos={result.photos}
+          onMismatch={() => setMismatch(true)}
+        />
       )}
 
       {result?.kind === 'verified' && mismatch && (
         <PassportNotice
           number={result.number}
           image={result.product.image}
-          title={`This Nº belongs to a ${result.product.designer} ${result.product.name.split(',')[0]}.`}
+          title={`This Nº belongs to a ${pieceTitle(result.product)}.`}
           intro="If the piece in your hands is something else, the tag may have been moved from the piece it was made for."
           notes={[
             {
@@ -142,7 +163,7 @@ export function VerifyPage() {
           number={result.number}
           pill={{ label: 'Sold', variant: 'outline' }}
           image={result.product.image}
-          title={`${result.product.designer} ${result.product.name.split(',')[0]} · sold in ${result.soldIn}.`}
+          title={`${pieceTitle(result.product)} · sold in ${result.soldIn}.`}
           intro="The passport stays with the piece. Its new owner holds the full record in My Vault."
           notes={[
             {

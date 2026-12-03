@@ -13,25 +13,10 @@ const PARTNER_CHECK_DAYS = 13
 /** What happens to one piece of an order, step by step, in the words used on the confirmation. */
 export function nextStepsFor(product: Product, order: Order): NextStep[] {
   const placed = parseLocalDate(order.placedAt)
-  const handOver = 'Your courier collects it in Illinois, USA. We film the hand-over.'
-  const afterDelivery: NextStep = {
-    when: 'After delivery',
-    what: '24 hours to change your mind, or to tell us it is not as described.',
-  }
-
-  if (product.passported === false) {
-    return [
-      {
-        when: 'Now',
-        what: 'We get it ready for your courier.',
-      },
-      {
-        when: 'When ready',
-        what: 'We message you the pickup address. Your courier collects it in Illinois, USA.',
-      },
-      afterDelivery,
-    ]
-  }
+  const courier = order.delivery.method === 'courier'
+  const handOver = courier
+    ? 'Your courier collects it from the vault. We film the hand-over.'
+    : 'You collect it at the vault. We open the seal with you.'
 
   if (product.keeper === 'partner') {
     return [
@@ -42,7 +27,9 @@ export function nextStepsFor(product: Product, order: Order): NextStep[] {
       },
       {
         when: `From ${formatShortDate(addDays(placed, PARTNER_CHECK_DAYS))}`,
-        what: 'Ready for your courier after its check.',
+        what: courier
+          ? 'Ready for your courier after its check.'
+          : 'Ready to collect after its check.',
       },
     ]
   }
@@ -54,6 +41,9 @@ export function nextStepsFor(product: Product, order: Order): NextStep[] {
       what: 'Packed on camera with a new seal, ready for your courier.',
     },
     { when: `From ${formatShortDate(packed)}`, what: handOver },
-    afterDelivery,
+    {
+      when: 'After delivery',
+      what: '24 hours to change your mind; 14 days if it is not as described.',
+    },
   ]
 }

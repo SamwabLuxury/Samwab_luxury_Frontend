@@ -15,4 +15,12 @@ describe('computeTotals', () => {
       dueNow: 25_150,
     })
   })
+
+  it('leaves tax open when collecting from the vault', () => {
+    const totals = computeTotals(items, {
+      method: 'collect',
+      slot: { date: '2026-11-26', time: '14:00' },
+    })
+    expect(totals).toMatchObject({ pieces: 23_100, tax: null, dueNow: 23_100 })
+  })
 })

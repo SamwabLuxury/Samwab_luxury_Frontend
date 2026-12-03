@@ -11,6 +11,8 @@ export interface Drop {
   phase: DropPhase
   /** When the drop opens to everyone (local time; the list gets in 24 hours earlier). */
   opensAt: string
+  /** When the drop closes; unsold pieces then join the vault. */
+  closesAt: string
   pieces: readonly Product[]
 }
 

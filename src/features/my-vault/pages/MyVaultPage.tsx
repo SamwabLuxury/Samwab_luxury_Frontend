@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useSession } from '@/features/account'
+import { AccountTasks, useSession } from '@/features/account'
 import { routes } from '@/shared/config'
-import { capitalise, spellCount } from '@/shared/lib/text'
+import { capitalise, spellCount, withName } from '@/shared/lib/text'
 import { buttonStyles, Eyebrow, Section } from '@/shared/ui'
 import { HoldingsSummary } from '../components/HoldingsSummary'
 import { HoldingsTable } from '../components/HoldingsTable'
@@ -33,11 +33,12 @@ export function MyVaultPage() {
 
   return (
     <Section spacing="sm">
+      <AccountTasks />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Eyebrow tone="muted">My Vault · {dateLabel}</Eyebrow>
           <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight md:text-5xl">
-            {greeting(today)}, {user?.firstName}.
+            {withName(greeting(today), user?.firstName)}.
           </h1>
           <p className="mt-2 font-serif text-lg text-ink/80">
             {capitalise(spellCount(holdings.length))} pieces in your name. Each one has a passport;

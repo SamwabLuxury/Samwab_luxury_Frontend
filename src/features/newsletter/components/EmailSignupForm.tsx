@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { isApiError } from '@/shared/api'
 import { buttonStyles } from '@/shared/ui'
+import { joinMailingList } from '../api/mailingList'
 
 export type EmailSignupVariant = 'hero' | 'light' | 'footer'
 
@@ -10,7 +12,7 @@ interface EmailSignupFormProps {
   placeholder?: string
   /** Visible label above the field. Omit to keep the label for screen readers only. */
   label?: string
-  /** Persists the address. Until a newsletter API exists, submissions only show the confirmation. */
+  /** Overrides joining the mailing list, e.g. in tests. */
   onSubmit?: (email: string) => void | Promise<void>
   className?: string
 }
@@ -32,13 +34,23 @@ export function EmailSignupForm({
 }: EmailSignupFormProps) {
   const inputId = useId()
   const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const email = new FormData(event.currentTarget).get('email')
     if (typeof email !== 'string') return
-    await onSubmit?.(email)
-    setSubmitted(true)
+    setBusy(true)
+    setError(null)
+    try {
+      await (onSubmit ? onSubmit(email) : joinMailingList(email, variant))
+      setSubmitted(true)
+    } catch (caught) {
+      setError(isApiError(caught) ? caught.message : 'Something went wrong. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (submitted) {
@@ -47,7 +59,7 @@ export function EmailSignupForm({
         role="status"
         className={cn('text-xs', variant === 'light' ? 'text-ink' : 'text-cream', className)}
       >
-        You’re on the list. We’ll write before the doors open.
+        Check your email to confirm. Once you do, we’ll write before the doors open.
       </p>
     )
   }
@@ -79,15 +91,24 @@ export function EmailSignupForm({
         />
         <button
           type="submit"
+          disabled={busy}
           className={
             isFooter
               ? 'px-4 text-micro tracking-[0.12em] text-gold uppercase hover:text-gold-soft'
               : buttonStyles({ variant: 'primary' })
           }
         >
-          {buttonLabel}
+          {busy ? 'Joining…' : buttonLabel}
         </button>
       </div>
+      {error && (
+        <p
+          role="alert"
+          className={cn('mt-2 text-[11px]', variant === 'light' ? 'text-danger' : 'text-gold-soft')}
+        >
+          {error}
+        </p>
+      )}
     </form>
   )
 }
