@@ -49,6 +49,25 @@ describe('apiRequest', () => {
     expect(headers.get('Content-Type')).toBe('application/json')
   })
 
+  it('fetches a fresh CSRF cookie and retries once after 403 csrf_failed', async () => {
+    document.cookie = 'csrftoken=stale'
+    fetchMock
+      .mockResolvedValueOnce(
+        json({ status: 403, code: 'csrf_failed', detail: 'Your session has timed out.' }, 403),
+      )
+      .mockImplementationOnce(async () => {
+        document.cookie = 'csrftoken=fresh'
+        return json({ status: 200 })
+      })
+      .mockResolvedValueOnce(json({ saved_at: 'now' }))
+
+    await expect(apiRequest('/api/v1/me/saved/l-1/', { method: 'PUT' })).resolves.toEqual({
+      saved_at: 'now',
+    })
+    expect(String(fetchMock.mock.calls[1]?.[0])).toBe('/_allauth/browser/v1/config')
+    expect(lastCall().headers.get('X-CSRFToken')).toBe('fresh')
+  })
+
   it('turns problem+json answers into ApiError with field messages', async () => {
     fetchMock.mockResolvedValueOnce(
       json(

@@ -17,6 +17,10 @@ export interface SessionContextValue {
   setMode: (mode: AccountMode) => void
   /** Switches on selling or bidding once its onboarding is finished, with a fresh summary line. */
   enableRole: (role: OptionalRole, summary: string) => void
+  /** Changes the signed-in member in place, e.g. a new default address. */
+  updateUser: (patch: Partial<SessionUser>) => void
+  /** Reads the member again from where accounts live (after adding an address, accepting terms…). */
+  refresh: () => Promise<void>
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null)

@@ -51,8 +51,8 @@ export const vaultTiles: readonly VaultTile[] = [
   {
     id: 'back-in-vault',
     label: 'Back in the vault',
-    // No way to ask the API for this yet: shown with the placeholder catalog only.
-    filter: null,
+    // Pieces put on sale in the last 7 days (the API's new_this_week).
+    filter: { fresh: 'week' },
     image: imageAsset('vault/back-in-the-vault.jpg', 'A burgundy top-handle bag', 'mist'),
   },
 ]

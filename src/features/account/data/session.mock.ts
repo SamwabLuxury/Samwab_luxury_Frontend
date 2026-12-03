@@ -1,6 +1,11 @@
 export type AccountMode = 'Buying' | 'Selling' | 'Bidding'
 
 export interface PostalAddress {
+  /** The API's id for a saved address; checkout sends it as shipping_address_id. */
+  id?: string
+  /** Who receives it, when it differs from the member's name. */
+  recipientName?: string
+  phone?: string
   line1: string
   line2?: string
   city: string
@@ -28,6 +33,8 @@ export interface SessionUser {
   emailVerified: boolean
   /** True until she gives a name ("Finish your profile"). */
   needsProfile: boolean
+  /** Screens the API still owes her, e.g. "accept_terms" after new terms are published. */
+  nextSteps?: readonly string[]
 }
 
 /** Demo member used by the placeholder sign-in until authentication exists. */

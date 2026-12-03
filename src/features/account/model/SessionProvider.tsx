@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SessionUser } from '../data/session.mock'
 import { authService as defaultAuthService, type AuthService } from './authService'
 import { SessionContext, type SessionContextValue } from './sessionContext'
@@ -36,6 +36,12 @@ export function SessionProvider({
     }
   }, [auth, restoring])
 
+  const refresh = useCallback(async () => {
+    const restored = await auth.restore().catch(() => null)
+    // Placeholder accounts don't always know who is signed in: keep the session then.
+    if (restored) setUser((current) => (current ? restored : current))
+  }, [auth])
+
   const value = useMemo<SessionContextValue>(
     () => ({
       user,
@@ -53,8 +59,10 @@ export function SessionProvider({
             ? { ...current, roles: { ...current.roles, [role]: { enabled: true, summary } } }
             : current,
         ),
+      updateUser: (patch) => setUser((current) => (current ? { ...current, ...patch } : current)),
+      refresh,
     }),
-    [user, restoring, auth],
+    [user, restoring, auth, refresh],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

@@ -28,13 +28,14 @@ function needsClientFiltering(filters: VaultFilters): boolean {
   )
 }
 
-/** The filters the API applies itself: a top price, a category and "new only". */
+/** The filters the API applies itself: a top price, a category, "new only" and "this week". */
 function serverSideFilters(filters: VaultFilters): ListingFilters {
   const band = filters.price ? PRICE_BANDS[filters.price] : null
   return {
     ...(band && Number.isFinite(band.max) ? { price_max: toCents(band.max) } : {}),
     ...(filters.category ? { category: filters.category } : {}),
     ...(filters.condition === 'new' ? { condition_min: 'new' as const } : {}),
+    ...(filters.fresh === 'week' ? { new_this_week: true } : {}),
   }
 }
 

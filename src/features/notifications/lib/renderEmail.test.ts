@@ -10,6 +10,8 @@ const pieces = items.reduce((sum, item) => sum + item.price, 0)
 
 const order: Order = {
   id: '2611-0042',
+  number: '2611-0042',
+  status: 'paid',
   placedAt: '2026-11-18T10:21:00',
   paidWith: 'Visa',
   customer: {

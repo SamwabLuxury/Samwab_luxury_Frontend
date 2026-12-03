@@ -17,6 +17,10 @@ export interface Product {
   passportNumber: string
   /** Code of its public passport (the QR link); null until it has one. */
   passportCode: string | null
+  /** Stock-sheet code staff type, e.g. "SW-0003" ("Item Nº" on the card); null when empty. */
+  itemCode?: string | null
+  /** Ticked by staff: shown with a "Featured" mark. */
+  featured?: boolean
   name: string
   designer: string
   grade: Grade

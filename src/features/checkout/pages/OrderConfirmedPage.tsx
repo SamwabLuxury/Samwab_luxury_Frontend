@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useBag } from '@/features/bag'
 import { withName } from '@/shared/lib/text'
 import { Link, useParams } from 'react-router'
 import { formatAddress } from '@/features/account'
@@ -6,14 +8,24 @@ import { paths, routes } from '@/shared/config'
 import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { buttonStyles, DescriptionList, Eyebrow, Media, Pill } from '@/shared/ui'
+import { OrderGate } from '../components/OrderGate'
 import { nextStepsFor } from '../lib/nextSteps'
-import { useOrders } from '../model/useOrders'
+import type { Order } from '../types'
 
 /** "Thank you, Amara.": what was bought, what happens next to each piece, what was paid. */
 export function OrderConfirmedPage() {
   const { orderId = '' } = useParams()
-  const order = useOrders().findOrder(orderId)
-  if (!order) throw new Response('Order not found', { status: 404 })
+  return <OrderGate orderId={orderId}>{(order) => <OrderConfirmed order={order} />}</OrderGate>
+}
+
+function OrderConfirmed({ order }: { order: Order }) {
+  const { items: inBag, remove } = useBag()
+  // Paid pieces leave the bag, also after a payment method that redirected away and back.
+  useEffect(() => {
+    order.items
+      .filter((item) => inBag.some((piece) => piece.id === item.id))
+      .forEach((item) => remove(item.id))
+  }, [order.items, inBag, remove])
 
   const placed = new Date(order.placedAt)
   const pieceWord = order.items.length === 1 ? 'Your piece is yours' : 'Both pieces are yours'
@@ -22,7 +34,7 @@ export function OrderConfirmedPage() {
     <div className="grid min-h-[calc(100vh-56px)] lg:grid-cols-2">
       <div className="px-6 py-10 md:px-10 lg:pr-16 lg:pl-[max(2.5rem,calc((100vw-1440px)/2+108px))]">
         <Eyebrow tone="muted">
-          Order {order.id} · Paid {formatLongDate(placed)}, {formatTime(placed)}
+          Order {order.number} · Paid {formatLongDate(placed)}, {formatTime(placed)}
         </Eyebrow>
         <h1 className="mt-3 font-serif text-5xl font-normal tracking-tight">
           {withName('Thank you', order.customer.firstName)}.
@@ -113,7 +125,9 @@ export function OrderConfirmedPage() {
           ]}
         />
         <div className="mt-2 flex items-baseline justify-between border-t-2 border-ink/20 pt-3">
-          <span className="text-xs text-ink">Paid today · {order.paidWith}</span>
+          <span className="text-xs text-ink">
+            Paid today{order.paidWith ? ` · ${order.paidWith}` : ''}
+          </span>
           <span className="font-mono text-2xl text-ink">{formatPrice(order.totals.dueNow)}</span>
         </div>
 
@@ -138,7 +152,7 @@ export function OrderConfirmedPage() {
           Full refund if a check fails.
         </p>
         <p className="mt-2 text-[11px] text-muted">
-          Questions about this order? Concierge on WhatsApp, quoting {order.id}.
+          Questions about this order? Concierge on WhatsApp, quoting {order.number}.
         </p>
       </aside>
     </div>

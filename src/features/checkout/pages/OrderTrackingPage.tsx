@@ -27,7 +27,7 @@ export function OrderTrackingPage() {
 
   const order = orders.find(
     (candidate) =>
-      candidate.id === orderId.trim() &&
+      candidate.number === orderId.trim() &&
       candidate.customer.email.toLowerCase() === email.trim().toLowerCase(),
   )
   const searched = Boolean(orderId || email)
@@ -51,7 +51,7 @@ export function OrderTrackingPage() {
         <div>
           <Eyebrow>Track an order</Eyebrow>
           <h1 className="mt-2 font-serif text-5xl font-normal tracking-tight">
-            {order ? `Order ${order.id}` : 'Where is it now?'}
+            {order ? `Order ${order.number}` : 'Where is it now?'}
           </h1>
           <p className="mt-1 text-xs text-muted">
             {order

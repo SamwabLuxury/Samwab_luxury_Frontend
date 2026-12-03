@@ -1,0 +1,414 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { AddressForm, formatAddress, useSession, VerifyEmailStep } from '@/features/account'
+import { useBag } from '@/features/bag'
+import { getListing, type Product } from '@/features/catalog'
+import { acceptAll, CHECKOUT_KINDS, pendingDocuments, useLegalDocuments } from '@/features/legal'
+import { ApiError, isApiError } from '@/shared/api'
+import { paths, routes } from '@/shared/config'
+import { formatPrice } from '@/shared/lib/formatPrice'
+import { Button, Checkbox, Field, RadioCard, SelectInput, TextButton, TextLink } from '@/shared/ui'
+import { toOrder } from '../api/mapOrder'
+import {
+  cancelOrder,
+  placeOrder,
+  type AcquisitionSource,
+  type PlacedOrderDto,
+} from '../api/ordersApi'
+import { CardPayment } from '../components/CardPayment'
+import { CheckoutStep } from '../components/CheckoutStep'
+import { HoldCountdown } from '../components/HoldCountdown'
+import { secondsUntil } from '../lib/countdown'
+import { OrderSummaryPanel } from '../components/OrderSummaryPanel'
+import { useOrders } from '../model/useOrders'
+import type { Order, OrderTotals } from '../types'
+
+const referralOptions: { value: AcquisitionSource; label: string }[] = [
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'tiktok', label: 'TikTok' },
+  { value: 'ebay', label: 'eBay' },
+  { value: 'whatnot', label: 'Whatnot' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'friend', label: 'A friend' },
+  { value: 'search', label: 'A search engine' },
+  { value: 'other', label: 'Somewhere else' },
+]
+
+/** An order waiting for its card, kept for this tab so "Back to payment" can resume it. */
+interface PendingPayment {
+  order: Order
+  clientSecret: string
+  listingIds: string[]
+}
+
+const PENDING_KEY = 'samwab.checkout.pending.v1'
+
+function readPending(): PendingPayment | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_KEY)
+    const pending = raw ? (JSON.parse(raw) as PendingPayment) : null
+    return pending?.order.payBy && secondsUntil(pending.order.payBy) > 0 ? pending : null
+  } catch {
+    return null
+  }
+}
+
+function writePending(pending: PendingPayment | null) {
+  try {
+    if (pending) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending))
+    else window.sessionStorage.removeItem(PENDING_KEY)
+  } catch {
+    // Storage blocked: the order page still lets her finish or cancel.
+  }
+}
+
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, index) => id === b[index])
+
+/** Pieces in the bag that can't be sold now (sold, withdrawn, or held for someone else). */
+async function findUnavailable(items: readonly Product[]): Promise<Product[]> {
+  const checks = await Promise.all(
+    items.map((item) =>
+      getListing(item.id).then(
+        (listing) => (listing.status === 'live' ? null : item),
+        () => item,
+      ),
+    ),
+  )
+  return checks.filter((item): item is Product => item !== null)
+}
+
+/**
+ * Checkout against the API (reference, section 8): a verified email, a delivery address, the
+ * terms when published, then one order for the whole bag. Placing it holds every piece for 15
+ * minutes and opens Stripe's card form; the order page then waits for the payment to land.
+ */
+export function ApiCheckoutPage() {
+  const { user, refresh } = useSession()
+  const bag = useBag()
+  const { reload } = useOrders()
+  const navigate = useNavigate()
+  const legal = useLegalDocuments()
+
+  const [pending, setPending] = useState<PendingPayment | null>(() => {
+    const stored = readPending()
+    return stored &&
+      sameIds(
+        stored.listingIds,
+        bag.items.map((item) => item.id),
+      )
+      ? stored
+      : null
+  })
+  const [addingAddress, setAddingAddress] = useState(false)
+  const [termsTicked, setTermsTicked] = useState(false)
+  const [referral, setReferral] = useState<AcquisitionSource | ''>('')
+  const [placing, setPlacing] = useState(false)
+  const [problem, setProblem] = useState<string>()
+  const [unavailable, setUnavailable] = useState<Product[]>([])
+  const [expired, setExpired] = useState(false)
+  /** Set once the card is accepted, so emptying the bag can't redirect away from the order. */
+  const [paidOrderId, setPaidOrderId] = useState<string>()
+  /** One key per press of the button; reused only when we can't tell if the request arrived. */
+  const idempotencyKey = useRef<string | null>(null)
+
+  const pendingTerms = pendingDocuments(legal.data, CHECKOUT_KINDS)
+  const onExpired = useCallback(() => setExpired(true), [])
+
+  useEffect(() => writePending(pending), [pending])
+
+  if (paidOrderId) return <Navigate to={paths.order(paidOrderId)} replace />
+  if (!user) return <Navigate to={routes.signIn} replace state={{ from: routes.checkout }} />
+  if (bag.count === 0 && !pending) return <Navigate to={routes.bag} replace />
+
+  const address = user.address.id ? user.address : null
+  const needsVerifiedEmail = !user.emailVerified
+  const canPlace =
+    !needsVerifiedEmail && address !== null && (pendingTerms.length === 0 || termsTicked)
+
+  async function place() {
+    if (!user || !address?.id) return
+    setPlacing(true)
+    setProblem(undefined)
+    setUnavailable([])
+    setExpired(false)
+    idempotencyKey.current ??= crypto.randomUUID()
+    try {
+      if (pendingTerms.length > 0) await acceptAll(pendingTerms)
+      // An earlier, unpaid order for a different bag would keep holding its pieces.
+      const earlier = readPending()
+      if (earlier) await cancelOrder(earlier.order.id).catch(() => undefined)
+
+      const listingIds = bag.items.map((item) => item.id)
+      const placed: PlacedOrderDto = await sendOrder(listingIds, address.id, idempotencyKey.current)
+      idempotencyKey.current = null
+      setPending({
+        order: toOrder(placed.order, user),
+        clientSecret: placed.payment.client_secret,
+        listingIds,
+      })
+    } catch (error) {
+      // Only a request that may not have arrived is sent again with the same key.
+      if (!isApiError(error, 'network_error')) idempotencyKey.current = null
+      await explain(error)
+    } finally {
+      setPlacing(false)
+    }
+  }
+
+  async function sendOrder(listingIds: string[], addressId: string, key: string) {
+    const body = {
+      listing_ids: listingIds,
+      payment_option: 'pay_in_full' as const,
+      delivery_choice: 'buyer_courier' as const,
+      shipping_address_id: addressId,
+      ...(referral ? { acquisition_source: referral } : {}),
+    }
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await placeOrder(body, key)
+      } catch (error) {
+        // The first press is still being worked on: wait a moment and ask again, same key.
+        if (isApiError(error, 'idempotency_key_in_progress') && attempt < 5) {
+          await new Promise((resolve) => setTimeout(resolve, 1_000))
+          continue
+        }
+        throw error
+      }
+    }
+  }
+
+  async function explain(error: unknown) {
+    if (!(error instanceof ApiError)) {
+      setProblem('Something went wrong. Please try again.')
+      return
+    }
+    switch (error.code) {
+      case 'not_authenticated':
+        navigate(routes.signIn, { state: { from: routes.checkout } })
+        return
+      case 'email_not_verified':
+        // She chose "Verify later": the code step shows once the session knows it.
+        await refresh()
+        break
+      case 'terms_not_accepted':
+      case 'legal_document_not_current':
+        legal.retry()
+        break
+      case 'listing_unavailable':
+        setUnavailable(await findUnavailable(bag.items))
+        break
+    }
+    setProblem(error.message)
+  }
+
+  function paid() {
+    if (!pending) return
+    setPaidOrderId(pending.order.id)
+    pending.listingIds.forEach((id) => bag.remove(id))
+    setPending(null)
+    writePending(null)
+    reload()
+  }
+
+  async function startOver() {
+    if (pending) await cancelOrder(pending.order.id).catch(() => undefined)
+    setPending(null)
+    setExpired(false)
+  }
+
+  const order = pending?.order
+  const items = order?.items ?? bag.items
+  const totals: OrderTotals = order?.totals ?? {
+    pieces: bag.subtotal,
+    tax: null,
+    taxLabel: 'Sales tax · worked out from your address',
+    delivery: 0,
+    dueNow: bag.subtotal,
+  }
+
+  return (
+    <div className="grid min-h-[calc(100vh-56px)] lg:grid-cols-2">
+      <div className="px-6 py-10 md:px-10 lg:pr-16 lg:pl-[max(2.5rem,calc((100vw-1440px)/2+108px))]">
+        <h1 className="font-serif text-4xl font-normal tracking-tight">Checkout</h1>
+
+        <div className="mt-6">
+          <CheckoutStep number={1} title="Contact">
+            <p className="text-[11px] text-muted">
+              {user.name} · {user.email}
+            </p>
+            {needsVerifiedEmail && (
+              <div className="mt-4">
+                <VerifyEmailStep />
+              </div>
+            )}
+          </CheckoutStep>
+
+          <CheckoutStep number={2} title="How would you like to receive it?" serif>
+            <RadioCard
+              name="delivery"
+              value="courier"
+              checked
+              onChange={() => undefined}
+              title="Send your own courier"
+              description="Any insured courier; hand-over filmed, seal number on the receipt."
+              aside="Free"
+            />
+            {address && !addingAddress ? (
+              <p className="mt-4 flex items-baseline justify-between gap-4 text-[11px] text-ink">
+                <span>Your courier delivers to: {formatAddress(address)}</span>
+                {!pending && <TextButton onClick={() => setAddingAddress(true)}>Change</TextButton>}
+              </p>
+            ) : (
+              <div className="mt-4">
+                <p className="mb-3 text-[11px] text-ink">
+                  Where should your courier take it? Sales tax is worked out from this address.
+                </p>
+                <AddressForm
+                  submitLabel="Use this address"
+                  onSaved={() => setAddingAddress(false)}
+                />
+                {addingAddress && (
+                  <TextButton className="mt-3" onClick={() => setAddingAddress(false)}>
+                    Keep the current address
+                  </TextButton>
+                )}
+              </div>
+            )}
+          </CheckoutStep>
+
+          <CheckoutStep number={3} title="Payment">
+            {pending && order ? (
+              <>
+                <p className="mb-4 text-[11px] text-ink">
+                  Order {order.number}. Your {items.length === 1 ? 'piece is' : 'pieces are'} held
+                  for you for{' '}
+                  {order.payBy && <HoldCountdown until={order.payBy} onExpired={onExpired} />}.
+                </p>
+                {expired ? (
+                  <div role="alert" className="text-[11px] text-danger">
+                    The hold ran out before the payment went through, so nothing was charged.{' '}
+                    <TextButton onClick={() => void startOver()}>Start again</TextButton>
+                  </div>
+                ) : (
+                  <CardPayment
+                    clientSecret={pending.clientSecret}
+                    payLabel={`Pay ${formatPrice(order.totals.dueNow)}`}
+                    returnUrl={`${window.location.origin}${paths.order(order.id)}`}
+                    onConfirmed={paid}
+                  />
+                )}
+              </>
+            ) : (
+              <p className="text-[11px] text-muted">
+                Card, Apple Pay or Google Pay, by Stripe. No instalments: you pay for the pieces in
+                full today. Your card form opens once the order is placed and sales tax is worked
+                out.
+              </p>
+            )}
+          </CheckoutStep>
+
+          {!pending && (
+            <CheckoutStep number={4} title="One question">
+              <Field label="How did you hear about us? (optional)">
+                <SelectInput
+                  options={referralOptions}
+                  placeholder="Choose one"
+                  value={referral}
+                  onChange={(event) => setReferral(event.target.value as AcquisitionSource | '')}
+                />
+              </Field>
+            </CheckoutStep>
+          )}
+        </div>
+      </div>
+
+      <aside className="bg-sand px-6 py-10 md:px-10 lg:pr-[max(2.5rem,calc((100vw-1440px)/2+108px))] lg:pl-12">
+        <div className="lg:sticky lg:top-10">
+          <OrderSummaryPanel
+            items={items}
+            totals={totals}
+            deliveryLabel="Delivery · your own courier"
+            action={
+              pending ? (
+                <p className="text-[11px] text-muted">
+                  Sales tax is worked out by Stripe from your delivery address.{' '}
+                  {!expired && (
+                    <TextButton onClick={() => void startOver()}>Change the bag</TextButton>
+                  )}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {pendingTerms.length > 0 && (
+                    <Checkbox
+                      checked={termsTicked}
+                      onChange={(event) => setTermsTicked(event.target.checked)}
+                    >
+                      I agree to the{' '}
+                      {pendingTerms.map((document, index) => (
+                        <span key={document.kind}>
+                          {index > 0 && ' and '}
+                          <TextLink
+                            to={paths.legalDocument(document.kind)}
+                            target="_blank"
+                            className="text-[11px]"
+                          >
+                            {document.title.toLowerCase()}
+                          </TextLink>
+                        </span>
+                      ))}
+                      .
+                    </Checkbox>
+                  )}
+                  <Button
+                    className="h-11 w-full"
+                    disabled={!canPlace || placing}
+                    onClick={() => void place()}
+                  >
+                    {placing ? 'Placing your order…' : 'Continue to payment'}
+                  </Button>
+                  {!canPlace && (
+                    <p className="text-[10px] text-muted">
+                      {needsVerifiedEmail
+                        ? 'Verify your email to continue.'
+                        : !address
+                          ? 'Add a delivery address to continue.'
+                          : 'Tick the box to agree to the terms.'}
+                    </p>
+                  )}
+                </div>
+              )
+            }
+          />
+          {problem && (
+            <div role="alert" className="mt-4 text-[11px] text-danger">
+              <p>{problem}</p>
+              {unavailable.length > 0 && (
+                <ul className="mt-2 space-y-1">
+                  {unavailable.map((item) => (
+                    <li key={item.id} className="flex items-baseline justify-between gap-3">
+                      <span className="text-ink">{item.name}</span>
+                      <TextButton
+                        onClick={() => {
+                          bag.remove(item.id)
+                          setUnavailable((current) => current.filter((piece) => piece !== item))
+                        }}
+                      >
+                        Remove from bag
+                      </TextButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {unavailable.length === 0 && problem && (
+                <Link to={routes.bag} className="mt-2 inline-block underline">
+                  Back to your bag
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  )
+}

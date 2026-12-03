@@ -11,6 +11,8 @@ export type BagAction =
   | { type: 'saveForLater'; id: string }
   | { type: 'moveToBag'; id: string }
   | { type: 'clear' }
+  /** Drops pieces from the device's saved list (once they are saved on her account). */
+  | { type: 'forgetSaved'; ids: readonly string[] }
 
 const without = (ids: readonly string[], id: string) => ids.filter((existing) => existing !== id)
 const withAdded = (ids: readonly string[], id: string) => (ids.includes(id) ? ids : [...ids, id])
@@ -26,6 +28,8 @@ export function bagReducer(state: BagState, action: BagAction): BagState {
       }
     case 'clear':
       return { ...state, itemIds: [] }
+    case 'forgetSaved':
+      return { ...state, savedIds: state.savedIds.filter((id) => !action.ids.includes(id)) }
     case 'remove':
       return { ...state, itemIds: without(state.itemIds, action.id) }
     case 'saveForLater':

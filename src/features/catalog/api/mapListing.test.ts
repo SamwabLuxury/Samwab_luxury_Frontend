@@ -8,6 +8,8 @@ describe('toProduct', () => {
       id: kellyListing.id,
       passportNumber: '0042 17',
       passportCode: 'K28-0042',
+      itemCode: null,
+      featured: false,
       name: 'Kelly 28, Gold Togo',
       designer: 'Hermès',
       grade: 'Excellent',
@@ -58,5 +60,14 @@ describe('toProduct', () => {
       fairPrice: { low: 14_200, high: 14_200 },
       image: { src: '' },
     })
+  })
+
+  it('carries the item code and the featured flag shop cards show (build E28)', () => {
+    const product = toProduct({
+      ...kellyListing,
+      is_featured: true,
+      piece: { ...kellyListing.piece, item_code: 'SW-0003' },
+    })
+    expect(product).toMatchObject({ itemCode: 'SW-0003', featured: true })
   })
 })

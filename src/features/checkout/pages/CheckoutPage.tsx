@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { formatAddress, useSession } from '@/features/account'
 import { useBag } from '@/features/bag'
-import { paths, routes } from '@/shared/config'
+import { env, paths, routes } from '@/shared/config'
 import { formatShortDate, parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { Button, Field, RadioCard, SelectInput, TextInput, TextLink } from '@/shared/ui'
@@ -13,6 +13,7 @@ import { collectionPoint } from '../data/orders.mock'
 import { computeTotals } from '../lib/totals'
 import { useOrders } from '../model/useOrders'
 import type { CollectionSlot, Delivery, DeliveryMethod, PaymentMethod } from '../types'
+import { ApiCheckoutPage } from './ApiCheckoutPage'
 
 const referralOptions = [
   'Instagram',
@@ -30,8 +31,11 @@ const paymentLabels: Record<PaymentMethod, string> = {
   'google-pay': 'Google Pay',
 }
 
-/** Checkout for signed-in members: contact, delivery, payment, one optional question. */
-export function CheckoutPage() {
+/**
+ * Checkout on the placeholder data: contact, delivery, payment, one optional question. Nothing is
+ * charged; the order is recorded for this visit.
+ */
+function PlaceholderCheckoutPage() {
   const { user } = useSession()
   const bag = useBag()
   const { placeOrder } = useOrders()
@@ -222,3 +226,6 @@ export function CheckoutPage() {
     </form>
   )
 }
+
+/** Placeholder checkout by default; orders and Stripe payments when the app runs against the API. */
+export const CheckoutPage = env.dataSource === 'api' ? ApiCheckoutPage : PlaceholderCheckoutPage

@@ -1,9 +1,11 @@
 import { apiRequest, fetchUpTo, MAX_PAGE_SIZE, type Paginated } from '@/shared/api'
 import type {
+  BrandDto,
   CategoryDto,
   ListingDetailDto,
   ListingDto,
   ListingFilters,
+  ProductModelDto,
   ShopFacetsDto,
 } from './types'
 
@@ -36,4 +38,17 @@ export function listCategories(signal?: AbortSignal) {
     query: { page_size: MAX_PAGE_SIZE },
     ...(signal ? { signal } : {}),
   })
+}
+
+/** Active brands, alphabetical by slug: the "Find a house" menu. */
+export function listBrands(signal?: AbortSignal) {
+  return fetchUpTo<BrandDto>('/api/v1/brands/', {}, 1_000, signal)
+}
+
+/** Named designs (such as the Kelly 28), by slug; filter by brand and category slugs. */
+export function listProductModels(
+  filters: { brand?: string; category?: string } = {},
+  signal?: AbortSignal,
+) {
+  return fetchUpTo<ProductModelDto>('/api/v1/product-models/', { ...filters }, 1_000, signal)
 }

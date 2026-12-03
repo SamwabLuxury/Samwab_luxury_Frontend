@@ -19,16 +19,26 @@ export type {
   PieceRecord,
 } from './record/types'
 export type { Grade, Keeper, PriceRange, Product, ProductStatus } from './types'
-export { getListing, getListingFacets, listCategories, listListings } from './api/catalogApi'
+export {
+  getListing,
+  getListingFacets,
+  listBrands,
+  listCategories,
+  listListings,
+  listProductModels,
+} from './api/catalogApi'
 export { listingPhotos, toMediaAsset, toProduct } from './api/mapListing'
 export type {
+  BrandDto,
   ConditionGrade,
   ListingDetailDto,
   ListingDto,
   ListingFilters,
   LotDto,
   MediaDto,
+  PieceDto,
   PriceExplainerDto,
+  ProductModelDto,
   ShopFacetsDto,
 } from './api/types'
 export {

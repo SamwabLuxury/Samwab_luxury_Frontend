@@ -16,7 +16,9 @@ import {
   ReceiptPage,
 } from '@/features/checkout'
 import { HomePage } from '@/features/home'
+import { LegalDocumentPage } from '@/features/legal'
 import { BuyerVerifyPage, MyVaultPage, ReturnPage, VaultPieceRecordPage } from '@/features/my-vault'
+import { MailingListLinkPage } from '@/features/newsletter'
 import { PiecePage } from '@/features/piece'
 import { BecomeBidderPage, BecomeSellerPage } from '@/features/roles'
 import {
@@ -68,9 +70,18 @@ export const appRoutes: RouteObject[] = [
           { path: routes.custodyRecord, element: <CustodyRecordPage /> },
           { path: routes.trust, element: <TrustPage /> },
           { path: routes.terms, element: <TermsPage /> },
+          { path: routes.legalDocument, element: <LegalDocumentPage /> },
           { path: routes.journal, element: <JournalIndexPage /> },
           { path: routes.journalArticle, element: <JournalArticlePage /> },
           { path: routes.joinList, element: <JoinListPage /> },
+          {
+            path: routes.mailingListConfirm,
+            element: <MailingListLinkPage action="confirm" />,
+          },
+          {
+            path: routes.mailingListUnsubscribe,
+            element: <MailingListLinkPage action="unsubscribe" />,
+          },
           { path: routes.status, element: <StatusPage /> },
           { path: routes.track, element: <OrderTrackingPage /> },
           { path: routes.myVault, element: members(<MyVaultPage />) },

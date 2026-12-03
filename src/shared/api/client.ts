@@ -1,4 +1,3 @@
-import { env } from '@/shared/config/env'
 import { ApiError } from './errors'
 
 export type QueryValue = string | number | boolean | null | undefined
@@ -24,14 +23,20 @@ const CSRF_COOKIE = 'csrftoken'
 const CSRF_SETUP_PATH = '/_allauth/browser/v1/config'
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-/** Builds an API URL from a path and query, leaving out empty values. */
+/**
+ * Builds an API URL from a path and query, leaving out empty values.
+ *
+ * Always relative to this site: the browser never calls the backend's own address. In
+ * development Vite forwards /api and /_allauth to it; on the live site the Cloudflare Worker
+ * (worker/index.ts) does. That keeps the login and CSRF cookies first-party.
+ */
 export function apiUrl(path: string, query: Query = {}): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null && value !== '') params.set(key, String(value))
   }
   const search = params.toString()
-  return `${env.apiBaseUrl}${path}${search ? `?${search}` : ''}`
+  return `${path}${search ? `?${search}` : ''}`
 }
 
 function readCookie(name: string): string | undefined {
@@ -43,9 +48,13 @@ function readCookie(name: string): string | undefined {
 
 let csrfSetup: Promise<void> | undefined
 
-/** The API sets its CSRF cookie on its config call; ask once, the first time it's needed. */
-async function csrfToken(): Promise<string | undefined> {
-  if (!readCookie(CSRF_COOKIE)) {
+/**
+ * The API sets its CSRF cookie on its config call; ask once, the first time it's needed.
+ * `refresh` asks again, after the API refused a change with `csrf_failed`.
+ */
+async function csrfToken(refresh = false): Promise<string | undefined> {
+  if (refresh) csrfSetup = undefined
+  if (refresh || !readCookie(CSRF_COOKIE)) {
     csrfSetup ??= fetch(apiUrl(CSRF_SETUP_PATH), { credentials: 'include' }).then(
       () => undefined,
       () => undefined,
@@ -57,15 +66,28 @@ async function csrfToken(): Promise<string | undefined> {
 
 /**
  * Calls the Samwab API: JSON in and out, the session cookie on every request, the CSRF token on
- * every change. Failures throw `ApiError`; 204 answers resolve to `undefined`.
+ * every change (refreshed and retried once on `403 csrf_failed`). Failures throw `ApiError`;
+ * 204 answers resolve to `undefined`.
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  try {
+    return await send<T>(path, options, false)
+  } catch (error) {
+    // A stale CSRF cookie (e.g. after signing in): fetch a fresh one and try once more.
+    if (error instanceof ApiError && error.code === 'csrf_failed') {
+      return send<T>(path, options, true)
+    }
+    throw error
+  }
+}
+
+async function send<T>(path: string, options: RequestOptions, freshCsrf: boolean): Promise<T> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ ...options.headers, Accept: 'application/json' })
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   if (UNSAFE.has(method)) {
-    const token = await csrfToken()
+    const token = await csrfToken(freshCsrf)
     if (token) headers.set('X-CSRFToken', token)
   }
 

@@ -106,7 +106,7 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
           details={details}
           drop={drop}
           inBag={bag.items.some((item) => item.id === product.id)}
-          onAddToBag={() => bag.add(product.id)}
+          onAddToBag={() => bag.add(product)}
         />
       </Section>
 
