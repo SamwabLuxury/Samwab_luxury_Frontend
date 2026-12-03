@@ -57,8 +57,10 @@ export function ProductCard({
         )}
         {badge ? (
           <span className="absolute top-3 left-3">{badge}</span>
+        ) : isSold ? (
+          <Badge className="absolute top-3 left-3">Sold</Badge>
         ) : (
-          isSold && <Badge className="absolute top-3 left-3">Sold</Badge>
+          product.featured && <Badge className="absolute top-3 left-3">Featured</Badge>
         )}
       </div>
 
@@ -66,8 +68,11 @@ export function ProductCard({
 
       <div className={cn('flex flex-col px-4 pt-3', !isFeature && 'flex-1', isFeature && 'px-5')}>
         <div className="flex items-center justify-between text-[9px] tracking-[0.16em] text-muted uppercase">
-          <span>Passport</span>
-          <span className="font-mono tracking-normal text-ink">Nº {product.passportNumber}</span>
+          {/* The item code staff type ("SW-0003"), else the passport number. */}
+          <span>{product.itemCode ? 'Item' : 'Passport'}</span>
+          <span className="font-mono tracking-normal text-ink">
+            Nº {product.itemCode ?? product.passportNumber}
+          </span>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-3">

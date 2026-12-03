@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { getProduct, ProductCard } from '@/features/catalog'
+import { ConsentSwitches, PublishedTexts } from '@/features/legal'
 import { joinMailingList } from '@/features/newsletter'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
@@ -114,21 +115,27 @@ export function TermsPage() {
         </p>
       </ImageBanner>
       <Section>
-        <ul className="divide-y divide-line border-y border-line">
-          {policies.map((policy) => (
-            <li
-              key={policy.title}
-              className="grid items-center gap-2 py-4 md:grid-cols-[1fr_auto_auto] md:gap-8"
-            >
-              <span>
-                <span className="block font-serif text-xl">{policy.title}</span>
-                <span className="block text-[11px] text-muted">{policy.body}</span>
-              </span>
-              <span className="text-[10px] text-muted">Last updated · to be confirmed</span>
-              <TextLink to={routes.concierge}>Read</TextLink>
-            </li>
-          ))}
-        </ul>
+        {/* The published texts once the owners' wording is in; until then, the summaries. */}
+        <PublishedTexts
+          fallback={
+            <ul className="divide-y divide-line border-y border-line">
+              {policies.map((policy) => (
+                <li
+                  key={policy.title}
+                  className="grid items-center gap-2 py-4 md:grid-cols-[1fr_auto_auto] md:gap-8"
+                >
+                  <span>
+                    <span className="block font-serif text-xl">{policy.title}</span>
+                    <span className="block text-[11px] text-muted">{policy.body}</span>
+                  </span>
+                  <span className="text-[10px] text-muted">Last updated · to be confirmed</span>
+                  <TextLink to={routes.concierge}>Read</TextLink>
+                </li>
+              ))}
+            </ul>
+          }
+        />
+        <ConsentSwitches />
       </Section>
     </>
   )

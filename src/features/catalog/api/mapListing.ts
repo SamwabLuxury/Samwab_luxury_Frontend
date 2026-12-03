@@ -64,6 +64,8 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
     id: listing.id,
     passportNumber: piece.passport_number ?? '',
     passportCode: piece.passport_code,
+    itemCode: piece.item_code ?? null,
+    featured: listing.is_featured ?? false,
     name: piece.title,
     designer: piece.brand.name,
     grade: piece.condition_grade ? grades[piece.condition_grade] : 'Excellent',

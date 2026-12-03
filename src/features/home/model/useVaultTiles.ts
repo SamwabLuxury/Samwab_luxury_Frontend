@@ -11,6 +11,8 @@ export interface VaultTileFilter {
   category?: string
   price?: 'under-5000'
   condition?: 'new'
+  /** "week": put on sale in the last 7 days. */
+  fresh?: 'week'
 }
 
 export interface VaultTile {
@@ -43,9 +45,9 @@ function useMockVaultTiles(): readonly CarouselTile[] {
 }
 
 /**
- * With the API, a tile shows only if it leads somewhere: it has a filter the API can apply (no
- * "Back in the vault" yet), and a category tile's category has pieces in the shop right now
- * (counted by /listings/facets/; no Watches yet).
+ * With the API, a tile shows only if it leads somewhere: it has a filter the API can apply, and a
+ * category tile's category has pieces in the shop right now (counted by /listings/facets/; no
+ * Watches yet).
  */
 function useApiVaultTiles(): readonly CarouselTile[] {
   const facets = useQuery('facets:{}', (signal) => getListingFacets({}, signal))

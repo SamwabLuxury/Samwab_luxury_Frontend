@@ -12,6 +12,8 @@ export interface VaultFilters {
   category: string | null
   /** "new": unworn pieces only. */
   condition: 'new' | null
+  /** "week": put on sale in the last 7 days ("Back in the vault this week"). Absent when off. */
+  fresh?: 'week'
   sort: SortKey
 }
 
@@ -71,6 +73,7 @@ export const PARAM = {
   price: 'price',
   category: 'category',
   condition: 'condition',
+  fresh: 'fresh',
   sort: 'sort',
   show: 'show',
 } as const
@@ -85,6 +88,7 @@ export function parseFilters(params: URLSearchParams): VaultFilters {
     price: pick(ALL_PRICE_OPTIONS, params.get(PARAM.price)),
     category: categorySlug(params.get(PARAM.category)),
     condition: params.get(PARAM.condition) === 'new' ? 'new' : null,
+    ...(params.get(PARAM.fresh) === 'week' ? { fresh: 'week' as const } : {}),
     sort: pick(SORT_OPTIONS, params.get(PARAM.sort)) ?? DEFAULT_FILTERS.sort,
   }
 }
@@ -98,6 +102,7 @@ export function writeFilters(params: URLSearchParams, filters: VaultFilters): UR
   setOrDelete(next, PARAM.price, filters.price)
   setOrDelete(next, PARAM.category, filters.category)
   setOrDelete(next, PARAM.condition, filters.condition)
+  setOrDelete(next, PARAM.fresh, filters.fresh ?? null)
   setOrDelete(next, PARAM.sort, filters.sort === DEFAULT_FILTERS.sort ? null : filters.sort)
   return next
 }
@@ -112,11 +117,20 @@ export function matchesFilters(product: Product, filters: VaultFilters): boolean
   if (filters.keeper && product.keeper !== filters.keeper) return false
   if (filters.category && product.category !== filters.category) return false
   if (filters.condition === 'new' && product.grade !== 'New') return false
+  if (filters.fresh === 'week' && !addedThisWeek(product)) return false
   if (filters.price) {
     const band = PRICE_BANDS[filters.price]
     if (product.price < band.min || product.price >= band.max) return false
   }
   return true
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Put on sale in the last 7 days, as the API's new_this_week counts it. */
+function addedThisWeek(product: Product, now = Date.now()): boolean {
+  const added = Date.parse(product.addedAt)
+  return Number.isFinite(added) && now - added <= WEEK_MS
 }
 
 const comparators: Record<SortKey, (a: Product, b: Product) => number> = {
@@ -153,7 +167,8 @@ export function hasActiveFilters(filters: VaultFilters): boolean {
     filters.keeper !== null ||
     filters.price !== null ||
     filters.category !== null ||
-    filters.condition !== null
+    filters.condition !== null ||
+    filters.fresh !== undefined
   )
 }
 
@@ -162,6 +177,7 @@ export function describeFilters(filters: VaultFilters): string[] {
   const parts: string[] = [...filters.designers]
   if (filters.category) parts.push(categoryLabel(filters.category))
   if (filters.condition === 'new') parts.push('new only')
+  if (filters.fresh === 'week') parts.push('back in the vault this week')
   if (filters.keeper)
     parts.push(KEEPER_OPTIONS.find((o) => o.value === filters.keeper)?.label ?? '')
   if (filters.price) {

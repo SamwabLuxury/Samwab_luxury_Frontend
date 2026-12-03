@@ -22,6 +22,7 @@ import {
 } from '../api/authApi'
 import { demoUser, type PostalAddress, type SessionUser } from '../data/session.mock'
 import { checkPassword } from '../lib/passwordStrength'
+import { toPostalAddress } from './addresses'
 
 export type ShoppingFrom = 'international' | 'nigeria'
 
@@ -281,15 +282,7 @@ function createMockAuth(): AuthService {
 // --- The Samwab API -------------------------------------------------------------------------
 
 function addressFrom(address: AddressDto | undefined): PostalAddress {
-  if (!address) return noAddress
-  return {
-    line1: address.line1,
-    ...(address.line2 ? { line2: address.line2 } : {}),
-    city: address.city,
-    region: address.region,
-    postcode: address.postal_code,
-    country: address.country,
-  }
+  return address ? toPostalAddress(address) : noAddress
 }
 
 export function toSessionUser(me: MeDto, addresses: readonly AddressDto[] = []): SessionUser {
@@ -302,6 +295,7 @@ export function toSessionUser(me: MeDto, addresses: readonly AddressDto[] = []):
   return {
     ...member,
     address: addressFrom(addresses.find((address) => address.is_default) ?? addresses[0]),
+    nextSteps: me.next_steps,
     roles: {
       ...member.roles,
       selling: selling
@@ -311,7 +305,8 @@ export function toSessionUser(me: MeDto, addresses: readonly AddressDto[] = []):
   }
 }
 
-async function loadMember(): Promise<SessionUser> {
+/** The signed-in member as the API knows her now (profile, default address, steps owed). */
+export async function loadMember(): Promise<SessionUser> {
   const [me, addresses] = await Promise.all([
     getMe(),
     listAddresses().then(

@@ -15,8 +15,8 @@ export const env = {
    */
   dataSource: (import.meta.env.VITE_DATA_SOURCE === 'api' ? 'api' : 'mock') as DataSource,
   /**
-   * Origin the API is called on. Empty means this site's own origin: in development Vite
-   * forwards /api and /_allauth to the API, so login cookies stay first-party.
+   * Stripe's publishable key (pk_test_… on the sandbox) for the card step at checkout. Public by
+   * design; empty means payments can't be taken on this build.
    */
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? '',
+  stripePublishableKey: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ?? '',
 } as const

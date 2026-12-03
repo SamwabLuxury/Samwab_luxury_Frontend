@@ -57,6 +57,13 @@ describe('vault filters', () => {
     expect(parseFilters(writeFilters(new URLSearchParams(), filters))).toEqual(filters)
   })
 
+  it('reads "Back in the vault this week" and keeps it through the URL', () => {
+    const filters = parseFilters(new URLSearchParams('fresh=week'))
+    expect(filters.fresh).toBe('week')
+    expect(writeFilters(new URLSearchParams(), filters).get('fresh')).toBe('week')
+    expect(parseFilters(new URLSearchParams('fresh=month')).fresh).toBeUndefined()
+  })
+
   it('ignores unknown values in the URL', () => {
     expect(
       parseFilters(new URLSearchParams('price=free&sort=random&condition=worn&category=../x')),

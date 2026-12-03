@@ -89,6 +89,8 @@ export interface ListingDto {
   verification_label: VerificationLabel
   published_at: string | null
   expires_at: string | null
+  /** Ticked by staff in the admin: the home page's hero and "Featured" cards. */
+  is_featured?: boolean
 }
 
 export interface SaleDto {
@@ -142,4 +144,8 @@ export interface ListingFilters {
   category?: string
   condition_min?: ConditionGrade
   price_max?: number
+  /** Only the pieces staff featured (the home page's hero). */
+  featured?: boolean
+  /** Only pieces put on sale in the last 7 days ("Back in the vault this week"). */
+  new_this_week?: boolean
 }

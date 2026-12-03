@@ -9,7 +9,12 @@ export const routes = {
   journal: '/journal',
   journalArticle: '/journal/:slug',
   terms: '/terms',
+  /** One legal text in force (terms_of_service, privacy_policy, returns_policy…). */
+  legalDocument: '/terms/:kind',
   joinList: '/list',
+  /** Where the mailing list's emailed links lead; the page sends the token to the API. */
+  mailingListConfirm: '/mailing-list/confirm/:token',
+  mailingListUnsubscribe: '/mailing-list/unsubscribe/:token',
   status: '/status',
   becomeSeller: '/become-seller',
   becomeBidder: '/become-bidder',
@@ -48,6 +53,7 @@ export const paths = {
   myVaultReturn: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/return`,
   custodyRecord: (pieceId: string) => `/verify/${encodeURIComponent(pieceId)}`,
   journalArticle: (slug: string) => `/journal/${encodeURIComponent(slug)}`,
+  legalDocument: (kind: string) => `/terms/${encodeURIComponent(kind)}`,
   trust: (topic: string) => `/trust/${encodeURIComponent(topic)}`,
   sellStep: (step: string) => `/sell/${encodeURIComponent(step)}`,
   track: (orderId: string, email: string) =>

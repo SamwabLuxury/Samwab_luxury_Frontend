@@ -6,12 +6,15 @@ export interface BagContextValue {
   saved: readonly Product[]
   count: number
   subtotal: number
-  add: (id: string) => void
+  /** Adds a piece (the product itself, so pieces from the API can be shown without a lookup). */
+  add: (product: Product) => void
   remove: (id: string) => void
   saveForLater: (id: string) => void
   moveToBag: (id: string) => void
   /** Empties the bag, e.g. once an order is placed. Saved pieces are kept. */
   clear: () => void
+  /** Why the last save or move didn't go through (e.g. the saved list is full). */
+  savedError: string | null
 }
 
 export const BagContext = createContext<BagContextValue | null>(null)

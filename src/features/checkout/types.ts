@@ -23,11 +23,23 @@ export interface OrderTotals {
   dueNow: number
 }
 
+/** Where an order stands. Only these four are used by checkout today. */
+export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'refunded' | 'other'
+
 export interface Order {
+  /** Used in links; the API's UUID, or the order number for placeholder orders. */
   id: string
+  /** What the buyer sees and quotes: "2612-0042". */
+  number: string
+  status: OrderStatus
   /** ISO timestamp. */
   placedAt: string
+  /** How she paid ("Visa", "Apple Pay"…); empty until paid. */
   paidWith: string
+  /** While unpaid, the pieces are held until then (ISO timestamp). */
+  payBy?: string | null
+  /** Why it was cancelled, e.g. "hold_expired" or "buyer_cancelled". */
+  cancelReason?: string
   customer: { name: string; firstName: string; email: string; address: PostalAddress }
   items: readonly Product[]
   delivery: Delivery

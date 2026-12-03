@@ -1,22 +1,29 @@
 import { useParams } from 'react-router'
 import { formatAddress } from '@/features/account'
+import { env } from '@/shared/config'
 import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPriceExact } from '@/shared/lib/formatPrice'
 import { Button, Monogram, Wordmark } from '@/shared/ui'
+import { OrderGate } from '../components/OrderGate'
 import { salesTaxRate } from '../lib/totals'
-import { useOrders } from '../model/useOrders'
+import type { Order } from '../types'
 
 const label = 'text-[9px] text-muted'
 
 /** Printable receipt. "Save as PDF" uses the browser's print dialog. */
 export function ReceiptPage() {
   const { orderId = '' } = useParams()
-  const order = useOrders().findOrder(orderId)
-  if (!order) throw new Response('Order not found', { status: 404 })
+  return <OrderGate orderId={orderId}>{(order) => <Receipt order={order} />}</OrderGate>
+}
 
+function Receipt({ order }: { order: Order }) {
   const placed = new Date(order.placedAt)
   const { totals, delivery, customer } = order
-  const rate = delivery.method === 'courier' ? salesTaxRate(delivery.address.region) : undefined
+  // The placeholder rate table only; with the API the tax is Stripe's, shown as an amount.
+  const rate =
+    env.dataSource === 'mock' && delivery.method === 'courier'
+      ? salesTaxRate(delivery.address.region)
+      : undefined
 
   return (
     <main className="min-h-screen bg-cream px-4 py-10 print:bg-white print:p-0">
@@ -42,9 +49,9 @@ export function ReceiptPage() {
         <h1 className="mt-8 font-serif text-4xl font-normal">Receipt</h1>
         <dl className="mt-2 flex gap-10 border-b border-line pb-5">
           {[
-            ['Order', order.id],
+            ['Order', order.number],
             ['Date', `${formatLongDate(placed)}, ${formatTime(placed)}`],
-            ['Paid with', order.paidWith],
+            ['Paid with', order.paidWith || '—'],
           ].map(([term, value]) => (
             <div key={term}>
               <dt className={label}>{term}</dt>

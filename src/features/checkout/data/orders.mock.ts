@@ -11,6 +11,8 @@ const items = [getProduct('kelly-28-gold-togo'), getProduct('datejust-36-jubilee
 export const seedOrders: readonly Order[] = [
   {
     id: '2611-0042',
+    number: '2611-0042',
+    status: 'paid',
     placedAt: '2026-11-18T10:21:00',
     paidWith: 'Visa',
     customer: {

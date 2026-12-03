@@ -197,3 +197,25 @@ export interface AddressDto {
 export function listAddresses() {
   return apiRequest<Paginated<AddressDto>>('/api/v1/me/addresses/')
 }
+
+/** A new delivery address. `country` is a two-letter code such as US. */
+export interface NewAddressDto {
+  label?: string
+  recipient_name: string
+  line1: string
+  line2?: string | null
+  city: string
+  region?: string
+  postal_code?: string
+  country: string
+  phone?: string
+  is_default?: boolean
+}
+
+/**
+ * Adds an address. The first one becomes the default; `is_default: true` makes a later one the
+ * default instead. At most 20 (422 address_limit_reached).
+ */
+export function createAddress(address: NewAddressDto) {
+  return apiRequest<AddressDto>('/api/v1/me/addresses/', { method: 'POST', body: address })
+}

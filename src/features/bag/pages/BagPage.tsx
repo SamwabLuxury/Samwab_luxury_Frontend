@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 import { getProduct, ProductRail, recentlyViewedIds } from '@/features/catalog'
-import { routes } from '@/shared/config'
+import { env, routes } from '@/shared/config'
 import { pluralize } from '@/shared/lib/text'
 import { buttonStyles, Container } from '@/shared/ui'
 import { BagLineItem } from '../components/BagLineItem'
@@ -8,7 +8,8 @@ import { BagSummary } from '../components/BagSummary'
 import { SavedForLater } from '../components/SavedForLater'
 import { useBag } from '../model/useBag'
 
-const recentlyViewed = recentlyViewedIds.map((id) => getProduct(id))
+/** Placeholder pieces only: there is no "recently viewed" in the API, so it is left out there. */
+const recentlyViewed = env.dataSource === 'api' ? [] : recentlyViewedIds.map((id) => getProduct(id))
 
 export function BagPage() {
   const bag = useBag()
@@ -47,6 +48,11 @@ export function BagPage() {
               ))}
             </ul>
           )}
+          {bag.savedError && (
+            <p role="alert" className="mt-6 text-[11px] text-danger">
+              {bag.savedError}
+            </p>
+          )}
           <SavedForLater products={bag.saved} onMoveToBag={bag.moveToBag} />
         </div>
 
@@ -60,12 +66,14 @@ export function BagPage() {
         )}
       </div>
 
-      <ProductRail
-        className="mt-16"
-        title="Recently viewed · Still in the vault"
-        products={recentlyViewed}
-        seeAll={{ to: routes.shop }}
-      />
+      {recentlyViewed.length > 0 && (
+        <ProductRail
+          className="mt-16"
+          title="Recently viewed · Still in the vault"
+          products={recentlyViewed}
+          seeAll={{ to: routes.shop }}
+        />
+      )}
     </Container>
   )
 }
