@@ -7,12 +7,10 @@ export { NextDropSection } from './components/NextDropSection'
 export { TeaserGrid } from './components/TeaserGrid'
 export {
   currentDrop,
-  heroImages,
   nextDrop,
   nextDropPreview,
   recapPieces,
   teaserPieces,
-  withHousePhoto,
 } from './data/drops.mock'
 export { useCountdown } from './hooks/useCountdown'
 export { useDropPhase } from './hooks/useDropPhase'

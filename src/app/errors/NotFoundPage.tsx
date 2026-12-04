@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { routes } from '@/shared/config'
 import { buttonStyles, ErrorScene, imageAsset, TextLink } from '@/shared/ui'
 
-const image = imageAsset('home/authentication.jpg', 'Bags on a shelf', 'stone')
+const image = imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'stone')
 
 export function NotFoundPage() {
   return (

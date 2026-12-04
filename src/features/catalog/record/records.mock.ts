@@ -61,7 +61,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Filmed', 'Seal intact'],
         proof: 'film',
         category: 'seal',
-        image: imageAsset('products/picotin-lock-18.jpg', 'Arrival at Vault 1', 'mist'),
+        image: imageAsset('home/birkin-gold-togo.jpg', 'Arrival at Vault 1', 'mist'),
       },
       {
         id: 'intake',
@@ -92,7 +92,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Signed'],
         proof: 'signature',
         category: 'check',
-        image: imageAsset('products/classic-flap-medium.jpg', 'Grading table', 'mist'),
+        image: imageAsset('home/chanel-flap-black.jpg', 'Grading table', 'mist'),
       },
       {
         id: 'entrupy',
@@ -108,7 +108,7 @@ const kellyRecord: PieceRecord = {
         tags: ['Certificate'],
         proof: 'certificate',
         category: 'check',
-        image: imageAsset('products/datejust-36-jubilee.jpg', 'LegitApp scan', 'wine'),
+        image: imageAsset('home/birkin-navy-epsom.jpg', 'LegitApp scan', 'wine'),
       },
       {
         id: 'shelf',

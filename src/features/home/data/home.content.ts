@@ -35,7 +35,7 @@ export const vaultTiles: readonly VaultTile[] = [
     id: 'watches',
     label: 'Watches',
     filter: { category: 'watches' },
-    image: imageAsset('vault/watches.jpg', 'A watch on a wooden deck', 'wood'),
+    image: imageAsset('home/birkin-coral-croc.jpg', 'A watch on a wooden deck', 'wood'),
   },
   {
     id: 'small-leather',
