@@ -12,13 +12,24 @@ export const trustPoints = [
   'Full refund if it’s ever found not genuine',
 ] as const
 
+/** The photo behind the opening banner, for each phase of the drops. */
+export const heroImages = {
+  live: imageAsset(
+    'home/speedy-monogram-chain.jpg',
+    'A monogram Louis Vuitton bag on a gold chain',
+    'wine',
+  ),
+  teaser: imageAsset('home/birkin-black-croc.jpg', 'A covered piece, out of focus', 'stone'),
+  earlyAccess: imageAsset('home/birkin-navy-epsom.jpg', 'A navy Birkin in Epsom leather', 'slate'),
+  recap: imageAsset('home/birkin-red-togo.jpg', 'A red Birkin with gold hardware', 'mist'),
+} as const
 /** "Shop the vault": each tile opens the shop already filtered. */
 export const vaultTiles: readonly VaultTile[] = [
   {
     id: 'bags',
     label: 'Bags',
     filter: { category: 'bags' },
-    image: imageAsset('vault/bags.jpg', 'Black and tan totes', 'mist'),
+    image: imageAsset('home/birkin-red-togo.jpg', 'A red Birkin with gold hardware', 'mist'),
   },
   {
     id: 'watches',
@@ -31,8 +42,8 @@ export const vaultTiles: readonly VaultTile[] = [
     label: 'Small leather goods',
     filter: { category: 'small-leather-goods' },
     image: imageAsset(
-      'vault/small-leather-goods.jpg',
-      'A green top-handle bag with a pink pouch',
+      'home/chanel-mini-lilac.jpg',
+      'A lilac quilted Chanel mini with a top handle',
       'mist',
     ),
   },
@@ -40,20 +51,24 @@ export const vaultTiles: readonly VaultTile[] = [
     id: 'under-5k',
     label: 'Under $5,000',
     filter: { price: 'under-5000' },
-    image: imageAsset('vault/under-5000.jpg', 'Two structured bags on a plinth', 'terracotta'),
+    image: imageAsset(
+      'home/speedy-monogram-chain.jpg',
+      'A monogram Louis Vuitton bag on a gold chain',
+      'wine',
+    ),
   },
   {
     id: 'new-only',
     label: 'New only',
     filter: { condition: 'new' },
-    image: imageAsset('vault/new-in.jpg', 'A teal flap bag among leaves', 'slate'),
+    image: imageAsset('home/birkin-navy-epsom.jpg', 'A navy Birkin in Epsom leather', 'slate'),
   },
   {
     id: 'back-in-vault',
     label: 'Back in the vault',
     // Pieces put on sale in the last 7 days (the API's new_this_week).
     filter: { fresh: 'week' },
-    image: imageAsset('vault/back-in-the-vault.jpg', 'A burgundy top-handle bag', 'mist'),
+    image: imageAsset('home/lady-dior-burgundy.jpg', 'A burgundy patent Lady Dior', 'mist'),
   },
 ]
 
@@ -67,8 +82,7 @@ export const promisePillars: readonly PromisePillar[] = [
     title: 'Authenticated by LegitApp.',
     body: 'If it’s listed, it has passed. Move over the photo, or tap it, to look closer at the bag and its tag.',
     cta: { label: 'How we check', to: paths.trust('how-we-check') },
-    image: imageAsset('vault/bags.jpg', 'A black croc-embossed bag beside a tan one', 'mist'),
-    caption: 'Alma BB · Nº 0A6 6032',
+    image: imageAsset('home/birkin-coral-croc.jpg', 'A coral crocodile Birkin', 'mist'),
   },
   {
     id: 'worldwide',
@@ -78,7 +92,7 @@ export const promisePillars: readonly PromisePillar[] = [
     title: 'Available worldwide.',
     body: 'Collect from the vault or send your own courier, wherever you are. Every piece leaves sealed, on camera.',
     cta: { label: 'How delivery works', to: paths.trust('channels') },
-    image: imageAsset('vault/new-in.jpg', 'A teal flap bag among leaves', 'slate'),
+    image: imageAsset('home/chanel-flap-black.jpg', 'A black caviar Chanel Classic Flap', 'mist'),
   },
   {
     id: 'returns',
@@ -88,7 +102,7 @@ export const promisePillars: readonly PromisePillar[] = [
     title: '24 hours to be sure.',
     body: 'When it arrives you have 24 hours to say it’s what you were shown. If it isn’t, it goes back and you’re refunded.',
     cta: { label: 'How returns work', to: paths.trust('returns') },
-    image: imageAsset('vault/under-5000.jpg', 'Two structured bags on a plinth', 'terracotta'),
+    image: imageAsset('home/chanel-flap-red.jpg', 'A red caviar Chanel Classic Flap', 'mist'),
   },
 ]
 
@@ -98,13 +112,13 @@ export const servicePanels: readonly ServicePanel[] = [
     eyebrow: 'Selling?',
     title: 'Send a piece in.',
     cta: { label: 'Start a submission', href: '/sell' },
-    image: imageAsset('home/send-a-piece.jpg', 'Three leather bags laid flat', 'mist'),
+    image: imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'mist'),
   },
   {
     id: 'verify',
     eyebrow: 'Verify a piece',
     title: 'Check any passport.',
     cta: { label: 'Check a passport', href: '/verify' },
-    image: imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine'),
+    image: imageAsset('home/birkin-black-croc.jpg', 'A black crocodile Birkin', 'wine'),
   },
 ]
