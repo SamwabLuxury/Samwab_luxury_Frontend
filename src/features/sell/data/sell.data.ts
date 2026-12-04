@@ -49,4 +49,8 @@ export const knownMarks = [
 /** Recent sales of the same model, size and grade, for the price chart. */
 export const recentSales = [7_900, 8_300, 8_500, 8_700, 8_950, 9_200] as const
 
-export const sampleThumb = imageAsset('home/chanel-flap-black.jpg', 'Classic Double Flap', 'mist')
+export const sampleThumb = imageAsset(
+  'products/classic-flap-medium.jpg',
+  'Classic Double Flap',
+  'mist',
+)

@@ -91,15 +91,6 @@ export function JournalArticlePage() {
               <p className="mt-2 text-sm leading-relaxed text-ink/85">{section.body}</p>
             </section>
           ))}
-          {article.gallery && article.gallery.length > 0 && (
-            <ul className="mt-8 grid grid-cols-3 gap-2">
-              {article.gallery.map((image) => (
-                <li key={image.src}>
-                  <Media asset={image} className="aspect-[4/5]" />
-                </li>
-              ))}
-            </ul>
-          )}
           <div className="mt-8 max-w-[220px]">
             <ProductCard product={getProduct(article.featuredPieceId)} />
           </div>
@@ -114,7 +105,7 @@ export function TermsPage() {
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('home/birkin-black-croc.jpg', 'A black crocodile Birkin', 'wine')}
+        image={imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine')}
         eyebrow="Trust centre"
         title="Terms and policies."
       >
@@ -182,7 +173,7 @@ export function JoinListPage() {
     <>
       <ImageBanner
         size="banner"
-        image={imageAsset('home/birkin-red-togo.jpg', 'A red Birkin with gold hardware', 'mist')}
+        image={imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist')}
         eyebrow="The list"
         title="See every drop 24 hours early."
       >

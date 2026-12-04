@@ -8,11 +8,7 @@ import { VerifiedResult } from '../components/VerifiedResult'
 import { usePassportLookup } from '../model/usePassportLookup'
 
 const PARAM = 'n'
-const heroImage = imageAsset(
-  'home/gucci-marmont-black.jpg',
-  'A black quilted Gucci bag with gold hardware',
-  'wine',
-)
+const heroImage = imageAsset('vault/small-leather-goods.jpg', 'A green top-handle bag', 'mist')
 const trustPoints = [
   'Passports only open on samwab.com',
   'Checked by LegitApp',
