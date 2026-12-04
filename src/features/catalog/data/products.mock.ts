@@ -1,6 +1,6 @@
 /**
  * Placeholder inventory until the catalogue API exists.
- * Image files live in /public/images/products; missing files fall back to their tone.
+ * Every piece is shown with one of the house photos in /public/images/home.
  */
 import { imageAsset, type MediaTone } from '@/shared/ui'
 import type { Product } from '../types'
@@ -13,6 +13,35 @@ type ProductSeed = Pick<
 
 let order = 0
 
+/** The house photos, in the order pieces without a closer match take them. */
+const housePhotos = [
+  'birkin-red-togo',
+  'birkin-navy-epsom',
+  'birkin-coral-croc',
+  'lady-dior-burgundy',
+  'speedy-monogram-chain',
+  'chanel-mini-lilac',
+  'chanel-flap-black',
+  'chanel-flap-red',
+  'birkin-gold-togo',
+  'birkin-black-croc',
+] as const
+
+/** Pieces whose house is in the photos get that house's photo. */
+const closestPhoto: readonly [RegExp, (typeof housePhotos)[number]][] = [
+  [/lady-dior/, 'lady-dior-burgundy'],
+  [/speedy|neverfull|alma|garden-party/, 'speedy-monogram-chain'],
+  [/classic-flap|coco-handle/, 'chanel-flap-black'],
+  [/top-handle-flap|jodie/, 'chanel-mini-lilac'],
+  [/birkin-30-noir/, 'birkin-black-croc'],
+  [/kelly/, 'birkin-red-togo'],
+]
+
+function photoFor(id: string, index: number): string {
+  const match = closestPhoto.find(([pattern]) => pattern.test(id))
+  return `home/${match ? match[1] : housePhotos[index % housePhotos.length]}.jpg`
+}
+
 /** The category a placeholder piece belongs to, from its name (the API sends it with each piece). */
 function categoryOf(name: string): string {
   if (/datejust|submariner|tank|santos|yacht-master|watch/i.test(name)) return 'watches'
@@ -23,7 +52,8 @@ function categoryOf(name: string): string {
 
 function product({ tone, ...seed }: ProductSeed): Product {
   // Earlier entries are treated as newer, so the list reads newest-first by default.
-  const addedAt = new Date(Date.UTC(2026, 10, 27) - order++ * 86_400_000).toISOString()
+  const index = order++
+  const addedAt = new Date(Date.UTC(2026, 10, 27) - index * 86_400_000).toISOString()
   return {
     checkedBy: 'LegitApp',
     passportCode: null,
@@ -36,7 +66,7 @@ function product({ tone, ...seed }: ProductSeed): Product {
     category: categoryOf(seed.name),
     status: 'available',
     addedAt,
-    image: imageAsset(`products/${seed.id}.jpg`, seed.name, tone),
+    image: imageAsset(photoFor(seed.id, index), seed.name, tone),
     ...seed,
   }
 }
