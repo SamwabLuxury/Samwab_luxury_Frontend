@@ -10,7 +10,7 @@ import {
   type PieceRecord,
   type Product,
 } from '@/features/catalog'
-import { findDropOf } from '@/features/drops'
+import { findDropOf, withHousePhoto } from '@/features/drops'
 import { isApiError, useQuery } from '@/shared/api'
 import { env } from '@/shared/config'
 import { toPieceDetails } from '../api/mapListingDetail'
@@ -36,8 +36,9 @@ export type PieceResult =
 
 function useMockPiece(pieceId: string): PieceResult {
   return useMemo(() => {
-    const product = findProduct(pieceId)
-    if (!product) return { status: 'not-found' }
+    const found = findProduct(pieceId)
+    if (!found) return { status: 'not-found' }
+    const product = withHousePhoto(found)
     return {
       status: 'ready',
       product,

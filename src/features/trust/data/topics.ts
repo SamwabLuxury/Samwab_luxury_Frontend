@@ -21,7 +21,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'How we check every piece.',
     intro:
       'Twice, before it’s ever offered: by our reviewer at Vault 1, and by LegitApp, independently.',
-    image: imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'stone'),
+    image: imageAsset('home/authentication.jpg', 'Structured bags on a shelf', 'stone'),
   },
   {
     id: 'grading',
@@ -30,7 +30,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Grading scale, New to Fair.',
     intro:
       'One grade for every piece, decided by a person, with every mark photographed so you see it before you buy.',
-    image: imageAsset('home/chanel-flap-black.jpg', 'A black caviar Chanel Classic Flap', 'mist'),
+    image: imageAsset('home/send-a-piece.jpg', 'Leather bags laid flat', 'mist'),
   },
   {
     id: 'returns',
@@ -39,7 +39,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Returns.',
     intro:
       'Two clocks, both plain: one if you change your mind, one if a piece isn’t what we said it was.',
-    image: imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'stone'),
+    image: imageAsset('home/authentication.jpg', 'Bags on a shelf', 'stone'),
   },
   {
     id: 'channels',
@@ -48,7 +48,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Official channels.',
     intro:
       'If it isn’t on this list, it isn’t us. Check here before you pay, share a passport, or message anyone claiming to be Samwab.',
-    image: imageAsset('home/birkin-black-croc.jpg', 'A black crocodile Birkin', 'wine'),
+    image: imageAsset('home/check-a-passport.jpg', 'A watch on a dark plinth', 'wine'),
   },
   {
     id: 'not-affiliated',
@@ -57,7 +57,7 @@ export const trustTopics: readonly TrustTopic[] = [
     title: 'Not affiliated with any house.',
     intro:
       'We sell pieces made by the great houses. We are not one of them, and they don’t endorse us.',
-    image: imageAsset('home/birkin-red-togo.jpg', 'A red Birkin with gold hardware', 'mist'),
+    image: imageAsset('vault/bags.jpg', 'Black and tan croc totes', 'mist'),
   },
 ]
 
@@ -69,27 +69,27 @@ export const checkSteps = [
   {
     title: 'Sealed and received',
     body: 'Under a numbered seal, opened on camera at Vault 1.',
-    image: imageAsset('home/chanel-mini-lilac.jpg', 'Arrival', 'mist'),
+    image: imageAsset('vault/small-leather-goods.jpg', 'Arrival', 'mist'),
   },
   {
     title: 'Looked over by our reviewer',
     body: 'Materials, making, markings and paperwork.',
-    image: imageAsset('home/birkin-red-togo.jpg', 'Review', 'terracotta'),
+    image: imageAsset('hero/everyday-classics.jpg', 'Review', 'terracotta'),
   },
   {
     title: 'Checked by LegitApp',
     body: 'Independently, with a certificate on file.',
-    image: imageAsset('home/birkin-black-croc.jpg', 'LegitApp', 'wine'),
+    image: imageAsset('home/check-a-passport.jpg', 'LegitApp', 'wine'),
   },
   {
     title: 'Graded in five steps, New to Fair',
     body: 'Every mark photographed, so you see it first.',
-    image: imageAsset('home/chanel-flap-black.jpg', 'Grading', 'mist'),
+    image: imageAsset('home/send-a-piece.jpg', 'Grading', 'mist'),
   },
   {
     title: 'Passported and kept insured',
     body: 'Each step stamped on it as it happens.',
-    image: imageAsset('home/birkin-red-togo.jpg', 'Passported', 'mist'),
+    image: imageAsset('vault/bags.jpg', 'Passported', 'mist'),
   },
 ] as const
 
@@ -106,38 +106,34 @@ export const grades = [
   {
     name: 'New',
     body: 'No signs of use, protective film or tags may remain.',
-    images: ['home/birkin-red-togo.jpg', 'home/birkin-coral-croc.jpg', 'home/chanel-flap-red.jpg'],
+    images: ['vault/bags.jpg', 'products/santos-medium-steel.jpg', 'hero/recap.jpg'],
   },
   {
     name: 'Excellent',
     body: 'Faint wear visible only on close inspection.',
-    images: [
-      'home/chanel-flap-black.jpg',
-      'home/birkin-gold-togo.jpg',
-      'home/birkin-black-croc.jpg',
-    ],
+    images: ['home/send-a-piece.jpg', 'home/authentication.jpg', 'home/check-a-passport.jpg'],
   },
   {
     name: 'Very good',
     body: 'Light wear on corners, handles or hardware; no repairs needed.',
     images: [
-      'home/chanel-mini-lilac.jpg',
-      'home/speedy-monogram-chain.jpg',
-      'home/lady-dior-burgundy.jpg',
+      'vault/small-leather-goods.jpg',
+      'products/speedy-25-bandouliere.jpg',
+      'products/lady-dior-medium.jpg',
     ],
   },
   {
     name: 'Good',
     body: 'Visible wear, possible restoration, fully functional.',
-    images: ['home/chanel-flap-red.jpg', 'home/chanel-flap-red.jpg', 'home/birkin-coral-croc.jpg'],
+    images: ['products/jodie-mini-bordeaux.jpg', 'hero/recap.jpg', 'vault/watches.jpg'],
   },
   {
     name: 'Fair',
     body: 'Heavy wear or restoration, priced and described accordingly.',
     images: [
-      'home/birkin-gold-togo.jpg',
-      'home/speedy-monogram-chain.jpg',
-      'home/chanel-mini-lilac.jpg',
+      'home/authentication.jpg',
+      'products/speedy-25-bandouliere.jpg',
+      'vault/small-leather-goods.jpg',
     ],
   },
 ] as const

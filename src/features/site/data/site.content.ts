@@ -2,7 +2,7 @@
 import { imageAsset } from '@/shared/ui'
 
 export const vaultPage = {
-  image: imageAsset('home/vault-shelf.jpg', 'Bags lined up on lit shelves in the vault', 'stone'),
+  image: imageAsset('home/authentication.jpg', 'Bags on a shelf at Vault 1', 'stone'),
   cards: [
     {
       title: 'Keep a piece with us',
@@ -37,8 +37,6 @@ export interface JournalArticle {
   image: ReturnType<typeof imageAsset>
   lead: string
   figure: { image: ReturnType<typeof imageAsset>; caption: string }
-  /** More photographs, shown in a row after the text. */
-  gallery?: readonly ReturnType<typeof imageAsset>[]
   sections: readonly { heading: string; body: string }[]
   featuredPieceId: string
 }
@@ -52,32 +50,15 @@ export const journalArticles: readonly JournalArticle[] = [
       'A small letter, in a particular place, tells you the year it was made, not where it has been.',
     byline: 'By Samwab · 20 Nov 2026',
     image: imageAsset(
-      'home/kelly-black-croc-banner.png',
-      'A black crocodile Kelly with gold hardware',
-      'slate',
+      'hero/everyday-classics.jpg',
+      'A Kelly held up against a pink wall',
+      'terracotta',
     ),
     lead: 'Most Kellys carry a blind stamp: a letter that marks the year it was made, pressed into the leather near the strap. On the Kelly in Drop 03, it’s a D.',
     figure: {
-      image: imageAsset(
-        'home/lv-trunk-bag.jpg',
-        'A monogram Louis Vuitton trunk bag on a brass plinth',
-        'wood',
-      ),
-      caption: 'A monogram trunk bag on a brass plinth.',
+      image: imageAsset('vault/small-leather-goods.jpg', 'A green top-handle bag', 'mist'),
+      caption: 'The stamp, close up. Photographed at Vault 1.',
     },
-    gallery: [
-      imageAsset(
-        'home/lv-galliera.jpg',
-        'A monogram Louis Vuitton shoulder bag beside lavender',
-        'wood',
-      ),
-      imageAsset('home/ferragamo-burgundy.jpg', 'A burgundy Ferragamo top-handle bag', 'wine'),
-      imageAsset(
-        'home/prada-cahier-watch.jpg',
-        'A Prada bag and a rose-gold watch on a trench coat',
-        'stone',
-      ),
-    ],
     sections: [
       {
         heading: 'What it tells you',
