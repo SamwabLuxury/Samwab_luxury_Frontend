@@ -4,7 +4,7 @@ import { env, routes } from '@/shared/config'
 import { Button, ErrorScene, imageAsset, TextLink } from '@/shared/ui'
 import { NotFoundPage } from './NotFoundPage'
 
-const image = imageAsset('home/send-a-piece.jpg', 'Leather bags laid flat', 'mist')
+const image = imageAsset('home/chanel-flap-black.jpg', 'A black caviar Chanel Classic Flap', 'mist')
 
 /** Rendered by the router when a route throws while loading or rendering. */
 export function RouteErrorPage() {
