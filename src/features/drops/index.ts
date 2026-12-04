@@ -12,6 +12,7 @@ export {
   nextDropPreview,
   recapPieces,
   teaserPieces,
+  withHousePhoto,
 } from './data/drops.mock'
 export { useCountdown } from './hooks/useCountdown'
 export { useDropPhase } from './hooks/useDropPhase'

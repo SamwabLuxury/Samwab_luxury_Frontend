@@ -6,7 +6,6 @@ import {
   EarlyAccessHero,
   formatDropLabel,
   formatDropTime,
-  heroImages,
   LiveHero,
   NextDropSection,
   RecapHero,
@@ -22,7 +21,7 @@ import { buttonStyles, ImageBanner, TrustStrip } from '@/shared/ui'
 import { PromisePanels } from '../components/PromisePanels'
 import { ServiceSplit } from '../components/ServiceSplit'
 import { VaultCarousel } from '../components/VaultCarousel'
-import { promisePillars, servicePanels, trustPoints } from '../data/home.content'
+import { heroImages, promisePillars, servicePanels, trustPoints } from '../data/home.content'
 import { useVaultTiles } from '../model/useVaultTiles'
 
 interface PhaseLayout {
