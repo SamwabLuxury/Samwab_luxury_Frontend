@@ -75,6 +75,11 @@ export interface PieceDto {
   check_reference?: string | null
   /** Where it is kept, e.g. "Illinois, USA"; null unless it is in the vault. */
   custody_place?: string | null
+  /**
+   * Its shelf, "Vault 1 · shelf 14-B" (or "Vault 1" before staff type one); null when it isn't in
+   * the vault. Build E33. Show as written.
+   */
+  vault_location?: string | null
 }
 
 /** A shop card (GET /listings/). */

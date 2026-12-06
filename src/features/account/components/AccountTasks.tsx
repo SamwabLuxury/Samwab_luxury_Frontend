@@ -1,11 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useShipping } from '@/features/shipping'
 import { Button, CodeInput, Field, TextButton, TextInput } from '@/shared/ui'
 import type { AccountToast } from '../auth/AccountToast'
 import { useAuthAction } from '../auth/useAuthAction'
 import { useSession } from '../model/useSession'
-import { MarketToggle } from './MarketToggle'
 
 const CODE_LENGTH = 6
 
@@ -139,17 +137,15 @@ function VerifyEmailTask({ email }: { email: string }) {
 
 function FinishProfileTask({ onLater }: { onLater: () => void }) {
   const { auth, signIn } = useSession()
-  const { destination, setDestination } = useShipping()
   const confirm = useConfirm()
   const [name, setName] = useState('')
-  const [market, setMarket] = useState(destination)
   const { error, busy, run } = useAuthAction()
 
   function submit(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      setDestination(market)
-      signIn(await auth.saveProfile({ name, shoppingFrom: market }))
+      // Every price is in USD and pieces are kept in Illinois (owners, 5 Dec 2026).
+      signIn(await auth.saveProfile({ name, shoppingFrom: 'international' }))
       confirm({ title: 'Profile saved.', body: 'Your name now goes on receipts and passports.' })
     })
   }
@@ -158,7 +154,7 @@ function FinishProfileTask({ onLater }: { onLater: () => void }) {
     <TaskBanner
       eyebrow="Almost done"
       title="Finish your profile"
-      body="Your name goes on receipts and passports. Your market sets the currency you see."
+      body="Your name goes on receipts and passports. Every price is in US dollars."
       icon={<PersonIcon />}
     >
       <form onSubmit={submit} className="grid items-end gap-3 sm:grid-cols-[minmax(0,14rem)_auto]">
@@ -171,7 +167,6 @@ function FinishProfileTask({ onLater }: { onLater: () => void }) {
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
-        <MarketToggle value={market} onChange={setMarket} />
         <div className="flex items-center gap-4 sm:col-span-2">
           <Button type="submit" disabled={busy || !name.trim()} className="h-9 px-6">
             Save

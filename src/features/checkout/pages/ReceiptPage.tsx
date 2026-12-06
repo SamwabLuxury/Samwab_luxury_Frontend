@@ -123,9 +123,9 @@ function Receipt({ order }: { order: Order }) {
         <footer className="mt-10 border-t border-line pt-5 text-[11px] leading-relaxed">
           <p className="font-medium text-ink">If it isn’t as described</p>
           <p className="mt-1 text-muted">
-            Tell us within 14 days of delivery if a piece differs from its passport or its
-            photographs, and we take it back for a full refund once it’s checked at Vault 1. You can
-            also change your mind within 24 hours of delivery.
+            Tell us within 12 hours of delivery if a piece differs from its passport or its
+            photographs. A person reads every claim; if we agree, we take it back and refund you
+            once it’s checked at the vault. You can also change your mind within those 12 hours.
           </p>
           <p className="mt-4 text-muted">
             Passports open only on samwab.com. Samwab Luxury is not affiliated with any house whose

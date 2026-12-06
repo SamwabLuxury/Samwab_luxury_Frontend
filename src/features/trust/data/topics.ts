@@ -35,7 +35,7 @@ export const trustTopics: readonly TrustTopic[] = [
   {
     id: 'returns',
     name: 'Returns',
-    teaser: '24 hours to change your mind; 14 days if it isn’t as described.',
+    teaser: '12 hours from delivery to ask for a return.',
     title: 'Returns.',
     intro:
       'Two clocks, both plain: one if you change your mind, one if a piece isn’t what we said it was.',

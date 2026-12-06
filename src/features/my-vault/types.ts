@@ -46,14 +46,3 @@ export interface VerifyQuestion {
   yesLabel: string
   shots: readonly { caption: string; image: MediaAsset; focus?: string }[]
 }
-
-/** What the member can do with a piece kept in the vault. */
-export interface VaultOption {
-  id: 'keep' | 'sell' | 'send'
-  title: string
-  body: string
-  /** Mono gold footnote, e.g. "Free until 1 Dec · then a monthly fee (TBD)". */
-  note: string
-  confirm: string
-  done: string
-}

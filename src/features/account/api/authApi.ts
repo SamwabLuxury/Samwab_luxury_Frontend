@@ -219,3 +219,22 @@ export interface NewAddressDto {
 export function createAddress(address: NewAddressDto) {
   return apiRequest<AddressDto>('/api/v1/me/addresses/', { method: 'POST', body: address })
 }
+
+/**
+ * Changes a saved address, sending only what changes (build E33). `is_default: true` makes it the
+ * default; `is_default: false` on her default is refused (422 default_address_needed).
+ */
+export function updateAddress(id: string, changes: Partial<NewAddressDto>) {
+  return apiRequest<AddressDto>(`/api/v1/me/addresses/${encodeURIComponent(id)}/`, {
+    method: 'PATCH',
+    body: changes,
+  })
+}
+
+/**
+ * Removes a saved address (204). If it was her default, her newest other address becomes the
+ * default, so read the list again afterwards. Past orders keep their own copy.
+ */
+export function deleteAddress(id: string) {
+  return apiRequest<void>(`/api/v1/me/addresses/${encodeURIComponent(id)}/`, { method: 'DELETE' })
+}

@@ -317,11 +317,10 @@ describe('join Samwab', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Account menu for/ })).toHaveTextContent('Account')
 
-    // My Vault asks for the name and market.
+    // My Vault asks for the name (every price is in USD, so there is no market to pick).
     renderAgainAt('/my-vault')
     const profile = await screen.findByRole('region', { name: 'Finish your profile' })
     await userEvent.type(within(profile).getByLabelText('Name'), 'Ngozi Okafor')
-    await userEvent.click(within(profile).getByLabelText('Nigeria · NGN'))
     await userEvent.click(within(profile).getByRole('button', { name: 'Save' }))
     expect(
       await screen.findByRole('button', { name: 'Account menu for Ngozi Okafor' }),
@@ -474,23 +473,44 @@ describe('order tracking', () => {
   })
 })
 
-describe('my vault decisions', () => {
-  it('opens "What next for it?" and "An offer" as drawers', async () => {
+describe('my vault', () => {
+  it('lists her pieces, counts where they are, and links "Book your courier" to the order', async () => {
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/my-vault')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Choose' }))
-    const keep = screen.getByRole('dialog', { name: 'What next for it?' })
-    await userEvent.click(within(keep).getByRole('radio', { name: /Sell it/ }))
-    await userEvent.click(within(keep).getByRole('button', { name: 'Sell it' }))
-    expect(screen.getByRole('dialog', { name: 'Done.' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Back to My Vault' }))
+    expect(
+      await screen.findByText('Two pieces in your name.', { exact: false }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('In Vault 1 · shelf 14-B, kept for you')).toBeInTheDocument()
+    expect(screen.getByText('Vault 1 · shelf 14-B')).toBeInTheDocument()
+    expect(screen.queryByText('Being checked')).not.toBeInTheDocument()
+    expect(screen.queryByText('Selling')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Book your courier' })).toHaveAttribute(
+      'href',
+      '/orders/2611-0042',
+    )
+  })
+})
 
-    await userEvent.click(screen.getByRole('button', { name: 'Review offer' }))
-    const offer = screen.getByRole('dialog', { name: 'An offer' })
-    await userEvent.click(within(offer).getByRole('button', { name: 'Accept $3,900' }))
-    expect(screen.getByRole('dialog', { name: 'Accepted.' })).toBeInTheDocument()
+describe('your account', () => {
+  it('edits her address, and asks before removing it', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/account')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    const line1 = screen.getByLabelText('Address')
+    await userEvent.clear(line1)
+    await userEvent.type(line1, '14 Admiralty Way')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText(/14 Admiralty Way/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    const ask = screen.getByRole('alertdialog', { name: 'Remove this address?' })
+    expect(ask).toHaveTextContent('Past orders keep their copy.')
+    await userEvent.click(within(ask).getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })
 
@@ -701,14 +721,6 @@ describe('unavailable pieces', () => {
       screen.getByRole('heading', { name: 'The Garden Party 36 has found a home.' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'In the vault now' })).toBeInTheDocument()
-  })
-
-  it('shows "Abroad." when shipping to Nigeria and the piece is held elsewhere', async () => {
-    renderAt('/piece/datejust-36-jubilee')
-    await userEvent.click(screen.getByRole('button', { name: 'Change' }))
-    expect(
-      screen.getByRole('heading', { name: 'Not available for delivery to Nigeria.' }),
-    ).toBeInTheDocument()
   })
 })
 

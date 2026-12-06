@@ -108,7 +108,14 @@ export function PieceSummary({ product, details, drop, inBag, onAddToBag }: Piec
       <Eyebrow tone="ink" className="mt-8">
         The details
       </Eyebrow>
-      <DescriptionList className="mt-2" items={details.specs} />
+      <DescriptionList
+        className="mt-2"
+        items={
+          product.vaultLocation
+            ? [...details.specs, { label: 'In the vault', value: product.vaultLocation }]
+            : details.specs
+        }
+      />
     </div>
   )
 }

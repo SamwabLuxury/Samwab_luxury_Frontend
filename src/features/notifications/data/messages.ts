@@ -107,7 +107,7 @@ export function buyerToVerify(): MessagePair {
       title: 'Is it what you were shown?',
       body: `Your ${piece.name} arrived today at 10:42. You have until tomorrow at 10:42 to tell us. If we don’t hear from you, it counts as yes and we pay the seller ${price}.`,
       actions: [answer('Yes, it is', 'yes'), answer('No, it isn’t', 'no', true)],
-      note: 'If it isn’t, it goes back to its seller and return shipping is yours.',
+      note: 'If it isn’t, it goes back to its seller. Who pays return shipping is to be confirmed.',
     },
     whatsapp: {
       id: 'buyer-to-verify',

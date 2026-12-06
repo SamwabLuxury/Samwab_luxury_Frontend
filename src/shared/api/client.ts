@@ -1,4 +1,5 @@
 import { ApiError } from './errors'
+import { noteServerDate } from './serverClock'
 
 export type QueryValue = string | number | boolean | null | undefined
 export type Query = Readonly<Record<string, QueryValue>>
@@ -104,6 +105,8 @@ async function send<T>(path: string, options: RequestOptions, freshCsrf: boolean
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw ApiError.network()
   }
+
+  noteServerDate(response.headers.get('Date'))
 
   if (!response.ok && !options.answerStatuses?.includes(response.status)) {
     throw await ApiError.fromResponse(response)

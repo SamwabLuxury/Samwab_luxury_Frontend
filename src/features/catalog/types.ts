@@ -29,6 +29,8 @@ export interface Product {
   keeper: Keeper
   /** Where it is held, e.g. "Vault 1" or "Partner". */
   custody: string
+  /** Its shelf as the API writes it, "Vault 1 · shelf 14-B"; null or absent when not in the vault. */
+  vaultLocation?: string | null
   /** Year made; null when the seller doesn't know. */
   year: number | null
   price: number

@@ -6,7 +6,7 @@ import { BidRoomLayout } from '@/app/layouts/BidRoomLayout'
 import { FocusLayout, type FocusHandle } from '@/app/layouts/FocusLayout'
 import { RootLayout } from '@/app/layouts/RootLayout'
 import { SellingDeskLayout } from '@/app/layouts/SellingDeskLayout'
-import { RequireRole, RequireSignIn, SignInPage } from '@/features/account'
+import { AccountPage, RequireRole, RequireSignIn, SignInPage } from '@/features/account'
 import { BagPage } from '@/features/bag'
 import { BidRoomPage } from '@/features/bidding'
 import {
@@ -17,7 +17,13 @@ import {
 } from '@/features/checkout'
 import { HomePage } from '@/features/home'
 import { LegalDocumentPage } from '@/features/legal'
-import { BuyerVerifyPage, MyVaultPage, ReturnPage, VaultPieceRecordPage } from '@/features/my-vault'
+import {
+  BuyerVerifyPage,
+  MyVaultPage,
+  OrderReturnPage,
+  ReturnPage,
+  VaultPieceRecordPage,
+} from '@/features/my-vault'
 import { MailingListLinkPage } from '@/features/newsletter'
 import { PiecePage } from '@/features/piece'
 import { BecomeBidderPage, BecomeSellerPage } from '@/features/roles'
@@ -85,9 +91,11 @@ export const appRoutes: RouteObject[] = [
           { path: routes.status, element: <StatusPage /> },
           { path: routes.track, element: <OrderTrackingPage /> },
           { path: routes.myVault, element: members(<MyVaultPage />) },
+          { path: routes.account, element: members(<AccountPage />) },
           { path: routes.myVaultPiece, element: members(<VaultPieceRecordPage />) },
           { path: routes.myVaultVerify, element: members(<BuyerVerifyPage />) },
           { path: routes.myVaultReturn, element: members(<ReturnPage />) },
+          { path: routes.orderReturn, element: members(<OrderReturnPage />) },
           { path: routes.becomeSeller, element: members(<BecomeSellerPage />) },
           { path: routes.becomeBidder, element: members(<BecomeBidderPage />) },
           { path: '*', element: <NotFoundPage /> },

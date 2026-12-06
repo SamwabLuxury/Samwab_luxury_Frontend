@@ -30,8 +30,8 @@ export function NextDropSection({
       </div>
 
       <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {previews.map((asset) => (
-          <li key={asset.src}>
+        {previews.map((asset, index) => (
+          <li key={`${index}-${asset.src}`}>
             <Media asset={asset} className="aspect-[4/3]" />
           </li>
         ))}

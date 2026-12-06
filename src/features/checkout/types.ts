@@ -23,8 +23,64 @@ export interface OrderTotals {
   dueNow: number
 }
 
-/** Where an order stands. Only these four are used by checkout today. */
-export type OrderStatus = 'pending_payment' | 'paid' | 'cancelled' | 'refunded' | 'other'
+/**
+ * Where an order stands. After payment: shipped → delivered → (return_requested → returned) →
+ * completed. `refunded` once everything has gone back. `other` for anything not handled yet.
+ */
+export type OrderStatus =
+  | 'pending_payment'
+  | 'paid'
+  | 'shipped'
+  | 'delivered'
+  | 'return_requested'
+  | 'returned'
+  | 'completed'
+  | 'cancelled'
+  | 'refunded'
+  | 'other'
+
+/** A refund on the order (build E33). Staff make them; the site only shows them. */
+export interface Refund {
+  id: string
+  amount: number
+  /** pending: on its way to her card. sent: it reached it. failed: staff will try again. */
+  status: 'pending' | 'sent' | 'failed'
+  /** Why, in words, as the API writes it. */
+  reasonLabel: string
+  /** The order's pieces it was for (listing ids); empty for an amount such as goodwill. */
+  listingIds: readonly string[]
+  createdAt: string
+}
+
+/** Her return, once she asks (build E34). */
+export interface ReturnRequest {
+  reference: string
+  reason: 'changed_mind' | 'not_as_described'
+  reasonLabel: string
+  status: 'claim_sent' | 'started' | 'declined' | 'checked'
+  note: string | null
+  /** Our answer to a claim, as written. */
+  message: string | null
+  /** The vault's address lines once the return has started. */
+  sendTo: readonly string[] | null
+  requestedAt: string
+}
+
+/** Collecting at the vault in person (build E34; hidden until it is switched on). */
+export interface Collection {
+  vault: string
+  address: readonly string[] | null
+  hours: string
+  status: 'not_booked' | 'booked' | 'collected'
+  collectionAt: string | null
+  collectorName: string | null
+}
+
+/** What happened to the order, and when. */
+export interface TimelineStep {
+  status: string
+  at: string
+}
 
 export interface Order {
   /** Used in links; the API's UUID, or the order number for placeholder orders. */
@@ -44,4 +100,19 @@ export interface Order {
   items: readonly Product[]
   delivery: Delivery
   totals: OrderTotals
+  /** When the pieces reached her (ISO timestamp). */
+  deliveredAt?: string | null
+  /** She may ask for a return until then: delivery + 12 hours (ISO timestamp). */
+  returnWindowEndsAt?: string | null
+  /** When the sale became final (ISO timestamp). */
+  completedAt?: string | null
+  /** Her courier's hand-over, only when she sends her own courier. */
+  courier?: { carrier: string; trackingNumber: string } | null
+  collection?: Collection | null
+  returnRequest?: ReturnRequest | null
+  /** Every refund, oldest first. */
+  refunds?: readonly Refund[]
+  /** What has reached her card so far. */
+  refunded?: number
+  timeline?: readonly TimelineStep[]
 }

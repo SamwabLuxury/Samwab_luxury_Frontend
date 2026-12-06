@@ -16,6 +16,7 @@ describe('toProduct', () => {
       checkedBy: 'Samwab',
       keeper: 'samwab',
       custody: '',
+      vaultLocation: null,
       category: 'bags',
       year: 2019,
       price: 14_200, // cents → dollars

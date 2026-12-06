@@ -9,16 +9,33 @@ import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { buttonStyles, DescriptionList, Eyebrow, Media, Pill } from '@/shared/ui'
 import { OrderGate } from '../components/OrderGate'
+import { OrderProgress } from '../components/OrderProgress'
+import { RefundsBlock } from '../components/RefundsBlock'
 import { nextStepsFor } from '../lib/nextSteps'
+import { refundedListingIds } from '../lib/orderLabels'
 import type { Order } from '../types'
 
 /** "Thank you, Amara.": what was bought, what happens next to each piece, what was paid. */
 export function OrderConfirmedPage() {
   const { orderId = '' } = useParams()
-  return <OrderGate orderId={orderId}>{(order) => <OrderConfirmed order={order} />}</OrderGate>
+  return (
+    <OrderGate orderId={orderId}>
+      {(order, reload) => <OrderConfirmed order={order} reload={reload} />}
+    </OrderGate>
+  )
 }
 
-function OrderConfirmed({ order }: { order: Order }) {
+/** Placeholder orders and orders still being paid have no progress to show yet. */
+const AFTER_PAYMENT = new Set<Order['status']>([
+  'shipped',
+  'delivered',
+  'return_requested',
+  'returned',
+  'completed',
+  'refunded',
+])
+
+function OrderConfirmed({ order, reload }: { order: Order; reload: () => void }) {
   const { items: inBag, remove } = useBag()
   // Paid pieces leave the bag, also after a payment method that redirected away and back.
   useEffect(() => {
@@ -29,6 +46,8 @@ function OrderConfirmed({ order }: { order: Order }) {
 
   const placed = new Date(order.placedAt)
   const pieceWord = order.items.length === 1 ? 'Your piece is yours' : 'Both pieces are yours'
+  const refunded = refundedListingIds(order)
+  const showProgress = AFTER_PAYMENT.has(order.status) || (order.timeline?.length ?? 0) > 2
 
   return (
     <div className="grid min-h-[calc(100vh-56px)] lg:grid-cols-2">
@@ -43,6 +62,8 @@ function OrderConfirmed({ order }: { order: Order }) {
           {order.items.length > 2 ? 'Your pieces are yours' : pieceWord}. Here is what happens next,
           piece by piece. A copy is in {order.customer.email}.
         </p>
+
+        {showProgress && <OrderProgress order={order} reload={reload} />}
 
         <ul className="mt-8 space-y-4">
           {order.items.map((item) => {
@@ -65,9 +86,13 @@ function OrderConfirmed({ order }: { order: Order }) {
                         <GradeSeal grade={item.grade} size="xs" />
                       </p>
                     </div>
-                    <Pill variant={verified ? 'solid' : 'pending'} dot={verified}>
-                      {verified ? 'Verified' : 'Verification pending'}
-                    </Pill>
+                    {refunded.has(item.id) ? (
+                      <Pill variant="pending">Refunded</Pill>
+                    ) : (
+                      <Pill variant={verified ? 'solid' : 'pending'} dot={verified}>
+                        {verified ? 'Verified' : 'Verification pending'}
+                      </Pill>
+                    )}
                   </div>
                   <dl className="mt-3 divide-y divide-line border-t border-line text-[11px]">
                     {nextStepsFor(item, order).map((step, index) => (
@@ -139,7 +164,7 @@ function OrderConfirmed({ order }: { order: Order }) {
           <br />
           {order.delivery.method === 'courier'
             ? formatAddress(order.delivery.address, ' · ')
-            : `Vault 1, Lagos · ${order.delivery.slot.date}, ${order.delivery.slot.time}`}
+            : `Vault 1, Illinois · ${order.delivery.slot.date}, ${order.delivery.slot.time}`}
           {order.delivery.method === 'courier' && (
             <>
               <br />
@@ -147,6 +172,8 @@ function OrderConfirmed({ order }: { order: Order }) {
             </>
           )}
         </p>
+
+        <RefundsBlock order={order} />
 
         <p className="mt-6 border-t border-line pt-4 text-[11px] text-ink">
           Full refund if a check fails.
