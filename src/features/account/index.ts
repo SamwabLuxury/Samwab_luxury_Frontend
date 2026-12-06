@@ -2,6 +2,7 @@ export { AccountModal } from './auth/AccountModal'
 export { accountLink, type AccountMode as AccountModalMode } from './auth/accountLink'
 export { AccountToastHost, type AccountToast } from './auth/AccountToast'
 export { AccountChip } from './components/AccountChip'
+export { AddressBook } from './components/AddressBook'
 export { AddressForm } from './components/AddressForm'
 export { VerifyEmailStep } from './components/VerifyEmailStep'
 export { AccountTasks } from './components/AccountTasks'
@@ -15,7 +16,8 @@ export {
   type PostalAddress,
   type SessionUser,
 } from './data/session.mock'
-export { saveAddress, type AddressInput } from './model/addresses'
+export { saveAddress, useAddressBook, type AddressInput } from './model/addresses'
+export { AccountPage } from './pages/AccountPage'
 export { createMockAuthService, type AuthService } from './model/authService'
 export { SessionProvider } from './model/SessionProvider'
 export { useSession } from './model/useSession'

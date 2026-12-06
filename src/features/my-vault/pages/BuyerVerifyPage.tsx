@@ -113,7 +113,7 @@ export function BuyerVerifyPage() {
           items={[
             { label: 'The seller is paid', value: 'Nothing, for now' },
             { label: 'It goes back to', value: 'The seller' },
-            { label: 'Return shipping', value: 'Yours' },
+            { label: 'Return shipping', value: 'To be confirmed' },
             { label: 'You’re refunded', value: `${price}, once the seller has it back` },
           ]}
         />

@@ -1,14 +1,11 @@
 import { Link } from 'react-router'
 import { EmailSignupForm } from '@/features/newsletter'
-import { destinations, useShipping } from '@/features/shipping'
 import { env, footerNavigation, routes } from '@/shared/config'
 import { Container, Monogram, Wordmark } from '@/shared/ui'
 
 const currentYear = new Date().getFullYear()
 
 export function SiteFooter() {
-  const { destination, setDestination } = useShipping()
-
   return (
     <footer className="bg-espresso text-cream">
       <Container className="grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.5fr_0.8fr_1.1fr_1fr_1.3fr]">
@@ -59,20 +56,8 @@ export function SiteFooter() {
             only open on samwab.com.
           </p>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <li>
-              Shipping to: {destinations[destination].label} · {destinations[destination].currency}
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() =>
-                  setDestination(destination === 'nigeria' ? 'international' : 'nigeria')
-                }
-                className="text-gold-soft hover:text-cream"
-              >
-                Change
-              </button>
-            </li>
+            {/* Every price is in US dollars; pieces are kept in Illinois (owners, 5 Dec 2026). */}
+            <li>Prices in USD · Kept in Illinois, USA</li>
             <li>
               <Link to={routes.terms} className="hover:text-cream">
                 Terms · Privacy

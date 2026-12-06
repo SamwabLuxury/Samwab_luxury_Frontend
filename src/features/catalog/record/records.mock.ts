@@ -120,7 +120,7 @@ const kellyRecord: PieceRecord = {
         timestamp: '06.11.2026 · 14:02',
         title: 'Back in the vault, held for you.',
         note: 'Checked onto the shelf on camera',
-        body: 'Vault 1, Lagos · shelf 14-B. Insured while it waits. Checked onto the shelf on camera.',
+        body: 'Vault 1, Illinois · shelf 14-B. Insured while it waits. Checked onto the shelf on camera.',
         tags: ['Filmed', 'Insured', 'Seal 004201 intact'],
         proof: 'film',
         category: 'move',

@@ -53,9 +53,7 @@ export function OrderSummaryPanel({
 
       <div className="mt-4">{action}</div>
       <p className="mt-3 text-[10px] text-ink">Full refund if a check fails.</p>
-      <p className="mt-1 text-[10px] text-muted">
-        Change your mind within 24 hours of delivery; not as described, 14 days.
-      </p>
+      <p className="mt-1 text-[10px] text-muted">Ask for a return within 12 hours of delivery.</p>
     </div>
   )
 }

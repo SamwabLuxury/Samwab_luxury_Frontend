@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { AddressForm, formatAddress, useSession, VerifyEmailStep } from '@/features/account'
+import {
+  AddressBook,
+  AddressForm,
+  formatAddress,
+  useSession,
+  VerifyEmailStep,
+} from '@/features/account'
 import { useBag } from '@/features/bag'
 import { getListing, type Product } from '@/features/catalog'
 import { acceptAll, CHECKOUT_KINDS, pendingDocuments, useLegalDocuments } from '@/features/legal'
@@ -262,16 +268,21 @@ export function ApiCheckoutPage() {
             ) : (
               <div className="mt-4">
                 <p className="mb-3 text-[11px] text-ink">
-                  Where should your courier take it? Sales tax is worked out from this address.
+                  Where should your courier take it? We deliver to your default address, and sales
+                  tax is worked out from it.
                 </p>
-                <AddressForm
-                  submitLabel="Use this address"
-                  onSaved={() => setAddingAddress(false)}
-                />
-                {addingAddress && (
-                  <TextButton className="mt-3" onClick={() => setAddingAddress(false)}>
-                    Keep the current address
-                  </TextButton>
+                {address ? (
+                  <>
+                    <AddressBook />
+                    <TextButton className="mt-4" onClick={() => setAddingAddress(false)}>
+                      Done
+                    </TextButton>
+                  </>
+                ) : (
+                  <AddressForm
+                    submitLabel="Use this address"
+                    onSaved={() => setAddingAddress(false)}
+                  />
                 )}
               </div>
             )}

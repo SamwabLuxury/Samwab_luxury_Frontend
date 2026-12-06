@@ -93,8 +93,8 @@ export function JournalArticlePage() {
           ))}
           {article.gallery && article.gallery.length > 0 && (
             <ul className="mt-8 grid grid-cols-3 gap-2">
-              {article.gallery.map((image) => (
-                <li key={image.src}>
+              {article.gallery.map((image, index) => (
+                <li key={`${index}-${image.src}`}>
                   <Media asset={image} className="aspect-[4/5]" />
                 </li>
               ))}

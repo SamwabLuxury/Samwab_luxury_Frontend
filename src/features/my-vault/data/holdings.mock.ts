@@ -1,6 +1,9 @@
-/** Placeholder holdings for the demo member until the vault API exists. */
+/**
+ * Placeholder pieces for screens whose API isn't built yet (the seller desk, the buyer's own
+ * check, the piece record). My Vault itself reads GET /api/v1/me/pieces/.
+ */
 import { getProduct } from '@/features/catalog'
-import type { Holding, HoldingStatus, VaultDocument, VaultOption, VerifyQuestion } from '../types'
+import type { Holding, HoldingStatus, VaultDocument, VerifyQuestion } from '../types'
 
 export const holdings: readonly Holding[] = [
   {
@@ -23,7 +26,7 @@ export const holdings: readonly Holding[] = [
           caption: 'Mon 23 – Tue 24',
           state: 'upcoming',
         },
-        { id: 'window', label: 'Change-of-mind window ends', caption: '+24 h', state: 'upcoming' },
+        { id: 'window', label: 'Return window ends', caption: '+12 h', state: 'upcoming' },
       ],
       facts: [
         { label: 'Paid', value: '$14,200 · paid 18 Nov · order 2611-0042' },
@@ -31,7 +34,7 @@ export const holdings: readonly Holding[] = [
         { label: 'Seal', value: 'New seal on packing, number on your receipt' },
         {
           label: 'After delivery',
-          value: '24 hours to change your mind · 14 days if not as described',
+          value: '12 hours to ask for a return',
         },
       ],
     },
@@ -92,24 +95,6 @@ export const statusLabels: Record<HoldingStatus, string> = {
   'to-verify': 'Yours to verify',
 }
 
-export const storageTerms = {
-  items: [
-    { label: 'Constance 24 · free until', value: '1 Dec 2026' },
-    { label: 'After that', value: 'Monthly fee · TBD' },
-    { label: 'Charged to', value: 'Visa' },
-  ],
-  note: 'Free for 90 days after you buy, and always while a piece is listed. We remind you 14 days before.',
-}
-
-export const payoutTerms = {
-  items: [
-    { label: 'Lady Dior · if it sells at $4,200', value: 'Shown before you accept' },
-    { label: 'Paid', value: 'Within 7 days of completion' },
-    { label: 'Completion', value: 'Delivery + 14-day return window' },
-  ],
-  note: 'What you receive after our fee is shown before you accept any offer.',
-}
-
 export const pieceDocuments: readonly VaultDocument[] = [
   { id: 'receipt', title: 'Receipt, order 2611-0042', detail: 'PDF · 18 Nov' },
   { id: 'certificate', title: 'Passport certificate', detail: 'Nº 0042 17' },
@@ -121,11 +106,6 @@ export const pieceDocuments: readonly VaultDocument[] = [
 export function findHolding(pieceId: string): Holding | undefined {
   return holdings.find((holding) => holding.product.id === pieceId)
 }
-
-/** Pieces bought but not yet delivered, for "2 orders on their way". */
-export const inTransitCount = holdings.filter(
-  (holding) => holding.status === 'on-its-way' || holding.status === 'being-checked',
-).length
 
 /** Buyer-to-verify questions for the gold link bracelet, from the design. */
 const bracelet = getProduct('gold-link-bracelet')
@@ -153,33 +133,5 @@ export const verifyQuestions: readonly VerifyQuestion[] = [
     question: 'Does the clasp open and close as it should?',
     yesLabel: 'Yes, it works',
     shots: [{ caption: 'The clasp, as shown in its listing', image: bracelet.image }],
-  },
-]
-
-/** Choices for a piece kept in the vault ("What next for it?"). */
-export const vaultOptions: readonly VaultOption[] = [
-  {
-    id: 'keep',
-    title: 'Keep it here',
-    body: 'Insured on its shelf, checked on every move. Nothing to do.',
-    note: 'Free until 1 Dec · then a monthly fee (TBD)',
-    confirm: 'Keep it here',
-    done: 'It stays on its shelf, insured. We remind you before free storage ends.',
-  },
-  {
-    id: 'sell',
-    title: 'Sell it',
-    body: 'We suggest a price from recent sales in its grade; you set the minimum. It joins a coming drop.',
-    note: 'Storage stays free while it is listed',
-    confirm: 'Sell it',
-    done: 'We will send a suggested price within a day. Nothing is listed until you agree.',
-  },
-  {
-    id: 'send',
-    title: 'Send it to me',
-    body: 'Packed on camera with a new seal for your courier to collect. Outside the US, duties and taxes are payable on delivery.',
-    note: 'Quote at checkout',
-    confirm: 'Send it to me',
-    done: 'We are packing it on camera. You will get a courier quote by email.',
   },
 ]

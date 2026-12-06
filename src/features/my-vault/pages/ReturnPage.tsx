@@ -1,5 +1,14 @@
 import { useId, useState } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
+import {
+  requestReturn,
+  secondsUntil,
+  useOrder,
+  type NewReturnDto,
+  type Order,
+} from '@/features/checkout'
+import type { Product } from '@/features/catalog'
+import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { formatShortDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
@@ -24,6 +33,11 @@ import { findHolding } from '../data/holdings.mock'
 type Reason = 'changed-mind' | 'not-as-described'
 type Step = 'why' | 'condition' | 'evidence' | 'sending' | 'describe' | 'started' | 'claim-sent'
 
+/** What the API takes for a return (POST /api/v1/orders/{id}/returns/). */
+type ReturnAnswer = NewReturnDto
+
+const NOTE_LIMIT = 2_000
+
 const conditionChecks = [
   'It hasn’t been worn or used',
   'Its Samwab tag is still attached',
@@ -37,13 +51,134 @@ const comparisonShots = [
   { id: 'corners', label: 'Corners and base', focus: 'object-bottom' },
 ] as const
 
-/**
- * Returns. Changed mind: why → as it arrived → how it gets back → started.
- * Not as described: why → show us → what's different → claim sent.
- */
+/** "11 h left", "40 min left": what is left of the 12 hours, by the server's clock. */
+function timeLeft(until: string | null | undefined): string | undefined {
+  if (!until) return undefined
+  const seconds = secondsUntil(until)
+  if (seconds <= 0) return undefined
+  return seconds >= 3600
+    ? `${Math.floor(seconds / 3600)} h left`
+    : `${Math.max(1, Math.floor(seconds / 60))} min left`
+}
+
+interface ReturnFlowProps {
+  product: Product
+  orderNumber: string
+  /** What she would get back. */
+  refund: number
+  /** Under the piece, e.g. "Nº 0042 17 · order 2612-0001 · delivered today, 10:42". */
+  detail: string
+  /** When the 12 hours end (ISO timestamp), for the "11 h left" note. */
+  windowEndsAt?: string | null | undefined
+  /** Where "Back" and "Keep it" lead. */
+  backTo: string
+  /**
+   * Sends the return. Without it (placeholder data) the flow ends on its own "started" or
+   * "claim sent" screen; with it, the caller moves on once it is sent.
+   */
+  onSubmit?: (answer: ReturnAnswer) => Promise<void>
+}
+
+/** Placeholder return for a piece in the demo member's vault. */
 export function ReturnPage() {
   const { pieceId = '' } = useParams()
   const holding = findHolding(pieceId)
+  if (!holding) throw new Response('Not in your vault', { status: 404 })
+  const { product } = holding
+  const orderNumber = holding.record?.orderId ?? ''
+  return (
+    <ReturnFlow
+      product={product}
+      orderNumber={orderNumber}
+      refund={product.price}
+      detail={`Nº ${product.passportNumber} · order ${orderNumber} · delivered today, 10:42`}
+      backTo={paths.myVaultPiece(product.id)}
+    />
+  )
+}
+
+/** Asks for a return of a delivered order, inside its 12 hours (build E34). */
+export function OrderReturnPage() {
+  const { orderId = '' } = useParams()
+  const result = useOrder(orderId)
+  const navigate = useNavigate()
+
+  if (result.status === 'missing') throw new Response('Order not found', { status: 404 })
+  const { order } = result
+  if (!order) {
+    return (
+      <FlowFrame
+        step="Return"
+        title={result.status === 'error' ? 'We couldn’t load this order.' : 'Loading your order…'}
+        back={{ label: 'Back to your order', to: paths.order(orderId) }}
+      />
+    )
+  }
+  const first = order.items[0]
+  if (!first || !canAskForReturn(order)) {
+    return (
+      <FlowFrame
+        step={`Order ${order.number}`}
+        title={
+          order.returnRequest
+            ? 'You’ve already asked to return this order.'
+            : 'This order can’t be returned now.'
+        }
+        intro="Returns can be asked for within 12 hours of delivery."
+        back={{ label: 'Back to your order', to: paths.order(order.id) }}
+      />
+    )
+  }
+
+  const placedId = order.id
+  async function send(answer: ReturnAnswer) {
+    await requestReturn(placedId, answer)
+    result.retry()
+    navigate(paths.order(placedId))
+  }
+
+  const delivered = order.deliveredAt ? new Date(order.deliveredAt) : null
+  return (
+    <ReturnFlow
+      product={first}
+      orderNumber={order.number}
+      refund={order.totals.dueNow}
+      detail={[
+        first.passportNumber ? `Nº ${first.passportNumber}` : '',
+        `order ${order.number}`,
+        delivered ? `delivered ${formatShortDate(delivered)}` : '',
+        order.items.length > 1 ? `with ${pluralize(order.items.length - 1, 'other piece')}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      windowEndsAt={order.returnWindowEndsAt}
+      backTo={paths.order(order.id)}
+      onSubmit={send}
+    />
+  )
+}
+
+function canAskForReturn(order: Order): boolean {
+  return (
+    order.status === 'delivered' &&
+    !order.returnRequest &&
+    Boolean(order.returnWindowEndsAt && secondsUntil(order.returnWindowEndsAt) > 0)
+  )
+}
+
+/**
+ * Returns. Changed mind: why → as it arrived → how it gets back → started.
+ * Not as described: why → (show us, placeholder only) → what's different → claim sent.
+ */
+function ReturnFlow({
+  product,
+  orderNumber,
+  refund: refundAmount,
+  detail,
+  windowEndsAt,
+  backTo,
+  onSubmit,
+}: ReturnFlowProps) {
   const reasonName = useId()
   const sendingName = useId()
 
@@ -52,19 +187,36 @@ export function ReturnPage() {
   const [checks, setChecks] = useState<readonly string[]>(conditionChecks)
   const [photos, setPhotos] = useState<Record<string, boolean>>({})
   const [difference, setDifference] = useState('')
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState<string>()
   const [today] = useState(() => formatShortDate(new Date()))
-  if (!holding) throw new Response('Not in your vault', { status: 404 })
 
-  const { product } = holding
-  const refund = formatPrice(product.price)
-  const orderId = holding.record?.orderId ?? ''
+  const refund = formatPrice(refundAmount)
+  // The API takes her note but no photos, so photos are only asked for on placeholder data.
+  const askPhotos = !onSubmit
   const photoCount = Object.values(photos).filter(Boolean).length
-  const frame = {
-    product,
-    detail: `Nº ${product.passportNumber} · order ${orderId} · delivered today, 10:42`,
-  }
+  const frame = { product, detail }
   const notAsDescribed = reason === 'not-as-described'
+  const left = timeLeft(windowEndsAt) ?? (onSubmit ? undefined : '11 h left')
   const nav = (label: string, next: Step) => ({ label, onClick: () => setStep(next) })
+
+  async function submit(answer: ReturnAnswer, done: Step) {
+    if (!onSubmit) {
+      setStep(done)
+      return
+    }
+    setSending(true)
+    setProblem(undefined)
+    try {
+      await onSubmit(answer)
+    } catch (error) {
+      setProblem(
+        isApiError(error) ? error.message : 'We couldn’t send that. Please try again in a moment.',
+      )
+      setSending(false)
+    }
+  }
+
   const statusCard = (
     status: string,
     refundLabel: string,
@@ -84,10 +236,16 @@ export function ReturnPage() {
     />
   )
 
+  const alert = problem && (
+    <p role="alert" className="mt-4 text-[11px] text-danger">
+      {problem}
+    </p>
+  )
+
   if (step === 'started') {
     return (
       <OutcomeLayout
-        step={`Return · order ${orderId}`}
+        step={`Return · order ${orderNumber}`}
         title="Return started."
         intro="We’ve emailed you the vault address and a return reference for your courier."
         summaryTitle="Your return"
@@ -117,7 +275,7 @@ export function ReturnPage() {
   if (step === 'claim-sent') {
     return (
       <OutcomeLayout
-        step={`Claim · order ${orderId}`}
+        step={`Claim · order ${orderNumber}`}
         title="Claim sent."
         intro={`A person is reading it now, with your ${spellCount(photoCount)} photos beside ours. We’ll message you with what happens next.`}
         summaryTitle="Your return"
@@ -148,7 +306,7 @@ export function ReturnPage() {
     return (
       <FlowFrame
         {...frame}
-        back={{ label: 'Back to My Vault', to: routes.myVault }}
+        back={{ label: 'Back', to: onSubmit ? backTo : routes.myVault }}
         step="Question 1 of 3"
         title="Why are you sending it back?"
       >
@@ -159,8 +317,8 @@ export function ReturnPage() {
             checked={!notAsDescribed}
             onChange={() => setReason('changed-mind')}
             title="I’ve changed my mind"
-            description="Send it back as it arrived, within 24 hours of delivery."
-            aside="23 h left"
+            description="Send it back as it arrived, within 12 hours of delivery."
+            {...(left ? { aside: left } : {})}
           />
           <RadioCard
             name={reasonName}
@@ -168,22 +326,24 @@ export function ReturnPage() {
             checked={notAsDescribed}
             onChange={() => setReason('not-as-described')}
             title="It isn’t as described"
-            description="It differs from its passport or its photographs."
-            aside="Until 8 Dec"
+            description="It differs from its passport or its photographs. Tell us within 12 hours of delivery."
+            {...(left ? { aside: left } : {})}
           />
         </div>
         <p className="mt-4 text-[11px] text-muted">
           {notAsDescribed ? 'If we agree, you’re' : 'You’re'} refunded {refund} the way you paid,
-          once it’s checked at Vault 1.
+          once it’s checked at the vault.
         </p>
         <div className="mt-6 flex items-center gap-5">
           <Button
             className="h-11 px-6"
-            onClick={() => setStep(notAsDescribed ? 'evidence' : 'condition')}
+            onClick={() =>
+              setStep(notAsDescribed ? (askPhotos ? 'evidence' : 'describe') : 'condition')
+            }
           >
             Next question
           </Button>
-          <TextLink to={paths.myVaultPiece(product.id)}>Keep it</TextLink>
+          <TextLink to={backTo}>Keep it</TextLink>
         </div>
       </FlowFrame>
     )
@@ -219,7 +379,7 @@ export function ReturnPage() {
           ))}
         </fieldset>
         <p className="mt-4 text-[11px] text-muted">
-          We open it on camera at Vault 1 and check it against its passport and photographs.
+          We open it on camera at the vault and check it against its passport and photographs.
         </p>
         <div className="mt-6 flex items-center gap-5">
           <Button
@@ -249,15 +409,25 @@ export function ReturnPage() {
           checked
           onChange={() => undefined}
           title="Use your own courier"
-          description="We email you the Vault 1 address and a return reference."
+          description="We give you the vault address and a return reference to write on the parcel."
         />
         <p className="mt-4 text-[11px] text-muted">Who pays return shipping: to be confirmed.</p>
         <div className="mt-6 flex items-center gap-5">
-          <Button className="h-11 px-6" onClick={() => setStep('started')}>
-            Start the return
+          <Button
+            className="h-11 px-6"
+            disabled={sending}
+            onClick={() =>
+              void submit(
+                { reason: 'changed_mind', not_worn: true, tag_attached: true, all_included: true },
+                'started',
+              )
+            }
+          >
+            {sending ? 'Starting…' : 'Start the return'}
           </Button>
           <TextButton onClick={() => setStep('condition')}>Back</TextButton>
         </div>
+        {alert}
       </FlowFrame>
     )
   }
@@ -269,7 +439,7 @@ export function ReturnPage() {
         back={nav('Back', 'why')}
         step="Question 2 of 3"
         title="Show us what’s different."
-        intro="Our photograph from Vault 1 is on the left. Add yours beside it."
+        intro="Our photograph from the vault is on the left. Add yours beside it."
       >
         <ul className="space-y-3">
           {comparisonShots.map((shot) => (
@@ -296,16 +466,25 @@ export function ReturnPage() {
     )
   }
 
+  const describeBack: Step = askPhotos ? 'evidence' : 'why'
   return (
     <FlowFrame
       {...frame}
-      back={nav('Back', 'evidence')}
-      step="Question 3 of 3"
+      back={nav('Back', describeBack)}
+      step={askPhotos ? 'Question 3 of 3' : 'Question 2 of 2'}
       title="What’s different?"
     >
-      <Field label="In a sentence or two" hint={`${pluralize(photoCount, 'photo')} added`}>
+      <Field
+        label="In a sentence or two"
+        hint={
+          askPhotos
+            ? `${pluralize(photoCount, 'photo')} added`
+            : `${difference.length.toLocaleString('en-US')} / ${NOTE_LIMIT.toLocaleString('en-US')}`
+        }
+      >
         <TextInput
           value={difference}
+          maxLength={NOTE_LIMIT}
           onChange={(event) => setDifference(event.target.value)}
           placeholder="There’s a mark on the front corner that isn’t on its passport."
         />
@@ -316,7 +495,7 @@ export function ReturnPage() {
         items={[
           { label: 'If we agree', value: `Full refund · ${refund} USD` },
           { label: 'Return shipping', value: 'To be confirmed' },
-          { label: 'Refunded', value: 'The way you paid, once it’s checked at Vault 1' },
+          { label: 'Refunded', value: 'The way you paid, once it’s checked at the vault' },
         ]}
       />
       <p className="mt-4 text-[11px] text-muted">
@@ -325,13 +504,16 @@ export function ReturnPage() {
       <div className="mt-6 flex items-center gap-5">
         <Button
           className="h-11 px-6"
-          disabled={!difference.trim()}
-          onClick={() => setStep('claim-sent')}
+          disabled={!difference.trim() || sending}
+          onClick={() =>
+            void submit({ reason: 'not_as_described', note: difference.trim() }, 'claim-sent')
+          }
         >
-          Send the claim
+          {sending ? 'Sending…' : 'Send the claim'}
         </Button>
-        <TextButton onClick={() => setStep('evidence')}>Back</TextButton>
+        <TextButton onClick={() => setStep(describeBack)}>Back</TextButton>
       </div>
+      {alert}
     </FlowFrame>
   )
 }

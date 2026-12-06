@@ -24,6 +24,8 @@ export const routes = {
   checkout: '/checkout',
   order: '/orders/:orderId',
   receipt: '/orders/:orderId/receipt',
+  /** Ask for a return, within 12 hours of delivery. */
+  orderReturn: '/orders/:orderId/return',
   myVault: '/my-vault',
   myVaultPiece: '/my-vault/:pieceId',
   myVaultVerify: '/my-vault/:pieceId/verify',
@@ -48,6 +50,7 @@ export const paths = {
   piece: (pieceId: string) => `/piece/${encodeURIComponent(pieceId)}`,
   order: (orderId: string) => `/orders/${encodeURIComponent(orderId)}`,
   receipt: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/receipt`,
+  orderReturn: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/return`,
   myVaultPiece: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}`,
   myVaultVerify: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/verify`,
   myVaultReturn: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/return`,

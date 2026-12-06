@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { isApiError } from '@/shared/api'
+import { env } from '@/shared/config'
 import { Button, Field, SelectInput, TextInput } from '@/shared/ui'
+import type { AddressDto } from '../api/authApi'
 import type { PostalAddress } from '../data/session.mock'
-import { saveAddress, type AddressInput } from '../model/addresses'
+import { changeAddress, saveAddress, toPostalAddress, type AddressInput } from '../model/addresses'
 import { useSession } from '../model/useSession'
 
 /** Countries a courier can collect for; the API takes the two-letter code. */
@@ -18,13 +20,25 @@ const countries = [
 type FieldName = keyof AddressInput
 
 interface AddressFormProps {
-  /** Called with the saved address, already her default. */
+  /** A saved address to change (PATCH); without it, the form adds a new default address. */
+  address?: AddressDto
+  /** Called with the saved address (a new one is already her default). */
   onSaved?: (address: PostalAddress) => void
+  /** The address was already removed elsewhere (404): the list should be read again. */
+  onGone?: () => void
   submitLabel?: string
 }
 
-/** Adds a delivery address and makes it her default. API refusals show under their fields. */
-export function AddressForm({ onSaved, submitLabel = 'Save address' }: AddressFormProps) {
+/**
+ * Adds a delivery address and makes it her default, or changes a saved one. API refusals show
+ * under their fields.
+ */
+export function AddressForm({
+  address: saved,
+  onSaved,
+  onGone,
+  submitLabel = 'Save address',
+}: AddressFormProps) {
   const { user, updateUser, refresh } = useSession()
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({})
   const [problem, setProblem] = useState<string>()
@@ -49,12 +63,24 @@ export function AddressForm({ onSaved, submitLabel = 'Save address' }: AddressFo
     setErrors({})
     setProblem(undefined)
     try {
+      if (saved) {
+        const changed = await changeAddress(saved, input)
+        const address = toPostalAddress(changed)
+        if (changed.is_default) updateUser({ address })
+        if (env.dataSource === 'api') await refresh()
+        onSaved?.(address)
+        return
+      }
       const address = await saveAddress(input)
       updateUser({ address })
-      await refresh()
+      if (env.dataSource === 'api') await refresh()
       onSaved?.(address)
     } catch (error) {
       if (!isApiError(error)) throw error
+      if (error.status === 404) {
+        onGone?.()
+        return
+      }
       setErrors(error.fieldErrors as Partial<Record<FieldName, string>>)
       setProblem(error.message)
     } finally {
@@ -68,30 +94,34 @@ export function AddressForm({ onSaved, submitLabel = 'Save address' }: AddressFo
         <TextInput
           name="recipient_name"
           autoComplete="name"
-          defaultValue={user?.name === user?.email ? '' : user?.name}
+          defaultValue={saved?.recipient_name ?? (user?.name === user?.email ? '' : user?.name)}
           required
         />
       </Field>
       <Field label="Address" error={errors.line1} className="sm:col-span-2">
-        <TextInput name="line1" autoComplete="address-line1" required />
+        <TextInput name="line1" autoComplete="address-line1" defaultValue={saved?.line1} required />
       </Field>
       <Field label="Apartment, suite (optional)" error={errors.line2} className="sm:col-span-2">
-        <TextInput name="line2" autoComplete="address-line2" />
+        <TextInput name="line2" autoComplete="address-line2" defaultValue={saved?.line2 ?? ''} />
       </Field>
       <Field label="City" error={errors.city}>
-        <TextInput name="city" autoComplete="address-level2" required />
+        <TextInput name="city" autoComplete="address-level2" defaultValue={saved?.city} required />
       </Field>
       <Field label="State or region" error={errors.region}>
-        <TextInput name="region" autoComplete="address-level1" />
+        <TextInput name="region" autoComplete="address-level1" defaultValue={saved?.region} />
       </Field>
       <Field label="ZIP or postal code" error={errors.postal_code}>
-        <TextInput name="postal_code" autoComplete="postal-code" />
+        <TextInput
+          name="postal_code"
+          autoComplete="postal-code"
+          defaultValue={saved?.postal_code}
+        />
       </Field>
       <Field label="Country" error={errors.country}>
-        <SelectInput name="country" options={countries} defaultValue="US" />
+        <SelectInput name="country" options={countries} defaultValue={saved?.country ?? 'US'} />
       </Field>
       <Field label="Phone (optional)" error={errors.phone} className="sm:col-span-2">
-        <TextInput name="phone" type="tel" autoComplete="tel" />
+        <TextInput name="phone" type="tel" autoComplete="tel" defaultValue={saved?.phone ?? ''} />
       </Field>
       {problem && Object.keys(errors).length === 0 && (
         <p role="alert" className="text-[11px] text-danger sm:col-span-2">

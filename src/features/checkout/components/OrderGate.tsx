@@ -10,8 +10,8 @@ import { HoldCountdown } from './HoldCountdown'
 
 interface OrderGateProps {
   orderId: string
-  /** What to show once the order is paid. */
-  children: (order: Order) => ReactNode
+  /** What to show once the order is paid; `reload` reads it again after a change. */
+  children: (order: Order, reload: () => void) => ReactNode
 }
 
 const cancelReasons: Record<string, string> = {
@@ -46,7 +46,17 @@ export function OrderGate({ orderId, children }: OrderGateProps) {
     )
   }
 
-  if (order.status === 'paid' || order.status === 'other') return <>{children(order)}</>
+  // Paid and everything after it. A refund after delivery (build E33) is shown on the order
+  // itself; a refund with no refunds listed is a payment that arrived after a cancellation.
+  const settledRefund = order.status === 'refunded' && (order.refunds ?? []).length > 0
+  if (
+    settledRefund ||
+    (order.status !== 'pending_payment' &&
+      order.status !== 'cancelled' &&
+      order.status !== 'refunded')
+  ) {
+    return <>{children(order, result.retry)}</>
+  }
 
   async function cancel() {
     setCancelling(true)

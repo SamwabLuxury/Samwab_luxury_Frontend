@@ -4,13 +4,9 @@ import { AccountTasks, useSession } from '@/features/account'
 import { routes } from '@/shared/config'
 import { capitalise, spellCount, withName } from '@/shared/lib/text'
 import { buttonStyles, Eyebrow, Section } from '@/shared/ui'
-import { HoldingsSummary } from '../components/HoldingsSummary'
-import { HoldingsTable } from '../components/HoldingsTable'
-import { KeepSellSendDrawer } from '../components/KeepSellSendDrawer'
-import { OfferDrawer } from '../components/OfferDrawer'
-import { TermsCard } from '../components/TermsCard'
-import { holdings, payoutTerms, storageTerms } from '../data/holdings.mock'
-import type { Holding } from '../types'
+import { PiecesSummary } from '../components/PiecesSummary'
+import { PiecesTable } from '../components/PiecesTable'
+import { useMyPieces } from '../model/myPieces'
 
 function greeting(date: Date): string {
   const hour = date.getHours()
@@ -19,17 +15,24 @@ function greeting(date: Date): string {
   return 'Good evening'
 }
 
-/** Every piece in the member's name, where it is, and what happens next. */
+/** Every piece in the member's name (GET /api/v1/me/pieces/), where it is, and what's next. */
 export function MyVaultPage() {
   const { user } = useSession()
+  const { pieces, status, retry } = useMyPieces()
   const [today] = useState(() => new Date())
-  const [active, setActive] = useState<Holding>()
-  const closeDrawer = () => setActive(undefined)
   const dateLabel = today.toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   })
+
+  const count = pieces.length
+  const intro =
+    status === 'loading'
+      ? 'Loading your pieces…'
+      : count === 0
+        ? 'Nothing in your name yet. Pieces you buy appear here once they’re paid.'
+        : `${capitalise(spellCount(count))} ${count === 1 ? 'piece' : 'pieces'} in your name. Each one has a passport; this is its record.`
 
   return (
     <Section spacing="sm">
@@ -40,9 +43,8 @@ export function MyVaultPage() {
           <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight md:text-5xl">
             {withName(greeting(today), user?.firstName)}.
           </h1>
-          <p className="mt-2 font-serif text-lg text-ink/80">
-            {capitalise(spellCount(holdings.length))} pieces in your name. Each one has a passport;
-            this is its record.
+          <p className="mt-2 font-serif text-lg text-ink/80" role="status">
+            {intro}
           </p>
         </div>
         <Link
@@ -53,21 +55,34 @@ export function MyVaultPage() {
         </Link>
       </div>
 
-      <div className="mt-8">
-        <HoldingsSummary holdings={holdings} />
-      </div>
-      <div className="mt-8 overflow-x-auto">
-        <HoldingsTable holdings={holdings} onAction={setActive} />
-      </div>
-
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <TermsCard title="Storage" items={storageTerms.items} note={storageTerms.note} />
-        <TermsCard title="Payouts" items={payoutTerms.items} note={payoutTerms.note} />
-      </div>
-      {active?.action.kind === 'choose' && (
-        <KeepSellSendDrawer holding={active} onClose={closeDrawer} />
+      {status === 'error' && (
+        <div className="mt-8 rounded-[3px] border border-line p-5 text-xs text-ink">
+          We couldn’t load your pieces.{' '}
+          <button type="button" onClick={retry} className="underline underline-offset-2">
+            Try again
+          </button>
+        </div>
       )}
-      {active?.action.kind === 'offer' && <OfferDrawer holding={active} onClose={closeDrawer} />}
+
+      {status === 'ready' && count === 0 && (
+        <div className="mt-8 rounded-[3px] border border-line p-8 text-center">
+          <p className="font-serif text-2xl text-ink">Your vault is empty.</p>
+          <Link to={routes.shop} className={buttonStyles({ size: 'sm', className: 'mt-5' })}>
+            Shop the vault
+          </Link>
+        </div>
+      )}
+
+      {count > 0 && (
+        <>
+          <div className="mt-8">
+            <PiecesSummary pieces={pieces} />
+          </div>
+          <div className="mt-8 overflow-x-auto">
+            <PiecesTable pieces={pieces} />
+          </div>
+        </>
+      )}
     </Section>
   )
 }

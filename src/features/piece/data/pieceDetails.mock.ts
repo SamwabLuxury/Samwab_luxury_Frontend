@@ -174,7 +174,7 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
       { label: 'Grade', value: 'Excellent · 7 marks' },
       { label: 'Checked by', value: 'LegitApp · E-48213' },
       { label: 'Comes with', value: 'Box, dust bag, receipt' },
-      { label: 'Custody', value: 'Vault 1, Lagos' },
+      { label: 'Custody', value: 'Vault 1, Illinois' },
       { label: 'Passport', value: 'Nº 0042 17' },
     ],
   }),

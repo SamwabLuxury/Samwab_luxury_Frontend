@@ -43,7 +43,7 @@ export function nextStepsFor(product: Product, order: Order): NextStep[] {
     { when: `From ${formatShortDate(packed)}`, what: handOver },
     {
       when: 'After delivery',
-      what: '24 hours to change your mind; 14 days if it is not as described.',
+      what: '12 hours to ask for a return, whether you’ve changed your mind or it isn’t as described.',
     },
   ]
 }

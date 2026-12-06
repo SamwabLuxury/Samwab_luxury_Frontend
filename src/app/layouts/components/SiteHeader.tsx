@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router'
 import { AccountMenu } from '@/features/account'
 import { useBag } from '@/features/bag'
 import { formatDropLabel, useDrops } from '@/features/drops'
-import { inTransitCount } from '@/features/my-vault'
+import { useInTransitCount } from '@/features/my-vault'
 import { mainNavigation, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { pluralize } from '@/shared/lib/text'
@@ -15,6 +15,7 @@ const utilityLinkClass = 'text-micro text-ink hover:text-muted'
 
 export function SiteHeader() {
   const { count } = useBag()
+  const inTransitCount = useInTransitCount()
   const [searching, setSearching] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const bagLabel = `Bag (${count})`

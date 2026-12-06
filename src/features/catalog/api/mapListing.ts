@@ -40,6 +40,11 @@ export function listingPhotos(listing: ListingDto): MediaDto[] {
   return piecePhotos(listing.piece)
 }
 
+/** The API's condition grade in words ("very_good" → "Very good"). */
+export function toGrade(grade: ConditionGrade): Grade {
+  return grades[grade]
+}
+
 export function toMediaAsset(media: MediaDto, size: keyof MediaDto['sizes']): MediaAsset {
   return { src: media.sizes[size], alt: media.alt, tone: 'stone' }
 }
@@ -73,6 +78,7 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
     keeper,
     // Where it is kept ("Illinois, USA"); left out until the piece is in the vault.
     custody: piece.custody_place ?? '',
+    vaultLocation: piece.vault_location ?? null,
     year: piece.production_year ?? null,
     price,
     currency: 'USD',

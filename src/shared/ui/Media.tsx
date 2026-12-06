@@ -29,8 +29,12 @@ export function Media({ asset, className, imageClassName, priority = false }: Me
   const [failed, setFailed] = useState(false)
 
   return (
-    <div className={cn('relative overflow-hidden', toneClasses[asset.tone], className)}>
-      {!failed && (
+    <div
+      className={cn('relative overflow-hidden', toneClasses[asset.tone], className)}
+      {...(!asset.src && asset.alt ? { role: 'img', 'aria-label': asset.alt } : {})}
+    >
+      {/* A piece with no photo yet keeps its tone rather than asking for an empty address. */}
+      {!failed && asset.src && (
         <img
           src={asset.src}
           alt={asset.alt}

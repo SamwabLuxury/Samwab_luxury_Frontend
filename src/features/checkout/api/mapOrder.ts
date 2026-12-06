@@ -7,6 +7,11 @@ import type { OrderDto, OrderItemDto, OrderStatusDto } from './ordersApi'
 const statuses: Partial<Record<OrderStatusDto, OrderStatus>> = {
   pending_payment: 'pending_payment',
   paid: 'paid',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  return_requested: 'return_requested',
+  returned: 'returned',
+  completed: 'completed',
   cancelled: 'cancelled',
   refunded: 'refunded',
 }
@@ -66,5 +71,46 @@ export function toOrder(order: OrderDto, buyer: SessionUser | null): Order {
       delivery: 0,
       dueNow: fromMoney(order.total),
     },
+    deliveredAt: order.delivered_at ?? null,
+    returnWindowEndsAt: order.return_window_ends_at,
+    completedAt: order.completed_at ?? null,
+    // The courier is only hers to read when she sends her own.
+    courier:
+      order.delivery_choice === 'buyer_courier' && order.courier
+        ? { carrier: order.courier.carrier, trackingNumber: order.courier.tracking_number }
+        : null,
+    collection:
+      order.delivery_choice === 'collect_in_person' && order.collection
+        ? {
+            vault: order.collection.vault,
+            address: order.collection.address,
+            hours: order.collection.hours,
+            status: order.collection.status,
+            collectionAt: order.collection.collection_at,
+            collectorName: order.collection.collector_name,
+          }
+        : null,
+    returnRequest: order.return_request
+      ? {
+          reference: order.return_request.reference,
+          reason: order.return_request.reason,
+          reasonLabel: order.return_request.reason_label,
+          status: order.return_request.status,
+          note: order.return_request.note,
+          message: order.return_request.message,
+          sendTo: order.return_request.send_to,
+          requestedAt: order.return_request.requested_at,
+        }
+      : null,
+    refunds: (order.refunds ?? []).map((refund) => ({
+      id: refund.id,
+      amount: fromMoney(refund.amount),
+      status: refund.status,
+      reasonLabel: refund.reason_label,
+      listingIds: refund.listing_ids,
+      createdAt: refund.created_at,
+    })),
+    refunded: order.refunded ? fromMoney(order.refunded) : 0,
+    timeline: order.timeline,
   }
 }

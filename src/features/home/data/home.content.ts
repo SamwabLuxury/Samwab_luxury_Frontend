@@ -8,7 +8,7 @@ import type { VaultTile } from '../model/useVaultTiles'
 export const trustPoints = [
   'Authenticated by LegitApp',
   'Available worldwide',
-  '24-hour returns',
+  '12 hours to ask for a return',
   'Full refund if it’s ever found not genuine',
 ] as const
 
@@ -98,9 +98,9 @@ export const promisePillars: readonly PromisePillar[] = [
     id: 'returns',
     numeral: 'III',
     eyebrow: 'Buyer to verify',
-    short: '24 hours',
-    title: '24 hours to be sure.',
-    body: 'When it arrives you have 24 hours to say it’s what you were shown. If it isn’t, it goes back and you’re refunded.',
+    short: '12 hours',
+    title: '12 hours to be sure.',
+    body: 'When it arrives you have 12 hours to ask for a return. If it isn’t what you were shown, tell us, and if we agree it goes back and you’re refunded.',
     cta: { label: 'How returns work', to: paths.trust('returns') },
     image: imageAsset('home/chanel-flap-red.jpg', 'A red caviar Chanel Classic Flap', 'mist'),
   },

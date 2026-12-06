@@ -27,7 +27,7 @@ export {
   listListings,
   listProductModels,
 } from './api/catalogApi'
-export { listingPhotos, toMediaAsset, toProduct } from './api/mapListing'
+export { listingPhotos, toGrade, toMediaAsset, toProduct } from './api/mapListing'
 export type {
   BrandDto,
   ConditionGrade,

@@ -121,14 +121,14 @@ export function ReturnsTopic() {
   const clocks = [
     {
       eyebrow: 'Changed your mind',
-      title: '24 hours',
-      body: 'From delivery. Send it back as it arrived, and we refund you once it’s checked at Vault 1.',
+      title: '12 hours',
+      body: 'From delivery. Send it back as it arrived, with your own courier, and we refund you once it’s checked at the vault.',
       link: { label: 'Start a return', to: routes.myVault },
     },
     {
       eyebrow: 'Not as described',
-      title: '14 days',
-      body: 'If it differs from its passport or its photographs, we take it back and refund you in full.',
+      title: '12 hours',
+      body: 'From delivery. Tell us how it differs from its passport or its photographs; a person reads every claim, and if we agree we take it back and refund you in full.',
       link: { label: 'Report a problem', to: routes.myVault },
     },
   ]
@@ -136,7 +136,7 @@ export function ReturnsTopic() {
     <Section>
       <div className="grid gap-4 md:grid-cols-2">
         {clocks.map((clock) => (
-          <Card key={clock.title} className="p-6">
+          <Card key={clock.eyebrow} className="p-6">
             <Eyebrow tone="muted">{clock.eyebrow}</Eyebrow>
             <p className="mt-2 font-serif text-4xl">{clock.title}</p>
             <p className="mt-2 text-[11px] text-muted">{clock.body}</p>
