@@ -1,8 +1,11 @@
 'use client'
 
 /**
- * Screens and their frames are drawn in the browser only, as before the move to Next.js: they read
- * the bag, the session and the clock while they render, which the server cannot know.
+ * Screens and frames that are still drawn in the browser only, as before the move to Next.js:
+ * they read the bag, the session or the clock while they render, which the server cannot know.
+ * The public pages that matter to visitors and search engines (the site frame, home and shop)
+ * render on the server instead, with their data (src/server/prefetch.ts); the others move over
+ * one build at a time.
  *
  * The server still renders each route's own server code (its metadata, 404s and redirects, its
  * structured data), so frames pass their page through on the server and only hold back their own

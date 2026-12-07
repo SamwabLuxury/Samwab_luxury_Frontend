@@ -18,7 +18,7 @@ export function InlineSelect<T extends string>({
 }: InlineSelectProps<T>) {
   const id = useId()
   return (
-    <div className="flex items-center gap-1.5 text-[11px]">
+    <div className="flex min-h-11 items-center gap-1.5 text-[13px] md:min-h-0 md:text-[11px]">
       <label htmlFor={id} className="text-muted">
         {label}
       </label>

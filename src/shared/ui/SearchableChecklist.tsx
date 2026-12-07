@@ -50,22 +50,24 @@ export function SearchableChecklist({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={searchPlaceholder}
-          className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
+          className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none max-md:min-h-8 max-md:text-base"
         />
       </label>
       <ul className="max-h-64 overflow-y-auto py-1.5">
         {shown.map((item) => (
           <li key={item.value}>
-            <label className="flex cursor-pointer items-center gap-3 px-4 py-1.5 text-xs hover:bg-cream">
+            <label className="flex cursor-pointer items-center gap-3 px-4 py-1.5 text-xs hover:bg-cream max-md:min-h-11 max-md:text-[15px]">
               <input
                 type="checkbox"
                 checked={selected.includes(item.value)}
                 onChange={() => toggle(item.value)}
-                className="size-3.5 accent-espresso"
+                className="size-3.5 accent-espresso max-md:size-5"
               />
               <span className="flex-1">{item.label}</span>
               {item.count !== undefined && (
-                <span className="text-[10px] text-muted tabular-nums">{item.count}</span>
+                <span className="text-[10px] text-muted tabular-nums max-md:text-[13px]">
+                  {item.count}
+                </span>
               )}
             </label>
           </li>

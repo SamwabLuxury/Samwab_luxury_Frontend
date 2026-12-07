@@ -23,7 +23,12 @@ export function ServiceSplit({ panels }: { panels: readonly ServicePanel[] }) {
         >
           <Link
             to={panel.cta.href}
-            className={buttonStyles({ variant: 'light', size: 'sm', className: 'mt-5' })}
+            className={buttonStyles({
+              variant: 'light',
+              size: 'sm',
+              className:
+                'mt-5 h-11 px-6 text-[15px] font-normal md:h-8 md:px-4 md:text-[11px] md:font-medium',
+            })}
           >
             {panel.cta.label}
           </Link>

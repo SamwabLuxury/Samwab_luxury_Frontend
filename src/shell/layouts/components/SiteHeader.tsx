@@ -7,6 +7,7 @@ import { mainNavigation, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { pluralize } from '@/shared/lib/text'
 import { BagIcon, Container, SearchIcon, Wordmark } from '@/shared/ui'
+import { useInBrowser } from '@/shell/browserOnly'
 import { AnnouncementBar } from './AnnouncementBar'
 import { ChipRail } from './ChipRail'
 import { SearchPanel } from './SearchPanel'
@@ -14,8 +15,13 @@ import { SearchPanel } from './SearchPanel'
 const utilityLinkClass = 'text-micro text-ink hover:text-muted'
 
 export function SiteHeader() {
-  const { count } = useBag()
-  const inTransitCount = useInTransitCount()
+  // The bag and orders live on this device, which the server can't see: it renders them empty,
+  // and the browser fills them in once the page is running.
+  const inBrowser = useInBrowser()
+  const bag = useBag()
+  const transit = useInTransitCount()
+  const count = inBrowser ? bag.count : 0
+  const inTransitCount = inBrowser ? transit : 0
   const [searching, setSearching] = useState(false)
   const { pathname } = useLocation()
   const bagLabel = `Bag (${count})`

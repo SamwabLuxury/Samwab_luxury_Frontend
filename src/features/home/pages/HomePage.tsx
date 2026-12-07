@@ -18,10 +18,18 @@ import {
 } from '@/features/drops'
 import { paths, routes } from '@/shared/config'
 import { buttonStyles, ImageBanner, TrustStrip } from '@/shared/ui'
+import { PromiseList } from '../components/PromiseList'
 import { PromisePanels } from '../components/PromisePanels'
 import { ServiceSplit } from '../components/ServiceSplit'
 import { VaultCarousel } from '../components/VaultCarousel'
-import { heroImages, promisePillars, servicePanels, trustPoints } from '../data/home.content'
+import {
+  heroImages,
+  promiseImage,
+  promisePillars,
+  promiseSteps,
+  servicePanels,
+  trustPoints,
+} from '../data/home.content'
 import { useVaultTiles } from '../model/useVaultTiles'
 
 interface PhaseLayout {
@@ -100,27 +108,48 @@ const vaultLayout: PhaseLayout = {
   showNextDrop: true,
 }
 
+/**
+ * The home page. Phones follow Figma 01 · mobile: hero, the drop's pieces, Shop the vault, Our
+ * promise as a numbered list, the next drop, then selling and verifying. Wider screens keep the
+ * desktop order, with the promise panels before the vault.
+ */
 export function HomePage() {
   const { status, schedule } = useDrops()
   const phase = useDropPhase(defaultPhase(schedule))
   const tiles = useVaultTiles()
   const layout = layoutFor(phase, schedule) ?? vaultLayout
+  const live = status !== 'loading' && phase === 'live' && schedule.open !== null
 
   return (
     <>
       {status === 'loading' ? (
-        <div aria-busy="true" aria-label="Loading the drop" className="h-[560px] bg-espresso" />
+        <div
+          aria-busy="true"
+          aria-label="Loading the drop"
+          className="h-[600px] bg-espresso md:h-[560px]"
+        />
       ) : (
         layout.hero
       )}
-      <TrustStrip points={trustPoints} />
-      {layout.featured}
-      <PromisePanels
-        title="Our promise"
-        pillars={promisePillars}
-        link={{ label: 'Read the full guarantee', to: paths.trust('how-we-check') }}
-      />
-      <VaultCarousel title="Shop the vault" tiles={tiles} />
+      {/* The phone design has no strip under the open drop's photograph. */}
+      <TrustStrip points={trustPoints} {...(live ? { className: 'hidden md:block' } : {})} />
+      <div className="flex flex-col md:block">
+        {layout.featured}
+        <PromisePanels
+          title="Our promise"
+          pillars={promisePillars}
+          link={{ label: 'Read the full guarantee', to: paths.trust('how-we-check') }}
+          className="hidden md:block"
+        />
+        <PromiseList
+          title="Checked before it reaches you. Vouched for after."
+          image={promiseImage}
+          steps={promiseSteps}
+          link={{ label: 'How we check every piece', to: paths.trust('how-we-check') }}
+          className="order-1 md:hidden"
+        />
+        <VaultCarousel title="Shop the vault" tiles={tiles} />
+      </div>
       {layout.showNextDrop && schedule.upcoming && (
         <NextDropSection drop={schedule.upcoming} previews={schedule.teaser.previews} />
       )}

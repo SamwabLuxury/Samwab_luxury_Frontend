@@ -76,7 +76,15 @@ export function EmailSignupForm({
       >
         {label ?? 'Email address'}
       </label>
-      <div className={cn('flex', isFooter ? 'border border-gold/60' : 'gap-2')}>
+      <div
+        className={cn(
+          'flex',
+          isFooter && 'border border-gold/60',
+          variant === 'hero' && 'gap-2',
+          // Phones stack the field over a full-width button (Figma 01 · mobile, "Join the list").
+          variant === 'light' && 'flex-col gap-3 md:flex-row md:gap-2',
+        )}
+      >
         <input
           id={inputId}
           name="email"
@@ -86,6 +94,9 @@ export function EmailSignupForm({
           placeholder={placeholder}
           className={cn(
             'h-10 min-w-0 flex-1 rounded-[2px] border px-3 text-xs focus:outline-none',
+            isFooter && 'max-md:h-11',
+            variant === 'light' &&
+              'h-12 flex-none border-ink/70 px-4 text-base md:h-10 md:flex-1 md:border-line md:px-3 md:text-xs',
             fieldStyles[variant],
           )}
         />
@@ -94,8 +105,14 @@ export function EmailSignupForm({
           disabled={busy}
           className={
             isFooter
-              ? 'px-4 text-micro tracking-[0.12em] text-gold uppercase hover:text-gold-soft'
-              : buttonStyles({ variant: 'primary' })
+              ? 'min-h-11 px-4 text-micro tracking-[0.12em] text-gold uppercase hover:text-gold-soft md:min-h-0'
+              : variant === 'light'
+                ? buttonStyles({
+                    variant: 'primary',
+                    size: 'lg',
+                    className: 'md:h-10 md:px-5 md:text-xs md:font-medium',
+                  })
+                : buttonStyles({ variant: 'primary' })
           }
         >
           {busy ? 'Joining…' : buttonLabel}

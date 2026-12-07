@@ -30,17 +30,18 @@ interface PromisePanelsProps {
   title: string
   pillars: readonly PromisePillar[]
   link?: { label: string; to: string }
+  className?: string
 }
 
 /**
  * The promise as panels side by side: one open (its text on a dark panel, its photograph with a
  * magnifier), the others folded into numbered strips that open when chosen.
  */
-export function PromisePanels({ title, pillars, link }: PromisePanelsProps) {
+export function PromisePanels({ title, pillars, link, className }: PromisePanelsProps) {
   const [openId, setOpenId] = useState(pillars[0]?.id)
 
   return (
-    <Section>
+    <Section {...(className ? { className } : {})}>
       <SectionHeader
         title={title}
         aside={

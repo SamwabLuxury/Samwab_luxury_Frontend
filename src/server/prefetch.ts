@@ -1,0 +1,94 @@
+/**
+ * Reads a public page's data on the server, so the page arrives with its pieces in the HTML
+ * (search engines, link previews, a first look without waiting) and the browser carries on
+ * from there (`QuerySeedProvider`, `useQuery`).
+ *
+ * Never holds a page for long: the backend can be asleep (Render's free plan), so whatever has
+ * not come back within the deadline is left for the browser to load, as before.
+ */
+import { dropKeys, dropsShownInDetail, getDrop, listDrops } from '@/features/drops/server'
+import { facetsQuery, listingsQuery, parseFilters, visibleCountFrom } from '@/features/shop/server'
+import type { QuerySeed } from '@/shared/api/QuerySeed'
+
+/** Long enough for an awake backend to answer twice in a row; short enough not to be noticed. */
+export const PREFETCH_DEADLINE_MS = 2_500
+
+type Put = (key: string, value: unknown) => void
+export type PrefetchTask = (put: Put, signal: AbortSignal) => Promise<unknown>
+
+export const usesApi = () => process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
+
+/** Runs the tasks side by side and keeps every answer that arrives before the deadline. */
+export async function collectSeed(
+  tasks: readonly PrefetchTask[],
+  deadlineMs = PREFETCH_DEADLINE_MS,
+): Promise<QuerySeed> {
+  if (!usesApi() || tasks.length === 0) return {}
+  const seed: Record<string, unknown> = {}
+  const controller = new AbortController()
+  const put: Put = (key, value) => {
+    if (!controller.signal.aborted) seed[key] = value
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // Stops waiting at the deadline even if a request ignores being cancelled.
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort()
+      resolve()
+    }, deadlineMs)
+  })
+  try {
+    await Promise.race([
+      Promise.allSettled(tasks.map((task) => task(put, controller.signal))),
+      deadline,
+    ])
+  } finally {
+    clearTimeout(timer)
+    controller.abort()
+  }
+  return { ...seed }
+}
+
+/** The drop schedule, as `useDrops` reads it: the running and past drops, then their lots. */
+export const seedDrops: PrefetchTask = async (put, signal) => {
+  const [running, closed] = await Promise.all([
+    listDrops({}, signal).then((page) => (put(dropKeys.running, page), page)),
+    listDrops({ closed: true }, signal).then((page) => (put(dropKeys.closed, page), page)),
+  ])
+  await Promise.allSettled(
+    dropsShownInDetail(running, closed).map((drop) =>
+      getDrop(drop.number, signal).then((page) => put(dropKeys.detail(drop.number), page)),
+    ),
+  )
+}
+
+/** The vault as /shop shows it for this address: its counts, then its first pieces. */
+export function seedVault(params: URLSearchParams): PrefetchTask {
+  return async (put, signal) => {
+    const filters = parseFilters(params)
+    const facets = facetsQuery(filters)
+    const counts = await facets.fetch(signal)
+    put(facets.key, counts)
+    const listings = listingsQuery(filters, visibleCountFrom(params), counts)
+    put(listings.key, await listings.fetch(signal))
+  }
+}
+
+/** The home page's "Shop the vault" tiles: which categories have pieces. */
+export const seedVaultTiles: PrefetchTask = async (put, signal) => {
+  const facets = facetsQuery(parseFilters(new URLSearchParams()))
+  put(facets.key, await facets.fetch(signal))
+}
+
+/** A Next.js `searchParams` object as the URLSearchParams the screens read. */
+export function toSearchParams(
+  query: Readonly<Record<string, string | string[] | undefined>>,
+): URLSearchParams {
+  const params = new URLSearchParams()
+  for (const [name, value] of Object.entries(query)) {
+    for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      params.append(name, item)
+    }
+  }
+  return params
+}
