@@ -79,14 +79,16 @@ describe('shop', () => {
     expect(screen.getByRole('heading', { name: 'The rest of the vault' })).toBeInTheDocument()
   })
 
-  it('shows four vault pieces at a time and remembers the page in the URL', async () => {
+  it('shows eight vault pieces first, 24 more at a time, and remembers the page in the URL', async () => {
     const router = renderAt('/shop')
     const vault = screen.getByRole('region', { name: 'The rest of the vault' })
-    expect(within(vault).getAllByRole('article')).toHaveLength(4)
-
-    await userEvent.click(within(vault).getByRole('button', { name: /^Show 4 more/ }))
     expect(within(vault).getAllByRole('article')).toHaveLength(8)
-    expect(router.state.location.search).toBe('?show=8')
+    // Phones: "Showing 8 of N" over a full-width button (Figma 02 · Shop states · mobile).
+    expect(within(vault).getByText(/^Showing 8 of \d+$/)).toBeInTheDocument()
+
+    await userEvent.click(within(vault).getByRole('button', { name: /^Show \d+ more$/ }))
+    expect(within(vault).getAllByRole('article').length).toBeGreaterThan(8)
+    expect(router.state.location.search).toBe('?show=32')
   })
 
   it('offers a way out when filters match nothing', async () => {
@@ -756,11 +758,26 @@ describe('main navigation', () => {
   it('"+ N more in this drop" reveals the rest of the drop on the Shop page', async () => {
     const router = renderAt('/shop')
     const showcase = screen.getByRole('region', { name: 'Drop 03 pieces' })
-    expect(within(showcase).getAllByRole('listitem')).toHaveLength(3)
+    // The computer grid (the phone carousel is the list named "…, swipe for more").
+    const grid = within(showcase)
+      .getAllByRole('list')
+      .find((list) => !list.hasAttribute('aria-label')) as HTMLElement
+    expect(within(grid).getAllByRole('listitem')).toHaveLength(3)
 
     await userEvent.click(within(showcase).getByRole('button', { name: '+ 5 more in this drop' }))
-    expect(within(showcase).getAllByRole('listitem')).toHaveLength(8)
+    expect(within(grid).getAllByRole('listitem')).toHaveLength(8)
     expect(router.state.location.pathname).toBe('/shop')
+  })
+
+  it('swipes through the drop one piece at a time on phones, and links to all of them', () => {
+    renderAt('/shop')
+    const carousel = screen.getByRole('list', { name: 'Drop 03, swipe for more' })
+    expect(within(carousel).getAllByRole('listitem')).toHaveLength(8)
+    expect(within(carousel).getByRole('listitem', { name: '1 of 8' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See all 8 in Drop 03' })).toHaveAttribute(
+      'href',
+      '/#drop',
+    )
   })
 })
 

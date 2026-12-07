@@ -12,7 +12,7 @@ export function ShopPage() {
   return (
     <>
       {open && (
-        <Container className="space-y-6 pt-10">
+        <Container className="space-y-5 pt-6 md:space-y-6 md:pt-10">
           <DropBanner drop={open} />
           <DropShowcase drop={open} />
         </Container>

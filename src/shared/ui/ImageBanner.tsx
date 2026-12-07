@@ -24,7 +24,7 @@ interface ImageBannerProps {
 const frame: Record<ImageBannerSize, string> = {
   hero: 'h-[560px] md:h-[620px]',
   banner: 'h-[380px] md:h-[440px]',
-  panel: 'h-[360px] md:h-[440px]',
+  panel: 'h-[420px] md:h-[440px]',
 }
 
 const overlay: Record<ImageBannerSize, string> = {
@@ -36,7 +36,7 @@ const overlay: Record<ImageBannerSize, string> = {
 const titleSize: Record<ImageBannerSize, string> = {
   hero: 'text-5xl leading-[1.05] md:text-[64px]',
   banner: 'text-5xl leading-[1.05] md:text-6xl',
-  panel: 'text-4xl',
+  panel: 'text-[46px] leading-[1.05] md:text-4xl md:leading-10',
 }
 
 /** Full-bleed photograph with copy anchored to the lower left. */
@@ -82,7 +82,9 @@ export function ImageBanner({
       {size !== 'panel' ? (
         <Container className="flex h-full flex-col justify-end pb-16 md:pb-24">{content}</Container>
       ) : (
-        <div className="flex h-full items-end p-6 md:p-10 xl:px-[72px] xl:pb-14">{content}</div>
+        <div className="flex h-full items-end px-4 pb-10 md:p-10 xl:px-[72px] xl:pb-14">
+          {content}
+        </div>
       )}
     </section>
   )

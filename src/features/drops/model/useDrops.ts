@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@/shared/api'
 import type { MediaAsset } from '@/shared/ui'
-import { getDrop, listDrops, toDrop, type DropDto } from '../api/dropsApi'
+import { dropKeys, getDrop, listDrops, toDrop, type DropDto } from '../api/dropsApi'
 import {
   currentDrop,
   nextDrop,
@@ -52,8 +52,8 @@ function useMockDrops(): DropsResult {
  * first); /drops/{number}/ adds a drop's lots, which the home page and shop show.
  */
 function useApiDrops(): DropsResult {
-  const running = useQuery('drops:running', (signal) => listDrops({}, signal))
-  const past = useQuery('drops:closed', (signal) => listDrops({ closed: true }, signal))
+  const running = useQuery(dropKeys.running, (signal) => listDrops({}, signal))
+  const past = useQuery(dropKeys.closed, (signal) => listDrops({ closed: true }, signal))
 
   const find = (phase: DropDto['phase']) =>
     running.data?.results.find((drop) => drop.phase === phase)
@@ -64,7 +64,7 @@ function useApiDrops(): DropsResult {
 
   // Lots come with each drop's own page; an upcoming drop has none to show yet.
   const detail = (summary: DropDto | undefined) => ({
-    key: summary ? `drop:${summary.number}` : null,
+    key: summary ? dropKeys.detail(summary.number) : null,
     number: summary?.number ?? 0,
   })
   const openDetail = detail(openSummary)

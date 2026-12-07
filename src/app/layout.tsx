@@ -7,7 +7,8 @@ import '@/shell/styles/globals.css'
 export const metadata: Metadata = siteMetadata
 
 // Every page is rendered when asked for: each answers with its own status (404s, redirects) and
-// metadata from the live API, and the pages themselves are tiny (screens draw in the browser).
+// metadata from the live API; the frame, home and shop arrive with their content
+// (src/server/prefetch.ts), the other screens still draw in the browser.
 export const dynamic = 'force-dynamic'
 
 export const viewport: Viewport = {

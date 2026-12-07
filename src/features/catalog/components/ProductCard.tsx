@@ -17,7 +17,11 @@ interface ProductCardProps {
   size?: 'default' | 'feature'
 }
 
-/** The passport card: every piece is presented like the document it ships with. */
+/**
+ * The passport card: every piece is presented like the document it ships with. On phones it is
+ * the compact ticket of Figma 01/02 · mobile (number, name and grade, price, where it was
+ * listed); from tablets up it adds the checks and the year.
+ */
 export function ProductCard({
   product,
   href = paths.piece(product.id),
@@ -36,7 +40,11 @@ export function ProductCard({
   const photo = (
     <Media
       asset={product.image}
-      className={isFeature ? 'h-full min-h-80' : 'aspect-square'}
+      className={
+        isFeature
+          ? 'aspect-[4/5] md:aspect-auto md:h-full md:min-h-80'
+          : 'aspect-[4/5] md:aspect-square'
+      }
       imageClassName={cn(isSold && 'opacity-60')}
     />
   )
@@ -66,20 +74,26 @@ export function ProductCard({
 
       <Perforation />
 
-      <div className={cn('flex flex-col px-4 pt-3', !isFeature && 'flex-1', isFeature && 'px-5')}>
+      <div
+        className={cn(
+          'flex flex-col px-3 pt-3 md:px-4',
+          !isFeature && 'flex-1',
+          isFeature && 'md:px-5',
+        )}
+      >
         <div className="flex items-center justify-between text-[9px] tracking-[0.16em] text-muted uppercase">
           {/* The item code staff type ("SW-0003"), else the passport number. */}
-          <span>{product.itemCode ? 'Item' : 'Passport'}</span>
-          <span className="font-mono tracking-normal text-ink">
+          <span className="hidden md:inline">{product.itemCode ? 'Item' : 'Passport'}</span>
+          <span className="font-mono text-xs tracking-normal text-ink md:text-[9px]">
             Nº {product.itemCode ?? product.passportNumber}
           </span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-1 flex items-center justify-between gap-2 md:mt-3 md:gap-3">
           <h3
             className={cn(
-              'font-serif leading-tight font-medium',
-              isFeature ? 'text-2xl' : 'text-lg',
+              'min-w-0 font-serif text-[17px] leading-[1.1] font-medium md:leading-tight',
+              isFeature ? 'md:text-2xl' : 'md:text-lg',
               isSold ? 'text-muted' : 'text-ink',
             )}
           >
@@ -87,10 +101,10 @@ export function ProductCard({
               {product.name}
             </a>
           </h3>
-          <GradeSeal grade={product.grade} />
+          <GradeSeal grade={product.grade} className="max-md:size-9" />
         </div>
 
-        <dl className="mt-3 mb-3 grid grid-cols-[auto_auto_1fr] gap-x-5">
+        <dl className="mt-3 mb-3 hidden grid-cols-[auto_auto_1fr] gap-x-5 md:grid">
           {specs.map((spec) => (
             <div key={spec.label}>
               <dt className="text-[9px] font-medium tracking-[0.14em] text-gold uppercase">
@@ -101,13 +115,19 @@ export function ProductCard({
           ))}
         </dl>
 
-        <div className="-mx-4 mt-auto flex items-baseline justify-between border-t border-line-gold bg-guilloche px-4 pt-2.5 pb-4">
-          {isSold ? (
-            <span className="text-sm text-muted">Sold</span>
-          ) : (
-            <Price amount={product.price} currency={product.currency} className="text-sm" />
-          )}
-          <span className="text-[10px] text-muted">{product.provenance}</span>
+        <div className="mt-2 flex flex-1 flex-col justify-end md:-mx-4 md:mt-0 md:flex-none">
+          <div className="flex flex-col gap-0.5 border-t border-line-gold pt-2 pb-3 md:flex-row md:items-baseline md:justify-between md:gap-0 md:bg-guilloche md:px-4 md:pt-2.5 md:pb-4">
+            {isSold ? (
+              <span className="text-[17px] text-muted md:text-sm">Sold</span>
+            ) : (
+              <Price
+                amount={product.price}
+                currency={product.currency}
+                className="text-[17px] md:text-sm"
+              />
+            )}
+            <span className="text-xs text-muted md:text-[10px]">{product.provenance}</span>
+          </div>
         </div>
       </div>
     </article>
