@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { accountLink } from '../auth/accountLink'
 import { useSession } from '../model/useSession'

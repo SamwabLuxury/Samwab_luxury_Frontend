@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { notFound, useParams } from '@/shared/router'
 import { CustodyCard, getPieceRecord, GradeSeal, PassportCard } from '@/features/catalog'
 import { paths, routes } from '@/shared/config'
 import {
@@ -21,7 +21,7 @@ export function VaultPieceRecordPage() {
   const { pieceId = '' } = useParams()
   const [viewing, setViewing] = useState<VaultDocument>()
   const holding = findHolding(pieceId)
-  if (!holding) throw new Response('Not in your vault', { status: 404 })
+  if (!holding) notFound()
 
   const { product, record } = holding
   const pieceRecord = getPieceRecord(product)
@@ -88,7 +88,7 @@ export function VaultPieceRecordPage() {
           passportNumber={product.passportNumber}
           custody={pieceRecord.custody}
           fallbackImage={product.image}
-          recordHref={paths.custodyRecord(product.id)}
+          recordHref={paths.custodyRecord(product.passportCode ?? product.id)}
         />
       </div>
 

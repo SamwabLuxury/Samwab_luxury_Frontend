@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { isApiError } from '@/shared/api'
 import { paths } from '@/shared/config'
 import { formatLongDate, formatTime } from '@/shared/lib/date'

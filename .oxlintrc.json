@@ -42,5 +42,13 @@
       }
     ]
   },
-  "ignorePatterns": ["dist", ".wrangler"]
+  "ignorePatterns": [".next", ".open-next", ".wrangler", "next-env.d.ts"],
+  "overrides": [
+    {
+      "files": ["src/app/**"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
+  ]
 }

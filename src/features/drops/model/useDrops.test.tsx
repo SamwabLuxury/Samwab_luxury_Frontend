@@ -45,6 +45,7 @@ const dropThree = {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
 
@@ -87,6 +88,7 @@ describe('the drop schedule from the API', () => {
 
 describe('while the API has no drops', () => {
   it('stands in the placeholder drops in development, so the home page keeps its design', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => json({ next: null, previous: null, results: [] })),

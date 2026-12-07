@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { GradeSeal, type Product } from '@/features/catalog'
 import { formatDropLabel, type Drop } from '@/features/drops'
 import { routes } from '@/shared/config'

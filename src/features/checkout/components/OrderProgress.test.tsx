@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter } from '@/test/memoryNavigation'
 import { describe, expect, it, vi } from 'vitest'
 import { demoUser } from '@/features/account'
 import { kellyListing } from '@/test/fixtures/listings'

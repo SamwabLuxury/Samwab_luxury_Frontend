@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { notFound, useParams } from '@/shared/router'
 import {
   pieceTitle,
   type CustodyEvent,
@@ -42,7 +42,7 @@ export function CustodyRecordPage() {
   const state = usePassportRecord(pieceId)
   const [filter, setFilter] = useState<Filter>('all')
 
-  if (state.status === 'not-found') throw new Response('Passport not found', { status: 404 })
+  if (state.status === 'not-found') notFound()
   if (state.status === 'loading') {
     return (
       <Section spacing="sm">

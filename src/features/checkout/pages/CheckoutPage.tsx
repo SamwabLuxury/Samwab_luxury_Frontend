@@ -1,8 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from '@/shared/router'
 import { formatAddress, useSession } from '@/features/account'
 import { useBag } from '@/features/bag'
-import { env, paths, routes } from '@/shared/config'
+import { paths, routes } from '@/shared/config'
 import { formatShortDate, parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { Button, Field, RadioCard, SelectInput, TextInput, TextLink } from '@/shared/ui'
@@ -228,4 +228,5 @@ function PlaceholderCheckoutPage() {
 }
 
 /** Placeholder checkout by default; orders and Stripe payments when the app runs against the API. */
-export const CheckoutPage = env.dataSource === 'api' ? ApiCheckoutPage : PlaceholderCheckoutPage
+export const CheckoutPage =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? ApiCheckoutPage : PlaceholderCheckoutPage

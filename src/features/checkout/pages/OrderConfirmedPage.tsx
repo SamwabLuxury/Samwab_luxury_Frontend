@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useBag } from '@/features/bag'
 import { withName } from '@/shared/lib/text'
-import { Link, useParams } from 'react-router'
+import { Link, useParams } from '@/shared/router'
 import { formatAddress } from '@/features/account'
 import { GradeSeal } from '@/features/catalog'
 import { paths, routes } from '@/shared/config'

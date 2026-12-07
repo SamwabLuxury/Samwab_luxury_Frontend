@@ -1,5 +1,4 @@
 import { apiRequest } from '@/shared/api'
-import { env } from '@/shared/config'
 
 /**
  * Joins the mailing list: the API emails a confirmation link and answers the same
@@ -16,7 +15,7 @@ async function joinViaApi(email: string, source: string): Promise<void> {
 async function joinPlaceholder(): Promise<void> {}
 
 export const joinMailingList: (email: string, source: string) => Promise<void> =
-  env.dataSource === 'api' ? joinViaApi : joinPlaceholder
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? joinViaApi : joinPlaceholder
 
 export interface MailingListAnswer {
   email: string
@@ -49,7 +48,9 @@ const placeholderAnswer =
   })
 
 export const confirmMailingList: (token: string) => Promise<MailingListAnswer> =
-  env.dataSource === 'api' ? confirmViaApi : placeholderAnswer('confirmed')
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? confirmViaApi : placeholderAnswer('confirmed')
 
 export const unsubscribeMailingList: (token: string) => Promise<MailingListAnswer> =
-  env.dataSource === 'api' ? unsubscribeViaApi : placeholderAnswer('unsubscribed')
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
+    ? unsubscribeViaApi
+    : placeholderAnswer('unsubscribed')

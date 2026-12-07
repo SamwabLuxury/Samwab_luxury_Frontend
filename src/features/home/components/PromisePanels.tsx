@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { cn } from '@/shared/lib/cn'
 import {
   buttonStyles,

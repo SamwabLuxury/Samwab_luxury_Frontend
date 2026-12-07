@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { padNumber } from '@/shared/lib/text'
 import {

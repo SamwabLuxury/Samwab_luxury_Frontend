@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { ArrowRightIcon } from './icons'
 import { textLinkStyles, type TextLinkSize } from './textLink.styles'
 

@@ -1,15 +1,18 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Same Worker as before, so samwabluxury.com and the SAMWAB_PROXY_SECRET secret carry over.
   "name": "samwab-luxury-frontend",
-  "main": "worker/index.ts",
+  // Built by `opennextjs-cloudflare build` (npm run deploy / npm run preview).
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
-    "directory": "./dist",
+    "directory": ".open-next/assets",
     "binding": "ASSETS",
-    // Unknown paths load the web app, so React Router can show the page.
-    "not_found_handling": "single-page-application",
-    // API paths must reach the Worker even though the site is mostly static files.
-    "run_worker_first": ["/api/*", "/_allauth/*"],
   },
+  "services": [
+    // OpenNext calls back into this Worker (same name as above).
+    { "binding": "WORKER_SELF_REFERENCE", "service": "samwab-luxury-frontend" },
+  ],
   "observability": { "enabled": true },
 }

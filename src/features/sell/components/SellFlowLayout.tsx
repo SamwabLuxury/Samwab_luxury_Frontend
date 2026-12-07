@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { useLocation } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { cn } from '@/shared/lib/cn'
 import { Eyebrow } from '@/shared/ui'
@@ -12,7 +13,7 @@ import {
 } from '../model/draft'
 
 /** Send-a-piece-in flow: the draft, the step rail on the left, the current step on the right. */
-export function SellFlowLayout() {
+export function SellFlowLayout({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<SellDraft>(initialDraft)
   const { user, setMode } = useSession()
   const { pathname } = useLocation()
@@ -71,9 +72,7 @@ export function SellFlowLayout() {
           </ol>
         </aside>
         <div className="px-6 py-10 md:px-12">
-          <div className="max-w-2xl">
-            <Outlet />
-          </div>
+          <div className="max-w-2xl">{children}</div>
         </div>
       </div>
     </SellDraftContext>

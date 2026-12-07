@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { buttonStyles, ImageBanner, type MediaAsset } from '@/shared/ui'
 
 export interface ServicePanel {

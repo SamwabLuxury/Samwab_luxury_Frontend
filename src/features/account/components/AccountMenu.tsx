@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Avatar, Eyebrow, Popover, Seal } from '@/shared/ui'

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { notFound, useNavigate, useParams } from '@/shared/router'
 import {
   requestReturn,
   secondsUntil,
@@ -83,7 +83,7 @@ interface ReturnFlowProps {
 export function ReturnPage() {
   const { pieceId = '' } = useParams()
   const holding = findHolding(pieceId)
-  if (!holding) throw new Response('Not in your vault', { status: 404 })
+  if (!holding) notFound()
   const { product } = holding
   const orderNumber = holding.record?.orderId ?? ''
   return (
@@ -103,7 +103,7 @@ export function OrderReturnPage() {
   const result = useOrder(orderId)
   const navigate = useNavigate()
 
-  if (result.status === 'missing') throw new Response('Order not found', { status: 404 })
+  if (result.status === 'missing') notFound()
   const { order } = result
   if (!order) {
     return (

@@ -1,6 +1,6 @@
 import { withName } from '@/shared/lib/text'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { Button, Field, TextButton, TextInput } from '@/shared/ui'
 import { SocialButtons } from '../components/SocialButtons'

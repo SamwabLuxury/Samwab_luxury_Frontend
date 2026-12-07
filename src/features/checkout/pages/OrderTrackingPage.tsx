@@ -1,5 +1,5 @@
 import { type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'

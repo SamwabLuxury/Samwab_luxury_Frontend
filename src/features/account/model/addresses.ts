@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import {
   createAddress,
   deleteAddress,
@@ -89,7 +88,8 @@ async function savePlaceholder(input: AddressInput): Promise<PostalAddress> {
 }
 
 /** Saves a delivery address as her default; throws ApiError (with field errors) when refused. */
-export const saveAddress = env.dataSource === 'api' ? saveViaApi : savePlaceholder
+export const saveAddress =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? saveViaApi : savePlaceholder
 
 async function changeViaApi(saved: AddressDto, input: AddressInput): Promise<AddressDto> {
   const changes = addressChanges(saved, input)
@@ -102,7 +102,8 @@ async function changePlaceholder(saved: AddressDto, input: AddressInput): Promis
 }
 
 /** Changes a saved address; throws ApiError (400 field errors, 404 if it is gone). */
-export const changeAddress = env.dataSource === 'api' ? changeViaApi : changePlaceholder
+export const changeAddress =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? changeViaApi : changePlaceholder
 
 export interface AddressBook {
   addresses: readonly AddressDto[]
@@ -160,4 +161,4 @@ function usePlaceholderAddressBook(): AddressBook {
 }
 
 export const useAddressBook =
-  env.dataSource === 'api' ? useApiAddressBook : usePlaceholderAddressBook
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiAddressBook : usePlaceholderAddressBook

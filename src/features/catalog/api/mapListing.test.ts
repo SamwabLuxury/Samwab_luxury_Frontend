@@ -26,9 +26,11 @@ describe('toProduct', () => {
       inclusions: 'Box, dust bag and receipt',
       status: 'available',
       addedAt: '2026-11-20T10:00:00Z',
-      // The first listing photo by staff order, at grid size.
+      // The first listing photo by staff order, at grid size, with every size for sharp screens.
       image: {
         src: 'https://res.cloudinary.com/samwab/thumb/photo-1.jpg',
+        srcSet:
+          'https://res.cloudinary.com/samwab/thumb/photo-1.jpg 400w, https://res.cloudinary.com/samwab/medium/photo-1.jpg 1200w, https://res.cloudinary.com/samwab/zoom/photo-1.jpg 2400w',
         alt: 'Kelly 28, Gold Togo, listing photo 1',
         tone: 'stone',
       },
@@ -56,6 +58,8 @@ describe('toProduct', () => {
       status: 'sold',
       keeper: 'partner',
       checkedBy: 'Verified',
+      // Not graded yet: no grade at all, never a guessed "Excellent".
+      grade: null,
       year: null,
       passportNumber: '',
       fairPrice: { low: 14_200, high: 14_200 },

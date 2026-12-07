@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, notFound, useParams } from '@/shared/router'
 import { routes } from '@/shared/config'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import {
@@ -34,7 +34,7 @@ export function BuyerVerifyPage() {
   const holding = findHolding(pieceId)
   const [stage, setStage] = useState<Stage>({ kind: 'question', index: 0 })
   const [difference, setDifference] = useState('')
-  if (!holding) throw new Response('Not in your vault', { status: 404 })
+  if (!holding) notFound()
 
   const { product } = holding
   const price = formatPrice(product.price)

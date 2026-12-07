@@ -9,7 +9,6 @@ import {
   type Product,
 } from '@/features/catalog'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 
 export type PassportRecordState =
   | { status: 'loading' }
@@ -44,4 +43,5 @@ function useApiRecord(code: string): PassportRecordState {
 }
 
 /** One passport's record: the placeholder record by piece id, or the API's by passport code. */
-export const usePassportRecord = env.dataSource === 'api' ? useApiRecord : useMockRecord
+export const usePassportRecord =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiRecord : useMockRecord

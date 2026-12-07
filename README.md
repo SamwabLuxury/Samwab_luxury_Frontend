@@ -1,34 +1,63 @@
 # Samwab Web
 
-React 19 · TypeScript (strict) · Vite · Tailwind CSS v4 · React Router · Vitest
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS v4 · Vitest ·
+deployed to Cloudflare Workers with [OpenNext](https://opennext.js.org/cloudflare)
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local   # optional: override defaults
-npm run dev
+npm run dev                  # http://localhost:3000
 ```
 
-| Script              | Purpose                                                 |
-| ------------------- | ------------------------------------------------------- |
-| `npm run dev`       | Start the dev server                                    |
-| `npm run build`     | Type-check and build for production into `dist/`        |
-| `npm run preview`   | Serve the production build locally                      |
-| `npm run typecheck` | Run the TypeScript compiler                             |
-| `npm run lint`      | Lint with oxlint (`lint:fix` to auto-fix)               |
-| `npm run format`    | Format with Prettier (`format:check` to verify only)    |
-| `npm test`          | Run the test suite once (`test:watch` for watch mode)   |
-| `npm run check`     | Run typecheck, lint, format check and tests (use in CI) |
+| Script              | Purpose                                                                 |
+| ------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`       | Start the dev server                                                    |
+| `npm run build`     | Build for production into `.next/` (Node)                               |
+| `npm start`         | Serve that build with Node                                              |
+| `npm run preview`   | Build for Cloudflare and serve it in Cloudflare's own runtime (workerd) |
+| `npm run deploy`    | Build for Cloudflare and deploy the worker                              |
+| `npm run images`    | Make the AVIF and WebP versions of `public/images` (see Images)         |
+| `npm run typecheck` | Run the TypeScript compiler (`next build` leaves type-checking to this) |
+| `npm run lint`      | Lint with oxlint (`lint:fix` to auto-fix)                               |
+| `npm run format`    | Format with Prettier (`format:check` to verify only)                    |
+| `npm test`          | Run the test suite once (`test:watch` for watch mode)                   |
+| `npm run check`     | Run typecheck, lint, format check and tests (use in CI)                 |
+
+## Environment
+
+| Variable                             | Where                           | Purpose                                                       |
+| ------------------------------------ | ------------------------------- | ------------------------------------------------------------- |
+| `NEXT_PUBLIC_DATA_SOURCE`            | `.env.local`, `.env.production` | `mock` (placeholder data) or `api`                            |
+| `NEXT_PUBLIC_SITE_URL`               | same                            | The site's address, for canonical links, sitemap and previews |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | same                            | Stripe publishable key (sandbox)                              |
+| `SAMWAB_API_ORIGIN`                  | same                            | The Django API that `/api` and `/_allauth` forward to         |
+| `SAMWAB_PROXY_SECRET`                | Cloudflare secret only          | Proves to the API that the visitor's address came from us     |
+
+`NEXT_PUBLIC_*` values are built into the browser code, so never put a secret in one.
+`.env.production` holds the live, non-secret values and is committed.
+
+## Deploying (Cloudflare Workers)
+
+The worker is `samwab-luxury-frontend` (`wrangler.jsonc`). In Workers Builds:
+
+- **Build command:** `npx opennextjs-cloudflare build`
+- **Deploy command:** `npx opennextjs-cloudflare deploy`
+- **Secret:** `SAMWAB_PROXY_SECRET` (kept from the previous worker of the same name).
+
+The API must trust the site for CSRF: `DJANGO_CSRF_TRUSTED_ORIGINS` on Render includes
+`https://samwabluxury.com`.
 
 ## Connecting to the Samwab API
 
-The app runs on placeholder data by default. To use the API instead, set `VITE_DATA_SOURCE=api` in
-`.env.local` and restart `npm run dev`.
+The app runs on placeholder data by default. To use the API instead, set
+`NEXT_PUBLIC_DATA_SOURCE=api` in `.env.local` and restart `npm run dev`.
 
-- **Same-site requests.** The API logs in with cookies and has no cross-site (CORS) settings. The
-  dev server therefore forwards `/api` and `/_allauth` to `SAMWAB_API_ORIGIN`, so the browser sees
-  one site. Production hosting needs the same forwarding, or the API on a subdomain of the site.
+- **Same-site requests.** The API logs in with cookies and has no cross-site (CORS) settings.
+  `src/app/api/[...path]` and `src/app/_allauth/[...path]` forward those requests to
+  `SAMWAB_API_ORIGIN` (`src/server/forwardToApi.ts`), so the browser sees one site, in
+  development and in production alike.
 - **Client.** `src/shared/api` handles every call:
   - `apiRequest` sends cookies and the CSRF token, and turns error answers into `ApiError`.
     Decide what to show from `error.code`.
@@ -64,56 +93,56 @@ The code is organised **by feature**, not by file type. Each layer may only depe
 
 ```
 src/
-├── app/                 Application shell: wiring only, no business logic
-│   ├── App.tsx          Root component
+├── app/                 Next.js routes only: pages, layouts, metadata, 404 and error pages
+│   ├── (site)/          Pages with the site header and footer
+│   ├── (focus)/         Checkout and order confirmed (slim header)
+│   ├── (bare)/          Sign-in and the printable receipt
+│   ├── sell/, bid/      The selling desk and the bid room
+│   ├── api/, _allauth/  Forwarding to the Django API
+│   └── robots.ts, sitemap.ts
+├── shell/               Application shell: wiring only, no business logic
+│   ├── screens/         One client module per screen, used by its page
 │   ├── providers/       App-wide context providers (one composition root)
-│   ├── router/          Route tree and router instance
 │   ├── layouts/         Page chrome (header, footer, shells)
-│   ├── errors/          404 and route-error pages
+│   ├── errors/          404 and error pages
 │   └── styles/          Global CSS and Tailwind theme tokens
-│
-├── features/            One folder per business capability
-│   ├── catalog/         Product model, passport card, custody record, product grids
-│   ├── drops/           Drop lifecycle (teaser → early access → live → recap), heroes, countdown
-│   ├── home/            Home page: composes drop sections with home-only sections
-│   ├── shop/            Shop page: open drop first, then the filterable vault
-│   ├── piece/           Piece page: gallery, marks map, pricing, passport & custody
-│   ├── bag/             Bag state (shared with the header) and the bag page
-│   ├── checkout/        Checkout, order confirmation, printable receipt, orders state
-│   ├── my-vault/        Member's holdings and per-piece records
-│   ├── account/         Session, sign-in (email + code), account menu, sign-in guard
-│   └── newsletter/      "Join the list" sign-up form
-│       Each feature: components/ · data/ (mock until APIs exist) · model/ (state, hooks,
-│       pure logic) · pages/ · index.ts (its public API)
-│
+├── seo/                 Page titles, descriptions, previews and structured data
+├── server/              Server-only code (the API forwarding)
+├── features/            One folder per business capability (catalog, drops, shop, piece, bag,
+│                        checkout, my-vault, account, sell, bid, notifications, site…)
+│       Each feature: components/ · api/ · data/ (placeholder) · model/ · pages/ · index.ts
 ├── shared/              Reusable, domain-agnostic code
-│   ├── ui/              Design-system primitives (Button, Badge, Container…)
+│   ├── ui/              Design-system primitives (Button, Media, Container…)
+│   ├── router/          Link, NavLink, useNavigate, useParams… on top of next/navigation
 │   ├── lib/             Pure helpers (e.g. `cn`)
 │   └── config/          Typed env access and route constants
-│
-├── test/                Test setup
-└── main.tsx             Entry point
+└── test/                Test setup and an in-memory router for page tests
 ```
 
-**Dependency rule:** `app → features → shared`. `shared` never imports from `features` or `app`. One feature never imports another feature's internals.
+**Dependency rule:** `app → shell → features → shared`. `shared` never imports from `features`,
+`shell` or `app`. One feature never imports another feature's internals.
+
+Screens render in the browser. Each page's server code sets its title, description, preview
+image and structured data, and answers 404 or redirects with the right HTTP status.
 
 ### Conventions
 
 - **Imports:** use the `@/` alias (`@/shared/ui`). Inside a feature, sibling files may use relative imports (`../components/Hero`). Lint blocks anything deeper than one `../`.
 - **Feature boundaries:** code outside a feature imports only from its `index.ts` (`@/features/home`). Lint blocks deep imports such as `@/features/home/components/Hero`.
-- **Barrels:** each `shared/*` folder and each feature exposes an `index.ts`. Export only what others need.
+- **Navigation:** import `Link`, `NavLink`, `useNavigate` and friends from `@/shared/router`, never from `next/link` or `next/navigation` directly.
 - **Routes:** add paths to `shared/config/routes.ts` and link with `routes.x`, never string literals.
-- **Environment:** read config through `shared/config/env.ts`, never `import.meta.env` directly. Only `VITE_`-prefixed variables reach the browser, so never put secrets in them.
-- **Styling:** Tailwind utilities, composed with `cn()` so a caller's `className` overrides defaults. Theme tokens live in `app/styles/globals.css`.
+- **Environment:** read config through `shared/config/env.ts`. To choose the data source, compare `process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'` inline, so the unused branch is dropped from the build.
+- **Styling:** Tailwind utilities, composed with `cn()` so a caller's `className` overrides defaults. Theme tokens live in `shell/styles/globals.css`.
 - **Components:** named exports, one component per file, `PascalCase.tsx`. Non-component modules use `camelCase.ts`.
 - **Tests:** colocated as `*.test.tsx`. Test behaviour through roles and labels, not implementation details.
 
-### Adding a feature
+### Adding a page
 
-1. Create `src/features/<name>/` with `pages/`, `components/` and an `index.ts`. Add `api/`, `hooks/` or `types.ts` only when the feature needs them.
-2. Export the page from `index.ts`.
-3. Add its path to `shared/config/routes.ts` and register it in `app/router/routes.tsx`.
-4. If a component becomes useful to a second feature, promote it to `shared/ui`.
+1. Build the screen in its feature (`pages/`) and export it from the feature's `index.ts`.
+2. Add a client module in `src/shell/screens/` that wraps it with `browserOnly`.
+3. Add its path to `shared/config/routes.ts`, a `page.tsx` under the right group in `src/app/`
+   (with `metadata` or `generateMetadata`), and the route to `src/test/testRoutes.ts`.
+   `src/app/routeFiles.test.ts` fails if the pages and the test routes drift apart.
 
 ## Home page drop phases
 
@@ -161,7 +190,7 @@ content and as WhatsApp content, built from a real `Order`.
   styles only, and every link is absolute. Hand it to any sending service.
 - The WhatsApp content maps onto a WhatsApp Business template: an image header, the body, a
   footer and reply buttons.
-- To preview all twelve, open [/dev/notifications](http://localhost:5173/dev/notifications)
+- To preview all twelve, open [/dev/notifications](http://localhost:3000/dev/notifications)
   while running `npm run dev`. The route only exists in development.
 
 ## Images
@@ -176,6 +205,13 @@ image from Figma and save it at the matching path (JPG, ideally 2× the displaye
 | `…/products`         | One file per product, named by its id in `src/features/catalog/data/products.mock.ts` (e.g. `kelly-28-gold-togo.jpg`, `birkin-30-noir-togo.jpg`). |
 | `…/vault`            | `bags.jpg`, `watches.jpg`, `small-leather-goods.jpg`, `under-5000.jpg`, `new-in.jpg`, `back-in-the-vault.jpg`                                     |
 | `…/home`             | `authentication.jpg`, `send-a-piece.jpg`, `check-a-passport.jpg`                                                                                  |
+
+Run `npm run images` after adding or replacing a photo. It writes AVIF and WebP versions at
+800 and 1600 pixels wide next to each original (`kelly-800.avif`, `kelly-1600.webp`…), never
+enlarging, and the preview image `og/samwab.jpg`. Pages offer them through `<picture>`, so each
+browser takes the smallest format it reads. Commit the generated files with the original.
+Piece photos come from Cloudinary, which picks the format itself; pages offer its 400, 1200 and
+2400 pixel sizes.
 
 ## Troubleshooting
 
