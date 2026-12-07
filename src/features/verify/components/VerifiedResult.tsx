@@ -34,7 +34,7 @@ const confirms = [
 ]
 const cannotConfirm = [
   'That the piece in front of you is this piece',
-  'Anything about a piece sold outside samwab.com',
+  'Anything about a piece sold outside samwabluxury.com',
   'Pieces carrying a copied or moved tag',
 ]
 
@@ -109,7 +109,7 @@ export function VerifiedResult({
               value: product.custody || passport.custody,
               note: passport.custody,
             },
-            { label: 'Passport', value: 'Open', note: 'Live on samwab.com' },
+            { label: 'Passport', value: 'Open', note: 'Live on samwabluxury.com' },
           ].map((fact) => (
             <div key={fact.label} className="px-4 py-4 first:pl-0">
               <dt className="text-[10px] text-muted">{fact.label}</dt>

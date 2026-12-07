@@ -31,12 +31,12 @@ const order: Order = {
   },
 }
 
-const BASE = 'https://samwab.com'
+const BASE = 'https://samwabluxury.com'
 
 describe('absoluteUrl', () => {
   it('resolves paths and query-only links against the base', () => {
-    expect(absoluteUrl('/track?order=1', BASE)).toBe('https://samwab.com/track?order=1')
-    expect(absoluteUrl('?concierge=open', BASE)).toBe('https://samwab.com/?concierge=open')
+    expect(absoluteUrl('/track?order=1', BASE)).toBe('https://samwabluxury.com/track?order=1')
+    expect(absoluteUrl('?concierge=open', BASE)).toBe('https://samwabluxury.com/?concierge=open')
   })
 })
 
@@ -62,7 +62,7 @@ describe('renderEmailHtml', () => {
       expect(html.startsWith('<!DOCTYPE html>')).toBe(true)
       expect(html).toContain(email.title)
       expect(html).toContain(email.preheader.slice(0, 20))
-      expect(html).toContain('Passports only open on samwab.com')
+      expect(html).toContain('Passports only open on samwabluxury.com')
       // Inboxes have no base URL: every link and image must be absolute.
       expect(html).not.toMatch(/(href|src)="\/(?!\/)/)
       expect(html).not.toMatch(/<script|class=/)

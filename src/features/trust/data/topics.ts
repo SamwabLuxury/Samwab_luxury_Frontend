@@ -155,7 +155,7 @@ export const returnSteps = [
 export const officialChannels = [
   {
     kind: 'Website',
-    name: 'samwab.com',
+    name: 'samwabluxury.com',
     body: 'The only place a passport opens and the only checkout.',
     status: 'Address under confirmation',
   },

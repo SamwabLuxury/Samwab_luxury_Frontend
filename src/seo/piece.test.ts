@@ -65,3 +65,15 @@ describe('a piece’s search listing and link preview', () => {
     expect(metadata.description).not.toMatch(/Grade/)
   })
 })
+
+describe('pieceTitle', () => {
+  it('adds the house only when the title does not start with it', async () => {
+    const { pieceTitle } = await import('./piece')
+    expect(pieceTitle({ designer: 'Hermès', name: 'Kelly 28, Gold Togo' })).toBe(
+      'Hermès Kelly 28, Gold Togo',
+    )
+    expect(
+      pieceTitle({ designer: 'Christian Dior', name: 'Christian Dior Lady Dior Cannage, White' }),
+    ).toBe('Christian Dior Lady Dior Cannage, White')
+  })
+})

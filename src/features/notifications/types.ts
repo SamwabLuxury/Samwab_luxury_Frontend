@@ -1,7 +1,7 @@
 /** A call to action in an email or a WhatsApp reply button. */
 export interface MessageAction {
   label: string
-  /** Path on samwab.com, e.g. "/track?order=…". Made absolute when rendered. */
+  /** Path on samwabluxury.com, e.g. "/track?order=…". Made absolute when rendered. */
   href: string
   /** Secondary actions render outlined. */
   secondary?: boolean

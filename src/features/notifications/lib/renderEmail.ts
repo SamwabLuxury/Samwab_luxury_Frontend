@@ -4,7 +4,7 @@ import { EmailDocument } from '../components/EmailDocument'
 import type { EmailContent } from '../types'
 
 export interface RenderEmailOptions {
-  /** Origin links and images point to, e.g. "https://samwab.com". */
+  /** Origin links and images point to, e.g. "https://samwabluxury.com". */
   baseUrl: string
 }
 

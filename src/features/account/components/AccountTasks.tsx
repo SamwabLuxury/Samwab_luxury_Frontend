@@ -145,7 +145,7 @@ function FinishProfileTask({ onLater }: { onLater: () => void }) {
     event.preventDefault()
     void run(async () => {
       // Every price is in USD and pieces are kept in Illinois (owners, 5 Dec 2026).
-      signIn(await auth.saveProfile({ name, shoppingFrom: 'international' }))
+      signIn(await auth.saveProfile({ name }))
       confirm({ title: 'Profile saved.', body: 'Your name now goes on receipts and passports.' })
     })
   }

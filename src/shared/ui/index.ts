@@ -18,15 +18,23 @@ export { Field } from './Field'
 export { HorizontalScroller } from './HorizontalScroller'
 export {
   ArrowRightIcon,
+  BagIcon,
+  ChatIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   CloseIcon,
   EyeIcon,
   EyeOffIcon,
   FilterIcon,
+  GridIcon,
+  HomeIcon,
+  LockIcon,
+  MenuIcon,
   MinusIcon,
   PlusIcon,
   SearchIcon,
+  ShieldCheckIcon,
 } from './icons'
 export { ImageBanner, type ImageBannerSize } from './ImageBanner'
 export { InlineSelect } from './InlineSelect'

@@ -7,7 +7,7 @@ import type { VaultTile } from '../model/useVaultTiles'
 
 export const trustPoints = [
   'Authenticated by LegitApp',
-  'Available worldwide',
+  'Ships within the United States',
   '12 hours to ask for a return',
   'Full refund if it’s ever found not genuine',
 ] as const
@@ -85,12 +85,12 @@ export const promisePillars: readonly PromisePillar[] = [
     image: imageAsset('home/birkin-coral-croc.jpg', 'A coral crocodile Birkin', 'mist'),
   },
   {
-    id: 'worldwide',
+    id: 'delivery',
     numeral: 'II',
     eyebrow: 'Delivery',
-    short: 'Worldwide',
-    title: 'Available worldwide.',
-    body: 'Collect from the vault or send your own courier, wherever you are. Every piece leaves sealed, on camera.',
+    short: 'Across the US',
+    title: 'Ships within the United States.',
+    body: 'Kept in our Illinois vault. Collect it in person or send your own courier. Every piece leaves sealed, on camera.',
     cta: { label: 'How delivery works', to: paths.trust('channels') },
     image: imageAsset('home/chanel-flap-black.jpg', 'A black caviar Chanel Classic Flap', 'mist'),
   },

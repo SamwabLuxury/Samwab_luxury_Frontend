@@ -43,12 +43,22 @@ const usd = (amount: number) =>
 
 function describe(product: Product): string {
   const parts = [
-    `${product.designer} ${product.name}`,
+    pieceTitle(product),
     product.grade ? `Grade: ${product.grade}` : null,
     product.year ? `Made ${product.year}` : null,
     product.status === 'sold' ? 'Sold' : usd(product.price),
   ].filter(Boolean)
   return `${parts.join(' · ')}. Authenticated by LegitApp, with its passport and condition report.`
+}
+
+/**
+ * "Hermès Kelly 28". The API's titles usually start with the house already
+ * ("Christian Dior Lady Dior Cannage"), so the house is added only when missing.
+ */
+export function pieceTitle(product: { designer: string; name: string }): string {
+  const { designer, name } = product
+  if (!designer || name.toLowerCase().startsWith(designer.toLowerCase())) return name
+  return `${designer} ${name}`
 }
 
 export function pieceMetadata(id: string, seo: PieceSeo): Metadata {
@@ -57,7 +67,7 @@ export function pieceMetadata(id: string, seo: PieceSeo): Metadata {
   const { product, photo } = seo
   return {
     ...pageMetadata({
-      title: `${product.designer} ${product.name}`,
+      title: pieceTitle(product),
       description: describe(product),
       path,
       image: photo,
@@ -77,7 +87,7 @@ export function pieceStructuredData(id: string, seo: PieceSeo): Record<string, u
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: `${product.designer} ${product.name}`,
+    name: pieceTitle(product),
     brand: { '@type': 'Brand', name: product.designer },
     ...(photo
       ? { image: [photo.url.startsWith('http') ? photo.url : absoluteUrl(photo.url)] }

@@ -193,7 +193,7 @@ export function ChannelsTopic() {
         <div>
           <Eyebrow>How to spot a fake seller</Eyebrow>
           <ul className="mt-3 space-y-1 text-[11px] text-cream/85">
-            <li>· A passport that opens anywhere but samwab.com isn’t ours.</li>
+            <li>· A passport that opens anywhere but samwabluxury.com isn’t ours.</li>
             <li>· We never ask for your password or a security code in a message.</li>
             <li>· Prices far below recent sales are a warning sign, not a bargain.</li>
           </ul>

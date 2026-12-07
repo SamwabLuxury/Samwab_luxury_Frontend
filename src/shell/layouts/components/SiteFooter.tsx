@@ -53,7 +53,7 @@ export function SiteFooter() {
         <Container className="flex flex-col gap-2 py-4 text-micro text-cream/50 md:flex-row md:items-center md:justify-between">
           <p>
             {env.appName} Luxury is not affiliated with any house whose pieces we sell. Passports
-            only open on samwab.com.
+            only open on samwabluxury.com.
           </p>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {/* Every price is in US dollars; pieces are kept in Illinois (owners, 5 Dec 2026). */}
