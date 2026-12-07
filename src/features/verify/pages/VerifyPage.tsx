@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from '@/shared/router'
 import { pieceTitle } from '@/features/catalog'
 import { routes } from '@/shared/config'
 import { buttonStyles, imageAsset, ImageBanner, Section, TextButton, TrustStrip } from '@/shared/ui'

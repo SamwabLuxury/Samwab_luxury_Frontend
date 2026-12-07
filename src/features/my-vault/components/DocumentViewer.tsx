@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { Modal, TextButton, textLinkStyles } from '@/shared/ui'
 import type { VaultDocument } from '../types'
 

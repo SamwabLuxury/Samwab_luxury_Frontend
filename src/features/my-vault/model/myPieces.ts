@@ -1,7 +1,6 @@
 import { useSession } from '@/features/account'
 import { toGrade, toMediaAsset, type Grade } from '@/features/catalog'
 import { fromMoney, useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import type { MediaAsset } from '@/shared/ui'
 import {
   listMyPieces,
@@ -89,7 +88,8 @@ function useApiPieces(): MyPiecesResult {
   }
 }
 
-export const useMyPieces = env.dataSource === 'api' ? useApiPieces : usePlaceholderPieces
+export const useMyPieces =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiPieces : usePlaceholderPieces
 
 /** Her pieces with her courier now, for "1 order on its way". */
 export function useInTransitCount(): number {

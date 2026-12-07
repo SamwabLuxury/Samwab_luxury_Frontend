@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation } from '@/shared/router'
 
 /** A short confirmation after an account step, e.g. "Password changed." */
 export interface AccountToast {

@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { ProductGrid, products, type Product } from '@/features/catalog'
 import { findDropOf, formatDropLabel } from '@/features/drops'
 import { routes } from '@/shared/config'

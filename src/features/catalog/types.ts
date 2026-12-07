@@ -23,7 +23,8 @@ export interface Product {
   featured?: boolean
   name: string
   designer: string
-  grade: Grade
+  /** Null until the piece is graded: then no grade is shown, never a guess. */
+  grade: Grade | null
   /** Who authenticated the piece, e.g. "LegitApp". */
   checkedBy: string
   keeper: Keeper

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { getListingFacets } from '@/features/catalog'
 import { useQuery } from '@/shared/api'
-import { env, routes } from '@/shared/config'
+import { routes } from '@/shared/config'
 import type { MediaAsset } from '@/shared/ui'
 import type { CarouselTile } from '../components/VaultCarousel'
 import { vaultTiles } from '../data/home.content'
@@ -64,4 +64,5 @@ function useApiVaultTiles(): readonly CarouselTile[] {
   }, [facets.data])
 }
 
-export const useVaultTiles = env.dataSource === 'api' ? useApiVaultTiles : useMockVaultTiles
+export const useVaultTiles =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiVaultTiles : useMockVaultTiles

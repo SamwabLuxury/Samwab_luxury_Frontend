@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { notFound, useParams } from '@/shared/router'
 import { CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
 import { useBag } from '@/features/bag'
 import { destinations, useShipping } from '@/features/shipping'
@@ -23,7 +23,7 @@ export function PiecePage() {
   const piece = usePiece(pieceId)
   const { destination } = useShipping()
 
-  if (piece.status === 'not-found') throw new Response('Piece not found', { status: 404 })
+  if (piece.status === 'not-found') notFound()
   if (piece.status === 'loading') {
     return (
       <Container aria-busy="true" className="py-32 text-center text-xs text-muted">
@@ -153,7 +153,7 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
                 passportNumber={product.passportNumber}
                 custody={record.custody}
                 fallbackImage={product.image}
-                recordHref={paths.custodyRecord(product.id)}
+                recordHref={paths.custodyRecord(product.passportCode ?? product.id)}
               />
             )}
           </div>

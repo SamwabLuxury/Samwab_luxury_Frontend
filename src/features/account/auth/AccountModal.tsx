@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from '@/shared/router'
 import type { SessionUser } from '../data/session.mock'
 import { useSession } from '../model/useSession'
 import {

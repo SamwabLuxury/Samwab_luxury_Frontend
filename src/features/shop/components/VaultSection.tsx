@@ -1,6 +1,5 @@
 import { ProductGrid, type Product } from '@/features/catalog'
 import { isApiError } from '@/shared/api'
-import { env } from '@/shared/config'
 import { pluralize } from '@/shared/lib/text'
 import { Container, TextButton } from '@/shared/ui'
 import { useApiVaultResults } from '../model/useApiVaultResults'
@@ -11,7 +10,8 @@ import { FilterBar } from './FilterBar'
 import { VaultEmptyState } from './VaultEmptyState'
 
 /** Chosen once: the placeholder catalog, or the Samwab API. */
-const useVaultResults = env.dataSource === 'api' ? useApiVaultResults : useMockVaultResults
+const useVaultResults =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiVaultResults : useMockVaultResults
 
 interface VaultSectionProps {
   /** The placeholder catalog; ignored when data comes from the API. */

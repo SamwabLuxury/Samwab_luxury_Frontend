@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import type { MediaAsset } from '@/shared/ui'
 import { getDrop, listDrops, toDrop, type DropDto } from '../api/dropsApi'
 import {
@@ -132,11 +131,13 @@ function withPlaceholderWhenEmpty(
   status: DropsResult['status'],
   schedule: DropSchedule,
 ): DropSchedule {
-  return env.isDev && status === 'ready' && isEmpty(schedule) ? mockSchedule : schedule
+  return process.env.NODE_ENV === 'development' && status === 'ready' && isEmpty(schedule)
+    ? mockSchedule
+    : schedule
 }
 
 /** The drop schedule, from the placeholder drops or the Samwab API. */
-export const useDrops = env.dataSource === 'api' ? useApiDrops : useMockDrops
+export const useDrops = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiDrops : useMockDrops
 
 /** The API-backed hook, for tests. */
 export const useApiDropsForTest = useApiDrops

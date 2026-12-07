@@ -1,6 +1,6 @@
 import { withName } from '@/shared/lib/text'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { routes } from '@/shared/config'
 import { formatShortDate } from '@/shared/lib/date'
@@ -185,7 +185,7 @@ export function BecomeSellerPage() {
           items={[
             { label: 'When you’re paid', value: 'Within 7 days after completion' },
             { label: 'Completion', value: 'Delivery + the return window' },
-            { label: 'Currency', value: 'USD to a US bank; NGN via Paystack in Nigeria' },
+            { label: 'Currency', value: 'USD to a US bank' },
             { label: 'What Stripe asks', value: 'Legal name, date of birth, bank account' },
           ]}
         />

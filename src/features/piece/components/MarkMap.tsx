@@ -6,7 +6,8 @@ import type { ConditionMark } from '../types'
 interface MarkMapProps {
   photo: MediaAsset
   marks: readonly ConditionMark[]
-  grade: string
+  /** Null while the piece is not graded yet. */
+  grade: string | null
 }
 
 const MAGNIFIER_ZOOM = 3
@@ -24,7 +25,7 @@ export function MarkMap({ photo, marks, grade }: MarkMapProps) {
     <div className="mx-auto max-w-2xl rounded-[3px] border border-line bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Eyebrow>Condition · {grade}</Eyebrow>
+          <Eyebrow>{grade ? `Condition · ${grade}` : 'Condition'}</Eyebrow>
           <p className="mt-1 text-[11px] text-ink">{marks.length} marks, photographed at grading</p>
         </div>
         <div

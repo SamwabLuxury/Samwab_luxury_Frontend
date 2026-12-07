@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router'
+import { Navigate } from '@/shared/router'
 import type { OptionalRole } from '../model/sessionContext'
 import { useSession } from '../model/useSession'
 import { RequireSignIn } from './RequireSignIn'

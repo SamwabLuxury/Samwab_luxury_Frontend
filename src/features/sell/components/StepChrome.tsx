@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate } from '@/shared/router'
 import { paths } from '@/shared/config'
 import { Button, TextLink } from '@/shared/ui'
 import { SELL_STEPS, type SellStepId } from '../data/sell.data'

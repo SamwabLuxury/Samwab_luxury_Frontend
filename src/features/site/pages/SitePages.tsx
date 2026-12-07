@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, Navigate, notFound, useParams } from '@/shared/router'
 import { getProduct, ProductCard } from '@/features/catalog'
 import { ConsentSwitches, PublishedTexts } from '@/features/legal'
 import { joinMailingList } from '@/features/newsletter'
@@ -63,7 +63,7 @@ export function JournalIndexPage() {
 export function JournalArticlePage() {
   const { slug = '' } = useParams()
   const article = journalArticles.find((candidate) => candidate.slug === slug)
-  if (!article) throw new Response('Article not found', { status: 404 })
+  if (!article) notFound()
 
   return (
     <>

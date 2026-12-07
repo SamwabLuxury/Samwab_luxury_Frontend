@@ -1,6 +1,5 @@
 import { useSession } from '@/features/account'
 import { ApiError, useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import {
   acceptLegalDocument,
   getLegalDocument,
@@ -56,7 +55,7 @@ const placeholder: LegalService = {
   setConsent: async () => {},
 }
 
-export const legal: LegalService = env.dataSource === 'api' ? api : placeholder
+export const legal: LegalService = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? api : placeholder
 
 /** The texts in force; `accepted` reflects the signed-in member, so the list reloads per member. */
 export function useLegalDocuments() {
