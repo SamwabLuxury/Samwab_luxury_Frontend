@@ -11,7 +11,6 @@ import {
   type Product,
 } from '@/features/catalog'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import type { MediaAsset } from '@/shared/ui'
 import { formatPassportNumber, lookupPassport } from '../data/passports'
 
@@ -111,4 +110,5 @@ function useApiLookup(query: string): PassportLookupState {
 }
 
 /** Looks a passport up from the placeholder records or the Samwab API. */
-export const usePassportLookup = env.dataSource === 'api' ? useApiLookup : useMockLookup
+export const usePassportLookup =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiLookup : useMockLookup

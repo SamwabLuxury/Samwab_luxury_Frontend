@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import { isApiError } from '@/shared/api'
-import { env } from '@/shared/config'
 import { Button, Field, SelectInput, TextInput } from '@/shared/ui'
 import type { AddressDto } from '../api/authApi'
 import type { PostalAddress } from '../data/session.mock'
@@ -67,13 +66,13 @@ export function AddressForm({
         const changed = await changeAddress(saved, input)
         const address = toPostalAddress(changed)
         if (changed.is_default) updateUser({ address })
-        if (env.dataSource === 'api') await refresh()
+        if (process.env.NEXT_PUBLIC_DATA_SOURCE === 'api') await refresh()
         onSaved?.(address)
         return
       }
       const address = await saveAddress(input)
       updateUser({ address })
-      if (env.dataSource === 'api') await refresh()
+      if (process.env.NEXT_PUBLIC_DATA_SOURCE === 'api') await refresh()
       onSaved?.(address)
     } catch (error) {
       if (!isApiError(error)) throw error

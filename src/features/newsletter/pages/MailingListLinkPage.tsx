@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useParams } from '@/shared/router'
 import { isApiError, useQuery } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { buttonStyles, Eyebrow, Section } from '@/shared/ui'

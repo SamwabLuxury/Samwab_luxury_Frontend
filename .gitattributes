@@ -1,0 +1,8 @@
+# Text files keep LF line endings on every system, as Prettier expects.
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.ico binary

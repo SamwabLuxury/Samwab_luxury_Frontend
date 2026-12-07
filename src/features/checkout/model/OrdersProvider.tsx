@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useSession } from '@/features/account'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import { toOrder } from '../api/mapOrder'
 import { listOrders } from '../api/ordersApi'
 import { seedOrders } from '../data/orders.mock'
@@ -74,4 +73,4 @@ function ApiOrdersProvider({ children }: { children: ReactNode }) {
 
 /** Placeholder orders by default; her real orders when the app runs against the API. */
 export const OrdersProvider =
-  env.dataSource === 'api' ? ApiOrdersProvider : PlaceholderOrdersProvider
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? ApiOrdersProvider : PlaceholderOrdersProvider

@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { useSession } from '@/features/account'
 import { useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import { toOrder } from '../api/mapOrder'
 import { getOrder } from '../api/ordersApi'
 import type { Order } from '../types'
@@ -68,4 +67,4 @@ function useApiOrder(id: string): OrderResult {
 }
 
 export const useOrder: (id: string) => OrderResult =
-  env.dataSource === 'api' ? useApiOrder : usePlaceholderOrder
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiOrder : usePlaceholderOrder

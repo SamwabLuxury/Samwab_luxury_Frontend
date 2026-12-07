@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { formatDropLabel, formatDropTime, type Drop } from '@/features/drops'
 import { paths } from '@/shared/config'
 import { Media, Price, TextButton } from '@/shared/ui'

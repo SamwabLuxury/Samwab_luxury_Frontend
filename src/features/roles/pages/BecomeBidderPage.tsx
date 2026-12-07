@@ -1,6 +1,6 @@
 import { withName } from '@/shared/lib/text'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { routes } from '@/shared/config'
 import { Button, buttonStyles, DescriptionList, RadioCard, TextButton, TextLink } from '@/shared/ui'

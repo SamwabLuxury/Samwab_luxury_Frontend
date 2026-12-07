@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, notFound } from '@/shared/router'
 import { isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { buttonStyles, Eyebrow, Section, TextButton } from '@/shared/ui'
@@ -29,7 +29,7 @@ export function OrderGate({ orderId, children }: OrderGateProps) {
   const [cancelling, setCancelling] = useState(false)
   const [problem, setProblem] = useState<string>()
 
-  if (result.status === 'missing') throw new Response('Order not found', { status: 404 })
+  if (result.status === 'missing') notFound()
   const { order } = result
   if (!order) {
     return (

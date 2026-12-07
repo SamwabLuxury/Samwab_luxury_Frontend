@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { ProductCard } from '@/features/catalog'
 import { paths, routes } from '@/shared/config'
 import { formatPrice } from '@/shared/lib/formatPrice'

@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from '@/shared/router'
 import { Button, CodeInput, Field, TextButton, TextInput } from '@/shared/ui'
 import type { AccountToast } from '../auth/AccountToast'
 import { useAuthAction } from '../auth/useAuthAction'

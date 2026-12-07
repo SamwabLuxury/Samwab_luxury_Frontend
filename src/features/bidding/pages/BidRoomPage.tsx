@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { getProduct } from '@/features/catalog'
 import { formatDropLabel, nextDrop, useCountdown } from '@/features/drops'
 import { paths } from '@/shared/config'

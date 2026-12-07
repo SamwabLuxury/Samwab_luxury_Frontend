@@ -1,5 +1,4 @@
 import { clearQueryCache, isApiError, type ApiError } from '@/shared/api'
-import { env } from '@/shared/config'
 import {
   authenticateTwoStep,
   changePassword,
@@ -424,7 +423,7 @@ function createApiAuth(): AuthService {
 
 /** Placeholder accounts by default; real ones when the app runs against the API. */
 export const authService: AuthService =
-  env.dataSource === 'api' ? createApiAuth() : createMockAuth()
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? createApiAuth() : createMockAuth()
 
 /** A fresh set of placeholder accounts, for tests. */
 export const createMockAuthService = createMockAuth

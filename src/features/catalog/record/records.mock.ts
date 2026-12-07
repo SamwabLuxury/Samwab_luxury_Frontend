@@ -206,7 +206,7 @@ function deriveRecord(product: Product): PieceRecord {
     passport: {
       description: [product.inclusions || product.designer, product.year].join(' · '),
       checkedBy: partner ? 'On arrival at Vault 1' : product.checkedBy,
-      condition: product.grade,
+      condition: product.grade ?? '',
       restoration: 'None',
       custody: product.custody,
       verified: !partner,

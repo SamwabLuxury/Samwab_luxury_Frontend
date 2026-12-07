@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { paths } from '@/shared/config'
 import { ImageBanner, Section } from '@/shared/ui'
 import { trustTopics, type TrustTopic } from '../data/topics'

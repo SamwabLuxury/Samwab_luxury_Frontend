@@ -111,7 +111,6 @@ export const policies = [
 export const services = [
   'Shop and piece pages',
   'Checkout, United States',
-  'Checkout, Nigeria',
   'Passports and Verify',
   'Payments',
   'Concierge on WhatsApp',

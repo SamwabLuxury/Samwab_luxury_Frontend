@@ -1,6 +1,5 @@
-import { useParams } from 'react-router'
+import { useParams } from '@/shared/router'
 import { formatAddress } from '@/features/account'
-import { env } from '@/shared/config'
 import { formatLongDate, formatTime } from '@/shared/lib/date'
 import { formatPriceExact } from '@/shared/lib/formatPrice'
 import { Button, Monogram, Wordmark } from '@/shared/ui'
@@ -21,7 +20,7 @@ function Receipt({ order }: { order: Order }) {
   const { totals, delivery, customer } = order
   // The placeholder rate table only; with the API the tax is Stripe's, shown as an amount.
   const rate =
-    env.dataSource === 'mock' && delivery.method === 'courier'
+    process.env.NEXT_PUBLIC_DATA_SOURCE !== 'api' && delivery.method === 'courier'
       ? salesTaxRate(delivery.address.region)
       : undefined
 

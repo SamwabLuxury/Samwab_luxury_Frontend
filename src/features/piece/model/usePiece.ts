@@ -12,7 +12,6 @@ import {
 } from '@/features/catalog'
 import { findDropOf } from '@/features/drops'
 import { isApiError, useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import { toPieceDetails } from '../api/mapListingDetail'
 import { getPieceDetails } from '../data/pieceDetails.mock'
 import type { PieceDetails } from '../types'
@@ -53,7 +52,7 @@ function useMockPiece(pieceId: string): PieceResult {
 function useApiPiece(pieceId: string): PieceResult {
   // In development the home page stands in placeholder drops while the API has none (see
   // useDrops); their pieces open from the placeholder catalog instead of a 404.
-  const isPlaceholder = env.isDev && findProduct(pieceId) !== undefined
+  const isPlaceholder = process.env.NODE_ENV === 'development' && findProduct(pieceId) !== undefined
   const placeholder = useMockPiece(pieceId)
   const listing = useQuery(isPlaceholder ? null : `listing:${pieceId}`, (signal) =>
     getListing(pieceId, signal),
@@ -84,4 +83,4 @@ function useApiPiece(pieceId: string): PieceResult {
 }
 
 /** A piece and everything its page shows, from the placeholder catalog or the API. */
-export const usePiece = env.dataSource === 'api' ? useApiPiece : useMockPiece
+export const usePiece = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? useApiPiece : useMockPiece

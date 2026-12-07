@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { notFound, useParams } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
@@ -16,7 +16,7 @@ export function LegalDocumentPage() {
   const [problem, setProblem] = useState<string>()
 
   if (document.status === 'error' && isApiError(document.error, 'not_found')) {
-    throw new Response('Not published yet', { status: 404 })
+    notFound()
   }
 
   async function accept() {

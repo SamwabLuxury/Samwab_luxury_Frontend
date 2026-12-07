@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { useParams } from 'react-router'
+import { notFound, useParams } from '@/shared/router'
 import { TrustPageShell } from '../components/TrustPageShell'
 import {
   ChannelsTopic,
@@ -22,7 +22,7 @@ const bodies: Record<TrustTopicId, ComponentType> = {
 export function TrustPage() {
   const { topic: topicId = '' } = useParams()
   const topic = findTrustTopic(topicId)
-  if (!topic) throw new Response('Not found', { status: 404 })
+  if (!topic) notFound()
 
   const Body = bodies[topic.id]
   return (

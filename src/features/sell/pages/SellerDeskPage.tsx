@@ -1,6 +1,6 @@
 import { withName } from '@/shared/lib/text'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { holdings, OfferDrawer, type Holding } from '@/features/my-vault'
 import { paths } from '@/shared/config'

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import type { Product } from '@/features/catalog'
 import { paths } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -110,7 +110,8 @@ function FeaturedCard({ piece, position, of, onPrevious, onNext }: FeaturedCardP
       </div>
       <p className="mt-2 font-serif text-xl leading-snug">{piece.name}</p>
       <p className="mt-1 text-[11px] text-muted">
-        {piece.designer} · {piece.grade} · {formatPrice(piece.price, piece.currency)}
+        {piece.designer}
+        {piece.grade && <> · {piece.grade}</>} · {formatPrice(piece.price, piece.currency)}
       </p>
       <Link
         to={paths.piece(piece.id)}

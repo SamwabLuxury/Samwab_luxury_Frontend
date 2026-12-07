@@ -10,12 +10,11 @@ import {
 import { useSession } from '@/features/account'
 import { findProduct, toProduct, type Product } from '@/features/catalog'
 import { isApiError, useQuery } from '@/shared/api'
-import { env } from '@/shared/config'
 import { listSaved, saveListing, unsaveListing } from '../api/savedApi'
 import { BagContext, type BagContextValue } from './bagContext'
 import { bagReducer, type BagState } from './bagReducer'
 
-const usesApi = env.dataSource === 'api'
+const usesApi = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
 
 /** Guests keep the bag on the device (API reference, section 8); signing in at checkout keeps it. */
 const STORAGE_KEY = 'samwab.bag.v1'

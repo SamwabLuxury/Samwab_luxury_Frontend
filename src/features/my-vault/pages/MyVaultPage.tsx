@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from '@/shared/router'
 import { AccountTasks, useSession } from '@/features/account'
 import { routes } from '@/shared/config'
 import { capitalise, spellCount, withName } from '@/shared/lib/text'

@@ -29,7 +29,7 @@ function derivePricing(product: Product): PricingBreakdown {
   const mid = Math.round((low + high) / 2)
   const comparables: ComparableSale[] = [
     { id: 'c1', price: low, date: 'Oct 2026', note: 'Very good' },
-    { id: 'c2', price: mid, date: 'Sep 2026', note: product.grade },
+    { id: 'c2', price: mid, date: 'Sep 2026', note: product.grade ?? '' },
     { id: 'c3', price: high, date: 'Aug 2026', note: 'Excellent, full set' },
   ]
   const average = Math.round(
@@ -53,7 +53,7 @@ function derivePricing(product: Product): PricingBreakdown {
 function deriveDetails(product: Product): PieceDetails {
   return {
     subtitle: [product.inclusions, product.year].filter(Boolean).join(' · '),
-    description: `${product.designer} ${product.name}, graded ${product.grade.toLowerCase()} and passported before it was listed. Every mark is photographed and on the map below.`,
+    description: `${product.designer} ${product.name}, graded ${(product.grade ?? '').toLowerCase()} and passported before it was listed. Every mark is photographed and on the map below.`,
     gallery: gallery(product, ['Front', 'Back', 'Detail', 'Hardware', 'Interior', 'Base']),
     marksPhoto: product.image,
     marks: [
@@ -77,7 +77,7 @@ function deriveDetails(product: Product): PieceDetails {
       { label: 'Designer', value: product.designer },
       { label: 'Model', value: product.name },
       { label: 'Year', value: String(product.year) },
-      { label: 'Grade', value: product.grade },
+      { label: 'Grade', value: product.grade ?? '' },
       { label: 'Checked by', value: product.checkedBy },
       { label: 'Custody', value: product.custody },
       { label: 'Passport', value: `Nº ${product.passportNumber}` },
@@ -182,7 +182,7 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
     ...deriveDetails(product),
     subtitle: 'Cognac crocodile, intrecciato handles · 2021',
     notice:
-      'Exotic leather. Ships within Nigeria only; trade rules on crocodile stop it crossing borders.',
+      'Exotic leather. Ships within the United States only; trade rules on crocodile stop it crossing borders.',
   }),
 }
 

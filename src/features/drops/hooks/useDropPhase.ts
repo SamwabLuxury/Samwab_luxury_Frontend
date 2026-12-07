@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router'
+import { useSearchParams } from '@/shared/router'
 import { DROP_PHASES, type DropPhase } from '../types'
 
 export const DROP_PHASE_PARAM = 'phase'

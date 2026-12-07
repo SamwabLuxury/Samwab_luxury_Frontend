@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from '@/shared/router'
 import {
   AddressBook,
   AddressForm,
@@ -28,6 +28,7 @@ import { secondsUntil } from '../lib/countdown'
 import { OrderSummaryPanel } from '../components/OrderSummaryPanel'
 import { useOrders } from '../model/useOrders'
 import type { Order, OrderTotals } from '../types'
+import { splitStoredPending } from '../lib/pendingPayment'
 
 const referralOptions: { value: AcquisitionSource; label: string }[] = [
   { value: 'instagram', label: 'Instagram' },
@@ -68,9 +69,6 @@ function writePending(pending: PendingPayment | null) {
   }
 }
 
-const sameIds = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && a.every((id, index) => id === b[index])
-
 /** Pieces in the bag that can't be sold now (sold, withdrawn, or held for someone else). */
 async function findUnavailable(items: readonly Product[]): Promise<Product[]> {
   const checks = await Promise.all(
@@ -96,16 +94,14 @@ export function ApiCheckoutPage() {
   const navigate = useNavigate()
   const legal = useLegalDocuments()
 
-  const [pending, setPending] = useState<PendingPayment | null>(() => {
-    const stored = readPending()
-    return stored &&
-      sameIds(
-        stored.listingIds,
-        bag.items.map((item) => item.id),
-      )
-      ? stored
-      : null
-  })
+  // Read once, before anything below can clear the saved order.
+  const [saved] = useState(() =>
+    splitStoredPending(
+      readPending(),
+      bag.items.map((item) => item.id),
+    ),
+  )
+  const [pending, setPending] = useState<PendingPayment | null>(saved.current)
   const [addingAddress, setAddingAddress] = useState(false)
   const [termsTicked, setTermsTicked] = useState(false)
   const [referral, setReferral] = useState<AcquisitionSource | ''>('')
@@ -122,6 +118,14 @@ export function ApiCheckoutPage() {
   const onExpired = useCallback(() => setExpired(true), [])
 
   useEffect(() => writePending(pending), [pending])
+
+  // Cancel an earlier unpaid order for a different bag as soon as checkout opens; placing the new
+  // order waits for it, so her own hold can't make her new order fail.
+  const staleCancelled = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => {
+    if (saved.stale)
+      staleCancelled.current = cancelOrder(saved.stale.order.id).catch(() => undefined)
+  }, [saved.stale])
 
   if (paidOrderId) return <Navigate to={paths.order(paidOrderId)} replace />
   if (!user) return <Navigate to={routes.signIn} replace state={{ from: routes.checkout }} />
@@ -141,9 +145,7 @@ export function ApiCheckoutPage() {
     idempotencyKey.current ??= crypto.randomUUID()
     try {
       if (pendingTerms.length > 0) await acceptAll(pendingTerms)
-      // An earlier, unpaid order for a different bag would keep holding its pieces.
-      const earlier = readPending()
-      if (earlier) await cancelOrder(earlier.order.id).catch(() => undefined)
+      await staleCancelled.current
 
       const listingIds = bag.items.map((item) => item.id)
       const placed: PlacedOrderDto = await sendOrder(listingIds, address.id, idempotencyKey.current)

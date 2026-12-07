@@ -45,8 +45,19 @@ export function toGrade(grade: ConditionGrade): Grade {
   return grades[grade]
 }
 
+/** Cloudinary's three sizes (longest side), from MEDIA sizes in the backend's settings. */
+const PHOTO_WIDTHS = { thumb: 400, medium: 1200, zoom: 2400 } as const
+
+/**
+ * A photo from the API. `size` is the one used where the browser can't choose; with the srcset,
+ * each screen loads the size it needs (a phone's sharp screen gets the 1200, not the 400).
+ * Cloudinary already sends WebP or AVIF (f_auto).
+ */
 export function toMediaAsset(media: MediaDto, size: keyof MediaDto['sizes']): MediaAsset {
-  return { src: media.sizes[size], alt: media.alt, tone: 'stone' }
+  const srcSet = (Object.keys(PHOTO_WIDTHS) as (keyof typeof PHOTO_WIDTHS)[])
+    .map((name) => `${media.sizes[name]} ${PHOTO_WIDTHS[name]}w`)
+    .join(', ')
+  return { src: media.sizes[size], srcSet, alt: media.alt, tone: 'stone' }
 }
 
 const NO_PHOTO: MediaAsset = { src: '', alt: '', tone: 'stone' }
@@ -73,7 +84,7 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
     featured: listing.is_featured ?? false,
     name: piece.title,
     designer: piece.brand.name,
-    grade: piece.condition_grade ? grades[piece.condition_grade] : 'Excellent',
+    grade: piece.condition_grade ? grades[piece.condition_grade] : null,
     checkedBy: checkedByOf(piece),
     keeper,
     // Where it is kept ("Illinois, USA"); left out until the piece is in the vault.

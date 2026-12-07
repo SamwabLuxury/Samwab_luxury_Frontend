@@ -1,6 +1,6 @@
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate } from '@/shared/router'
 import { getProduct, ProductRail, recentlyViewedIds } from '@/features/catalog'
-import { env, routes } from '@/shared/config'
+import { routes } from '@/shared/config'
 import { pluralize } from '@/shared/lib/text'
 import { buttonStyles, Container } from '@/shared/ui'
 import { BagLineItem } from '../components/BagLineItem'
@@ -9,7 +9,8 @@ import { SavedForLater } from '../components/SavedForLater'
 import { useBag } from '../model/useBag'
 
 /** Placeholder pieces only: there is no "recently viewed" in the API, so it is left out there. */
-const recentlyViewed = env.dataSource === 'api' ? [] : recentlyViewedIds.map((id) => getProduct(id))
+const recentlyViewed =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? [] : recentlyViewedIds.map((id) => getProduct(id))
 
 export function BagPage() {
   const bag = useBag()
