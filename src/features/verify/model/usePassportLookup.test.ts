@@ -12,7 +12,7 @@ describe('parsePassportQuery', () => {
   })
 
   it('reads the code at the end of a scanned QR link', () => {
-    expect(parsePassportQuery('https://samwab.com/passport/9WNRDHR2T3')).toEqual({
+    expect(parsePassportQuery('https://samwabluxury.com/passport/9WNRDHR2T3')).toEqual({
       kind: 'code',
       value: '9WNRDHR2T3',
     })

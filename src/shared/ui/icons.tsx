@@ -101,3 +101,79 @@ export function EyeOffIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="m6 3.5 4.5 4.5L6 12.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function BagIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="M3 5.5h10l-.8 8H3.8z" strokeLinejoin="round" />
+      <path d="M5.75 5.5V4.25a2.25 2.25 0 0 1 4.5 0V5.5" />
+    </svg>
+  )
+}
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="M2.5 7 8 2.5 13.5 7v6.5h-3.75V10h-3.5v3.5H2.5z" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function GridIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <rect x="2.5" y="2.5" width="4.5" height="4.5" />
+      <rect x="9" y="2.5" width="4.5" height="4.5" />
+      <rect x="2.5" y="9" width="4.5" height="4.5" />
+      <rect x="9" y="9" width="4.5" height="4.5" />
+    </svg>
+  )
+}
+
+export function ShieldCheckIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path
+        d="M8 1.75 13 3.5v4c0 3.25-2.25 5.5-5 6.75C5.25 13 3 10.75 3 7.5v-4z"
+        strokeLinejoin="round"
+      />
+      <path d="m5.75 8 1.5 1.5L10.5 6.25" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <rect x="3" y="7" width="10" height="7" rx="1" />
+      <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2" />
+    </svg>
+  )
+}
+
+export function MenuIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="M2.5 5h11M2.5 11h11" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ChatIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path
+        d="M8 2.5a5.5 5.5 0 0 0-4.8 8.2L2.5 13.5l2.9-.7A5.5 5.5 0 1 0 8 2.5z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

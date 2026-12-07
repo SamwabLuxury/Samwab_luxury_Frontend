@@ -53,26 +53,3 @@ export function SoldScene({ product }: { product: Product }) {
     </>
   )
 }
-
-/** "Abroad.": the piece can't be delivered to the visitor's country. */
-export function AbroadScene({ product, country }: { product: Product; country: string }) {
-  return (
-    <ErrorScene
-      image={product.image}
-      word="Abroad."
-      title={`Not available for delivery to ${country}.`}
-      body={`This ${shortName(product)} is held outside ${country}, and we don’t ship pieces into the country.`}
-      actions={
-        <>
-          <Link to={routes.shop} className={buttonStyles({ variant: 'outline-light', size: 'sm' })}>
-            See pieces held in {country}
-          </Link>
-          <TextLink to={routes.shop} className="text-[11px] text-white decoration-white/50">
-            Shop the vault
-          </TextLink>
-        </>
-      }
-      note={concierge}
-    />
-  )
-}

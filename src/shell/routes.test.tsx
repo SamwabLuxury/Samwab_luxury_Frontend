@@ -59,8 +59,10 @@ describe('home', () => {
     renderAt('/?phase=live')
     expect(screen.getByRole('heading', { name: 'Authenticated by LegitApp.' })).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /Open Worldwide/ }))
-    expect(screen.getByRole('heading', { name: 'Available worldwide.' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Open Across the US/ }))
+    expect(
+      screen.getByRole('heading', { name: 'Ships within the United States.' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Authenticated by LegitApp.' }),
     ).not.toBeInTheDocument()
@@ -115,11 +117,13 @@ describe('bag', () => {
   it('lists the pieces and keeps the header count in sync', async () => {
     renderAt('/bag')
     expect(screen.getByRole('heading', { level: 1, name: 'Your bag' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Bag (2)' })).toBeInTheDocument()
+    // Desktop text link and phone bag icon both carry the count.
+    expect(screen.getAllByRole('link', { name: 'Bag (2)' })).toHaveLength(2)
 
     const [first] = screen.getAllByRole('button', { name: 'Remove' })
     await userEvent.click(first!)
-    expect(screen.getByRole('link', { name: 'Bag (1)' })).toBeInTheDocument()
+    // Desktop text link and phone bag icon both carry the count.
+    expect(screen.getAllByRole('link', { name: 'Bag (1)' })).toHaveLength(2)
   })
 
   it('asks for a delivery method before checkout', async () => {
@@ -699,7 +703,7 @@ describe('utility pages', () => {
   it('searches pieces and opens a passport from six digits', async () => {
     const router = renderAt('/')
     await userEvent.click(
-      screen.getByRole('button', { name: /Search pieces, houses or a passport/ }),
+      screen.getAllByRole('button', { name: /Search pieces, houses or a passport/ })[0]!,
     )
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'Kelly')
     expect(
@@ -739,11 +743,13 @@ describe('main navigation', () => {
     expect(shopLink()).not.toHaveClass('border-ink')
   })
 
-  it('nothing in the shop page links to the homepage, except the logo', () => {
+  it('nothing in the shop page links to the homepage, except the logo and the Home tab', () => {
     renderAt('/shop')
+    const tabs = screen.getByRole('navigation', { name: 'Tabs' })
+    expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
     const homeLinks = screen
       .getAllByRole('link')
-      .filter((link) => link.getAttribute('href') === '/')
+      .filter((link) => link.getAttribute('href') === '/' && !tabs.contains(link))
     expect(homeLinks.map((link) => link.getAttribute('aria-label'))).toEqual(['Samwab home'])
   })
 

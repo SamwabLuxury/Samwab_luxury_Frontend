@@ -6,15 +6,69 @@ import type { PostalAddress } from '../data/session.mock'
 import { changeAddress, saveAddress, toPostalAddress, type AddressInput } from '../model/addresses'
 import { useSession } from '../model/useSession'
 
-/** Countries a courier can collect for; the API takes the two-letter code. */
-const countries = [
-  { value: 'US', label: 'United States' },
-  { value: 'NG', label: 'Nigeria' },
-  { value: 'GB', label: 'United Kingdom' },
-  { value: 'CA', label: 'Canada' },
-  { value: 'FR', label: 'France' },
-  { value: 'AE', label: 'United Arab Emirates' },
-]
+/** Samwab delivers within the United States only (the owners, D95). */
+const COUNTRY = 'US'
+
+/** The 50 states and DC, by USPS code: the code is what the API stores and sales tax reads. */
+const states: { value: string; label: string }[] = [
+  ['AL', 'Alabama'],
+  ['AK', 'Alaska'],
+  ['AZ', 'Arizona'],
+  ['AR', 'Arkansas'],
+  ['CA', 'California'],
+  ['CO', 'Colorado'],
+  ['CT', 'Connecticut'],
+  ['DE', 'Delaware'],
+  ['DC', 'District of Columbia'],
+  ['FL', 'Florida'],
+  ['GA', 'Georgia'],
+  ['HI', 'Hawaii'],
+  ['ID', 'Idaho'],
+  ['IL', 'Illinois'],
+  ['IN', 'Indiana'],
+  ['IA', 'Iowa'],
+  ['KS', 'Kansas'],
+  ['KY', 'Kentucky'],
+  ['LA', 'Louisiana'],
+  ['ME', 'Maine'],
+  ['MD', 'Maryland'],
+  ['MA', 'Massachusetts'],
+  ['MI', 'Michigan'],
+  ['MN', 'Minnesota'],
+  ['MS', 'Mississippi'],
+  ['MO', 'Missouri'],
+  ['MT', 'Montana'],
+  ['NE', 'Nebraska'],
+  ['NV', 'Nevada'],
+  ['NH', 'New Hampshire'],
+  ['NJ', 'New Jersey'],
+  ['NM', 'New Mexico'],
+  ['NY', 'New York'],
+  ['NC', 'North Carolina'],
+  ['ND', 'North Dakota'],
+  ['OH', 'Ohio'],
+  ['OK', 'Oklahoma'],
+  ['OR', 'Oregon'],
+  ['PA', 'Pennsylvania'],
+  ['RI', 'Rhode Island'],
+  ['SC', 'South Carolina'],
+  ['SD', 'South Dakota'],
+  ['TN', 'Tennessee'],
+  ['TX', 'Texas'],
+  ['UT', 'Utah'],
+  ['VT', 'Vermont'],
+  ['VA', 'Virginia'],
+  ['WA', 'Washington'],
+  ['WV', 'West Virginia'],
+  ['WI', 'Wisconsin'],
+  ['WY', 'Wyoming'],
+].map(([value, label]) => ({ value: value as string, label: label as string }))
+
+/** The state list, keeping an older saved value (e.g. "Illinois") selectable as it was typed. */
+function stateOptions(saved?: string) {
+  if (!saved || states.some((state) => state.value === saved)) return states
+  return [{ value: saved, label: saved }, ...states]
+}
 
 type FieldName = keyof AddressInput
 
@@ -106,19 +160,25 @@ export function AddressForm({
       <Field label="City" error={errors.city}>
         <TextInput name="city" autoComplete="address-level2" defaultValue={saved?.city} required />
       </Field>
-      <Field label="State or region" error={errors.region}>
-        <TextInput name="region" autoComplete="address-level1" defaultValue={saved?.region} />
+      <Field label="State" error={errors.region}>
+        <SelectInput
+          name="region"
+          autoComplete="address-level1"
+          options={stateOptions(saved?.region)}
+          defaultValue={saved?.region ?? 'IL'}
+        />
       </Field>
-      <Field label="ZIP or postal code" error={errors.postal_code}>
+      <Field label="ZIP code" error={errors.postal_code}>
         <TextInput
           name="postal_code"
           autoComplete="postal-code"
           defaultValue={saved?.postal_code}
         />
       </Field>
-      <Field label="Country" error={errors.country}>
-        <SelectInput name="country" options={countries} defaultValue={saved?.country ?? 'US'} />
+      <Field label="Country" hint="We deliver within the United States." error={errors.country}>
+        <TextInput value="United States" readOnly aria-readonly />
       </Field>
+      <input type="hidden" name="country" value={COUNTRY} />
       <Field label="Phone (optional)" error={errors.phone} className="sm:col-span-2">
         <TextInput name="phone" type="tel" autoComplete="tel" defaultValue={saved?.phone ?? ''} />
       </Field>

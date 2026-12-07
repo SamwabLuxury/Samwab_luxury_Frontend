@@ -13,6 +13,9 @@ export const dynamic = 'force-dynamic'
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // Lets the phone tab bar sit above the iPhone home indicator (env(safe-area-inset-bottom)).
+  viewportFit: 'cover',
+  themeColor: '#2c1712',
 }
 
 const FONTS =

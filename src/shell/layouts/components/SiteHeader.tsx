@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Link, NavLink } from '@/shared/router'
+import { Link, NavLink, useLocation } from '@/shared/router'
 import { AccountMenu } from '@/features/account'
 import { useBag } from '@/features/bag'
-import { formatDropLabel, useDrops } from '@/features/drops'
 import { useInTransitCount } from '@/features/my-vault'
 import { mainNavigation, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { pluralize } from '@/shared/lib/text'
-import { Container, SearchIcon, Wordmark } from '@/shared/ui'
+import { BagIcon, Container, SearchIcon, Wordmark } from '@/shared/ui'
 import { AnnouncementBar } from './AnnouncementBar'
+import { ChipRail } from './ChipRail'
 import { SearchPanel } from './SearchPanel'
 
 const utilityLinkClass = 'text-micro text-ink hover:text-muted'
@@ -17,14 +17,16 @@ export function SiteHeader() {
   const { count } = useBag()
   const inTransitCount = useInTransitCount()
   const [searching, setSearching] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { pathname } = useLocation()
   const bagLabel = `Bag (${count})`
+  // Phones show the quick filters on the home page and the shop (Figma 01, 02 · mobile).
+  const showChips = pathname === routes.home || pathname === routes.shop
 
   return (
     <header className="bg-cream">
       <AnnouncementBar />
 
-      <Container className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <Container className="grid h-[60px] grid-cols-[1fr_auto_1fr] items-center gap-4 md:h-16">
         <div>
           <button
             type="button"
@@ -36,10 +38,11 @@ export function SiteHeader() {
           </button>
           <button
             type="button"
-            onClick={() => setMenuOpen(true)}
-            className={cn(utilityLinkClass, 'md:hidden')}
+            onClick={() => setSearching(true)}
+            aria-label="Search pieces, houses or a passport Nº"
+            className="-ml-2.5 flex size-11 items-center justify-center text-ink md:hidden"
           >
-            Menu
+            <SearchIcon className="size-[22px]" />
           </button>
         </div>
 
@@ -54,9 +57,24 @@ export function SiteHeader() {
               buyingSummary={`${bagLabel} · ${pluralize(inTransitCount, 'order')} on their way`}
             />
           </span>
-          <NavLink to={routes.bag} className={utilityLinkClass}>
+          <NavLink to={routes.bag} className={cn(utilityLinkClass, 'hidden md:inline')}>
             {bagLabel}
           </NavLink>
+          <Link
+            to={routes.bag}
+            aria-label={bagLabel}
+            className="relative -mr-2.5 flex size-11 items-center justify-center text-ink md:hidden"
+          >
+            <BagIcon className="size-[22px]" />
+            {count > 0 && (
+              <span
+                aria-hidden
+                className="absolute top-1.5 right-1.5 flex min-w-4 items-center justify-center rounded-full bg-gold-deep px-1 text-[10px] leading-4 text-white"
+              >
+                {count}
+              </span>
+            )}
+          </Link>
         </div>
       </Container>
 
@@ -82,98 +100,9 @@ export function SiteHeader() {
         </ul>
       </nav>
 
+      {showChips && <ChipRail className="md:hidden" />}
+
       {searching && <SearchPanel onClose={() => setSearching(false)} />}
-      {menuOpen && (
-        <MobileMenu
-          bagLabel={bagLabel}
-          onClose={() => setMenuOpen(false)}
-          onSearch={() => setSearching(true)}
-        />
-      )}
     </header>
-  )
-}
-
-interface MobileMenuProps {
-  bagLabel: string
-  onClose: () => void
-  onSearch: () => void
-}
-
-/** Full-screen menu for small screens. */
-function MobileMenu({ bagLabel, onClose, onSearch }: MobileMenuProps) {
-  const next = useDrops().schedule.upcoming
-  const secondary = [
-    { label: 'My Vault', to: routes.myVault },
-    { label: 'Concierge on WhatsApp', to: routes.concierge },
-  ]
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Menu"
-      className="fixed inset-0 z-50 flex flex-col bg-cream"
-    >
-      <div className="grid h-14 grid-cols-[1fr_auto_1fr] items-center px-6">
-        <button
-          type="button"
-          onClick={onClose}
-          className={cn(utilityLinkClass, 'justify-self-start')}
-        >
-          Close
-        </button>
-        <Wordmark className="text-lg" />
-        <Link
-          to={routes.bag}
-          onClick={onClose}
-          className={cn(utilityLinkClass, 'justify-self-end')}
-        >
-          {bagLabel}
-        </Link>
-      </div>
-      <div className="flex-1 overflow-y-auto px-6">
-        <button
-          type="button"
-          onClick={() => {
-            onClose()
-            onSearch()
-          }}
-          className="flex w-full items-center gap-2 border-b border-ink/25 py-2 text-left text-micro text-muted"
-        >
-          <SearchIcon className="size-3.5" /> Search pieces, houses or a passport Nº
-        </button>
-        <ul className="mt-4 divide-y divide-line">
-          {mainNavigation.map((item) => (
-            <li key={item.label}>
-              <Link
-                to={item.to}
-                onClick={onClose}
-                className="flex items-baseline justify-between py-3"
-              >
-                <span className="font-serif text-2xl text-ink">{item.label}</span>
-                {item.to === routes.shop && next && (
-                  <span className="text-[10px] text-muted">{formatDropLabel(next)} · soon</span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <ul className="mt-6 space-y-2 text-xs">
-          {secondary.map((item) => (
-            <li key={item.label}>
-              <Link to={item.to} onClick={onClose} className="text-ink">
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="bg-espresso px-6 py-4 text-[11px] text-cream/80">
-        List members get 24 hours early.{' '}
-        <Link to={routes.joinList} onClick={onClose} className="text-gold-soft underline">
-          Join the list
-        </Link>
-      </p>
-    </div>
   )
 }

@@ -64,7 +64,7 @@ describe('passports from the API', () => {
         },
         {
           sequence: 2,
-          reason: 'Sold on samwab.com',
+          reason: 'Sold on samwabluxury.com',
           at: '2026-12-02T10:00:00Z',
           entry_hash: '99887766aa',
         },
@@ -95,7 +95,7 @@ describe('passports from the API', () => {
     })
     expect(record.custody.events.map((event) => event.title)).toEqual([
       'Received at intake',
-      'Sold on samwab.com',
+      'Sold on samwabluxury.com',
     ])
     expect(record.custody.summary).toBe('2 recorded hand-overs')
   })

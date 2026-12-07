@@ -16,7 +16,7 @@ export interface PromisePillar {
   id: string
   numeral: string
   eyebrow: string
-  /** Shown on the folded strip, e.g. "Worldwide". */
+  /** Shown on the folded strip, e.g. "Across the US". */
   short: string
   title: string
   body: string

@@ -13,7 +13,7 @@ import type { ConditionGrade, CustodyStatus, MediaDto, PieceDto } from './types'
 
 export interface OwnershipEntryDto {
   sequence: number
-  /** Why the passport changed hands, e.g. "Bought on samwab.com". */
+  /** Why the passport changed hands, e.g. "Bought on samwabluxury.com". */
   reason: string
   at: string
   entry_hash: string
