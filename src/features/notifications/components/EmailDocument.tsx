@@ -297,8 +297,8 @@ function Footer({ url }: { url: (path: string) => string }) {
           ))}
         </p>
         <p style={{ ...small, margin: '12px 0 0', fontSize: 11 }}>
-          Passports only open on samwab.com. Samwab Luxury is not affiliated with any house whose
-          pieces we sell.
+          Passports only open on samwabluxury.com. Samwab Luxury is not affiliated with any house
+          whose pieces we sell.
         </p>
       </td>
     </tr>

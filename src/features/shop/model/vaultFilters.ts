@@ -1,7 +1,8 @@
 import type { Keeper, Product } from '@/features/catalog'
 import { formatPrice } from '@/shared/lib/formatPrice'
 
-export type PriceBand = 'under-1000' | 'under-5000' | '1000-5000' | '5000-10000' | 'over-10000'
+export type PriceBand =
+  'under-1000' | 'under-5000' | 'under-10000' | '1000-5000' | '5000-10000' | 'over-10000'
 export type SortKey = 'newest' | 'price-asc' | 'price-desc'
 
 export interface VaultFilters {
@@ -25,6 +26,7 @@ interface Option<T extends string> {
 export const PRICE_BANDS: Record<PriceBand, { label: string; min: number; max: number }> = {
   'under-1000': { label: 'Under $1,000', min: 0, max: 1_000 },
   'under-5000': { label: 'Under $5,000', min: 0, max: 5_000 },
+  'under-10000': { label: 'Under $10,000', min: 0, max: 10_000 },
   '1000-5000': { label: '$1,000 – $5,000', min: 1_000, max: 5_000 },
   '5000-10000': { label: '$5,000 – $10,000', min: 5_000, max: 10_000 },
   'over-10000': { label: 'Over $10,000', min: 10_000, max: Number.POSITIVE_INFINITY },
@@ -35,12 +37,12 @@ const priceOption = (value: PriceBand): Option<PriceBand> => ({
   label: PRICE_BANDS[value].label,
 })
 
-/** Every band a link may ask for, including "Under $5,000" from the home page's tile. */
+/** Every band a link may ask for: "Under $5,000" (home tile) and "Under $10,000" (phone chips). */
 const ALL_PRICE_OPTIONS = (Object.keys(PRICE_BANDS) as PriceBand[]).map(priceOption)
 
 /** The bands offered in the price menu: side by side, none overlapping. */
 export const PRICE_OPTIONS: readonly Option<PriceBand>[] = ALL_PRICE_OPTIONS.filter(
-  (option) => option.value !== 'under-5000',
+  (option) => option.value !== 'under-5000' && option.value !== 'under-10000',
 )
 
 export const KEEPER_OPTIONS: readonly Option<Keeper>[] = [

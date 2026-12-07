@@ -155,9 +155,9 @@ describe('sign up (E26)', () => {
       'GET /api/v1/me/': () => json({ ...me, email_verified: false }),
       'GET /api/v1/me/addresses/': noAddresses,
     })
-    const member = await createApiAuthService().createAccount('Lagos2026amara')
+    const member = await createApiAuthService().createAccount('Chicago2026amara')
 
-    expect(calls[0]?.body).toEqual({ new_password: 'Lagos2026amara' })
+    expect(calls[0]?.body).toEqual({ new_password: 'Chicago2026amara' })
     // "Verify later" and no name yet: My Vault asks for both.
     expect(member).toMatchObject({ emailVerified: false, needsProfile: true })
   })
@@ -188,7 +188,7 @@ describe('sign in', () => {
       'GET /api/v1/me/addresses/': noAddresses,
     })
     await expect(
-      createApiAuthService().signIn('amara.bello@example.com', 'Lagos2026amara'),
+      createApiAuthService().signIn('amara.bello@example.com', 'Chicago2026amara'),
     ).resolves.toMatchObject({ name: 'Amara Bello', initials: 'AB', emailVerified: true })
   })
 
@@ -234,7 +234,7 @@ describe('sign in', () => {
           401,
         ),
     })
-    await expect(auth.signIn('amara.bello@example.com', 'Lagos2026amara')).rejects.toMatchObject({
+    await expect(auth.signIn('amara.bello@example.com', 'Chicago2026amara')).rejects.toMatchObject({
       code: 'two_step',
     })
 
@@ -296,7 +296,7 @@ describe('finish your profile', () => {
       'GET /api/v1/me/': () => json({ ...me, first_name: 'Amara', last_name: 'Bello' }),
       'GET /api/v1/me/addresses/': noAddresses,
     })
-    await createApiAuthService().saveProfile({ name: 'Amara Bello', shoppingFrom: 'nigeria' })
+    await createApiAuthService().saveProfile({ name: 'Amara Bello' })
     expect(calls[0]?.body).toEqual({ first_name: 'Amara', last_name: 'Bello' })
   })
 })

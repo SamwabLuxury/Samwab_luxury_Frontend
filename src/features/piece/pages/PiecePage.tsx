@@ -1,7 +1,6 @@
 import { notFound, useParams } from '@/shared/router'
 import { CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
 import { useBag } from '@/features/bag'
-import { destinations, useShipping } from '@/features/shipping'
 import { findDropOf, formatDropLabel } from '@/features/drops'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
@@ -13,7 +12,7 @@ import { NumberedSection } from '../components/NumberedSection'
 import { PieceGallery } from '../components/PieceGallery'
 import { PieceSummary } from '../components/PieceSummary'
 import { PricingCard } from '../components/PricingCard'
-import { AbroadScene, SoldScene } from '../components/UnavailableScenes'
+import { SoldScene } from '../components/UnavailableScenes'
 import { VerificationCard } from '../components/VerificationCard'
 import { verificationSteps } from '../data/verification'
 import { usePiece, type LoadedPiece } from '../model/usePiece'
@@ -21,7 +20,6 @@ import { usePiece, type LoadedPiece } from '../model/usePiece'
 export function PiecePage() {
   const { pieceId = '' } = useParams()
   const piece = usePiece(pieceId)
-  const { destination } = useShipping()
 
   if (piece.status === 'not-found') notFound()
   if (piece.status === 'loading') {
@@ -47,10 +45,6 @@ export function PiecePage() {
 
   const { product } = piece
   if (product.status === 'sold') return <SoldScene product={product} />
-  // Partner-held pieces sit outside Nigeria, and pieces aren't shipped into the country.
-  if (destination === 'nigeria' && product.keeper === 'partner') {
-    return <AbroadScene product={product} country={destinations.nigeria.label} />
-  }
   return <PieceView {...piece} />
 }
 

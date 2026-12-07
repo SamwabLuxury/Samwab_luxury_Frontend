@@ -14,7 +14,7 @@ const heroImage = imageAsset(
   'wine',
 )
 const trustPoints = [
-  'Passports only open on samwab.com',
+  'Passports only open on samwabluxury.com',
   'Checked by LegitApp',
   'Every mark photographed',
   'Full refund if it’s ever found not genuine',

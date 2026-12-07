@@ -127,8 +127,8 @@ function Receipt({ order }: { order: Order }) {
             once it’s checked at the vault. You can also change your mind within those 12 hours.
           </p>
           <p className="mt-4 text-muted">
-            Passports open only on samwab.com. Samwab Luxury is not affiliated with any house whose
-            pieces we sell.
+            Passports open only on samwabluxury.com. Samwab Luxury is not affiliated with any house
+            whose pieces we sell.
           </p>
         </footer>
       </article>

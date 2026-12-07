@@ -9,7 +9,7 @@ import { formatPrice } from '@/shared/lib/formatPrice'
 import type { EmailContent, WhatsAppContent } from '../types'
 
 const BRAND = 'Samwab Luxury'
-const WHATSAPP_FOOTER = 'Samwab Luxury · samwab.com'
+const WHATSAPP_FOOTER = 'Samwab Luxury · samwabluxury.com'
 const short = (name: string) => name.split(',')[0] ?? name
 
 export interface MessagePair {

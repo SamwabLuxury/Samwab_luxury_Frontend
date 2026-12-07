@@ -23,8 +23,6 @@ import { demoUser, type PostalAddress, type SessionUser } from '../data/session.
 import { checkPassword } from '../lib/passwordStrength'
 import { toPostalAddress } from './addresses'
 
-export type ShoppingFrom = 'international' | 'nigeria'
-
 export type AuthErrorCode =
   | 'wrong_password'
   | 'no_account'
@@ -47,10 +45,9 @@ export class AuthError extends Error {
   }
 }
 
-/** "Finish your profile": the name for receipts and passports, and the market for prices. */
+/** "Finish your profile": the name for receipts and passports. Prices are always USD. */
 export interface Profile {
   name: string
-  shoppingFrom: ShoppingFrom
 }
 
 /** Seconds before another code may be sent, when the API doesn't say. */
