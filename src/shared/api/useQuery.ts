@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SeedContext, type QuerySeed } from './querySeedContext'
 
 export type QueryResult<T> =
   | { status: 'loading'; data: undefined; error: null; retry: () => void }
@@ -7,6 +8,8 @@ export type QueryResult<T> =
 
 /** Last good answer per key, so going back to a page shows it at once while it refreshes. */
 const cache = new Map<string, unknown>()
+
+const has = (seed: QuerySeed, key: string) => Object.prototype.hasOwnProperty.call(seed, key)
 
 interface Settled<T> {
   key: string
@@ -23,9 +26,12 @@ export function useQuery<T>(
   key: string | null,
   fetcher: (signal: AbortSignal) => Promise<T>,
 ): QueryResult<T> {
+  const seed = useContext(SeedContext)
+  const seedRef = useRef(seed)
   const fetcherRef = useRef(fetcher)
   useLayoutEffect(() => {
     fetcherRef.current = fetcher
+    seedRef.current = seed
   })
 
   const [settled, setSettled] = useState<Settled<T> | null>(null)
@@ -38,6 +44,18 @@ export function useQuery<T>(
   useEffect(() => {
     if (requestId === null) return undefined
     const requestKey = requestId.slice(requestId.indexOf(':') + 1)
+    // The server answered this one moments ago: keep its answer instead of asking again.
+    // A retry, or coming back to the page later, asks the API as usual.
+    // (Several components can read the same key: the first keeps the answer, the others find it.)
+    const seeded = seedRef.current[requestKey]
+    if (
+      requestId.startsWith('0:') &&
+      has(seedRef.current, requestKey) &&
+      (!cache.has(requestKey) || cache.get(requestKey) === seeded)
+    ) {
+      cache.set(requestKey, seeded)
+      return undefined
+    }
     const controller = new AbortController()
     fetcherRef.current(controller.signal).then(
       (data) => {
@@ -53,7 +71,17 @@ export function useQuery<T>(
   }, [requestId])
 
   const current = settled?.key === key ? settled : null
-  const data = (current ? current.data : key === null ? undefined : cache.get(key)) as T | undefined
+  const data = (
+    current
+      ? current.data
+      : key === null
+        ? undefined
+        : cache.has(key)
+          ? cache.get(key)
+          : has(seed, key)
+            ? seed[key]
+            : undefined
+  ) as T | undefined
 
   if (current?.error) return { status: 'error', data, error: current.error, retry }
   if (data !== undefined) return { status: 'success', data, error: null, retry }

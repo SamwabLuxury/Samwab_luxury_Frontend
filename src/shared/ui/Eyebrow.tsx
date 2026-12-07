@@ -4,7 +4,8 @@ import { cn } from '@/shared/lib/cn'
 export type EyebrowTone = 'gold' | 'ink' | 'muted' | 'light'
 
 const tones: Record<EyebrowTone, string> = {
-  gold: 'text-gold',
+  // Gold-deep: the Figma's gold is under 3:1 on cream, too faint for small text (WCAG AA).
+  gold: 'text-gold-deep',
   ink: 'text-ink',
   muted: 'text-muted',
   light: 'text-white/75',
@@ -20,7 +21,11 @@ type EyebrowProps = ComponentPropsWithoutRef<'p'> & {
 export function Eyebrow({ tone = 'gold', as: Component = 'p', className, ...props }: EyebrowProps) {
   return (
     <Component
-      className={cn('text-micro font-medium tracking-[0.18em] uppercase', tones[tone], className)}
+      className={cn(
+        'text-[13px] font-medium tracking-[0.14em] uppercase md:text-micro md:tracking-[0.18em]',
+        tones[tone],
+        className,
+      )}
       {...props}
     />
   )

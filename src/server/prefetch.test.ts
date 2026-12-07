@@ -1,0 +1,88 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { collectSeed, seedDrops, seedVault, toSearchParams } from './prefetch'
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+const drop = (number: number, phase: string) => ({
+  number,
+  name: 'Everyday Classics',
+  description: '',
+  phase,
+  early_access_at: '2026-12-02T00:00:00Z',
+  opens_at: '2026-12-04T00:00:00Z',
+  closes_at: '2026-12-07T05:59:00Z',
+  lot_count: 0,
+  sold_count: 0,
+})
+const page = (results: unknown[], extra = {}) => ({ next: null, previous: null, results, ...extra })
+
+let requested: string[]
+
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_DATA_SOURCE', 'api')
+  vi.stubEnv('SAMWAB_API_ORIGIN', 'https://api.example.test')
+  requested = []
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
+
+function serve(answer: (url: URL) => Response | Promise<Response>) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string, init?: RequestInit) => {
+      const url = new URL(input)
+      requested.push(`${url.pathname}${url.search}`)
+      expect(init).not.toHaveProperty('credentials')
+      return answer(url)
+    }),
+  )
+}
+
+describe('server prefetch', () => {
+  it('reads the drop schedule under the keys useDrops uses, with the lots of the open drop', async () => {
+    serve((url) => {
+      if (url.pathname === '/api/v1/drops/' && url.searchParams.get('phase') === 'closed')
+        return json(page([drop(2, 'closed')]))
+      if (url.pathname === '/api/v1/drops/')
+        return json(page([drop(3, 'open'), drop(4, 'upcoming')]))
+      return json({ ...drop(Number(url.pathname.split('/')[4]), 'open'), lots: [] })
+    })
+    const seed = await collectSeed([seedDrops])
+    expect(Object.keys(seed).sort()).toEqual(['drop:2', 'drop:3', 'drops:closed', 'drops:running'])
+    expect(requested.every((path) => path.startsWith('/api/v1/drops/'))).toBe(true)
+  })
+
+  it('reads the vault for the address, as the shop asks for it', async () => {
+    serve((url) =>
+      url.pathname.endsWith('/facets/')
+        ? json({ total: 3, brands: [{ name: 'Hermès', slug: 'hermes', count: 2 }], categories: [] })
+        : json(page([], { count: 0 })),
+    )
+    const seed = await collectSeed([seedVault(toSearchParams({ designer: 'Hermès', show: '32' }))])
+    expect(Object.keys(seed).sort()).toEqual(['facets:{}', 'listings:{"brand":"hermes"}:32'])
+  })
+
+  it('keeps what came back before the deadline and leaves the rest to the browser', async () => {
+    serve((url) =>
+      url.searchParams.get('phase') === 'closed'
+        ? new Promise<Response>(() => undefined)
+        : json(page([])),
+    )
+    const seed = await collectSeed([seedDrops], 50)
+    expect(Object.keys(seed)).toEqual(['drops:running'])
+  })
+
+  it('asks nothing when the site runs on placeholder data', async () => {
+    vi.stubEnv('NEXT_PUBLIC_DATA_SOURCE', 'mock')
+    serve(() => json(page([])))
+    expect(await collectSeed([seedDrops])).toEqual({})
+    expect(requested).toEqual([])
+  })
+})

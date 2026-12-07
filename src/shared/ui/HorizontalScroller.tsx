@@ -46,7 +46,7 @@ export function HorizontalScroller<T>({
         onScroll={measure}
         className={cn(
           'scrollbar-none flex snap-x gap-3 overflow-x-auto',
-          bleedRight && '-mr-6 md:-mr-10 xl:-mr-[108px]',
+          bleedRight && '-mr-4 md:-mr-10 xl:-mr-[108px]',
         )}
       >
         {items.map((item) => (
@@ -55,9 +55,9 @@ export function HorizontalScroller<T>({
           </li>
         ))}
       </ul>
-      <div aria-hidden className="relative mt-5 h-px bg-line">
+      <div aria-hidden className="relative mt-5 h-0.5 bg-line-gold">
         <div
-          className="absolute inset-y-0 h-0.5 -translate-y-px bg-ink/60"
+          className="absolute inset-y-0 h-[3px] -translate-y-px bg-espresso motion-safe:transition-[left] motion-safe:duration-150"
           style={{ width: `${progress.size * 100}%`, left: `${progress.offset * 100}%` }}
         />
       </div>

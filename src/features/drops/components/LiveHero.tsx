@@ -17,8 +17,9 @@ interface LiveHeroProps {
 }
 
 /**
- * The drop is on sale: the story on a dark panel, one featured lot on the photograph (step
- * through them with the arrows), and every lot in a strip underneath.
+ * The drop is on sale. Phones (Figma 01 · mobile): the photograph fills the screen with the
+ * story over it. Wider screens: the story on a dark panel, one featured lot on the photograph
+ * (step through them with the arrows), and every lot in a strip underneath.
  */
 export function LiveHero({ drop, ctaHref = '#drop' }: LiveHeroProps) {
   const [index, setIndex] = useState(0)
@@ -26,33 +27,62 @@ export function LiveHero({ drop, ctaHref = '#drop' }: LiveHeroProps) {
   const featured = pieces[index]
   const step = (delta: number) => setIndex((index + delta + pieces.length) % pieces.length)
   const closes = formatDropTime(new Date(drop.closesAt))
+  const left = pieces.filter((piece) => piece.status !== 'sold').length
+  const count = spellCount(pieces.length)
+  const cover = pieces[0]?.image
 
   return (
     <section
       aria-label={`${formatDropLabel(drop)}: ${drop.title}`}
-      className="bg-espresso text-cream"
+      className="relative isolate bg-espresso text-cream"
     >
+      {cover && (
+        <div aria-hidden className="absolute inset-0 -z-10 md:hidden">
+          <Media asset={cover} priority className="h-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/0" />
+        </div>
+      )}
       <div className="grid lg:min-h-[560px] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)]">
-        <div className="flex flex-col justify-between px-6 py-12 md:px-10 lg:px-14 lg:py-16">
+        <div className="flex min-h-[600px] flex-col justify-end px-4 pt-12 pb-10 md:min-h-0 md:justify-between md:px-10 md:py-12 lg:px-14 lg:py-16">
           <div>
-            <p className="font-mono text-micro tracking-[0.18em] text-gold-soft uppercase">
+            <p className="text-[13px] tracking-[0.16em] text-cream uppercase md:hidden">
+              {formatDropLabel(drop)} · Open now · {left} of {pieces.length} left
+            </p>
+            <p className="hidden font-mono text-micro tracking-[0.18em] text-gold-soft uppercase md:block">
               {formatDropLabel(drop)} · Now open
             </p>
-            <h1 className="mt-5 max-w-sm font-serif text-5xl leading-[1.02] font-light lg:text-6xl">
+            <h1 className="mt-4 max-w-sm font-serif text-[56px] leading-[1.02] font-light md:mt-5 md:text-5xl lg:text-6xl">
               {drop.title}.
             </h1>
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-cream/75">
-              {capitalise(spellCount(pieces.length))} pieces chosen for the way they’ll be used, not
-              the way they’re photographed.
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-cream/90 md:hidden">
+              {capitalise(count)} pieces. Each one graded, photographed and passported.
+            </p>
+            <p className="mt-5 hidden max-w-sm text-sm leading-relaxed text-cream/75 md:block">
+              {capitalise(count)} pieces chosen for the way they’ll be used, not the way they’re
+              photographed.
             </p>
             <a
               href={ctaHref}
-              className={buttonStyles({ variant: 'light', size: 'sm', className: 'mt-7' })}
+              className={buttonStyles({
+                variant: 'light',
+                size: 'lg',
+                className: 'mt-6 w-full md:hidden',
+              })}
+            >
+              See the {count} pieces
+            </a>
+            <a
+              href={ctaHref}
+              className={buttonStyles({
+                variant: 'light',
+                size: 'sm',
+                className: 'mt-7 hidden md:inline-flex',
+              })}
             >
               Shop the drop
             </a>
           </div>
-          <div className="mt-12 border-t border-cream/15 pt-5">
+          <div className="mt-12 hidden border-t border-cream/15 pt-5 md:block">
             <p className="font-mono text-micro tracking-[0.18em] text-gold-soft uppercase">
               Closes {closes}
             </p>
@@ -61,7 +91,7 @@ export function LiveHero({ drop, ctaHref = '#drop' }: LiveHeroProps) {
         </div>
 
         {featured && (
-          <div className="relative min-h-[420px] overflow-hidden lg:min-h-0">
+          <div className="relative hidden min-h-[420px] overflow-hidden md:block lg:min-h-0">
             <Media asset={featured.image} priority className="absolute inset-0" />
             <Seal
               value="SW"
@@ -162,7 +192,7 @@ function LotStrip({ pieces, active, onSelect }: LotStripProps) {
   // Two copies side by side make the loop seamless; only the first is announced and focusable.
   const copies = [0, 1] as const
   return (
-    <div className="group scrollbar-none overflow-hidden border-t border-cream/10 bg-oxblood py-3 motion-reduce:overflow-x-auto">
+    <div className="group scrollbar-none hidden overflow-hidden border-t border-cream/10 bg-oxblood py-3 motion-reduce:overflow-x-auto md:block">
       <div
         className="flex w-max animate-marquee-right group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:animate-none"
         style={{ '--marquee-duration': `${pieces.length * SECONDS_PER_LOT}s` } as CSSProperties}

@@ -1,5 +1,6 @@
 // Design-system primitives. Domain-agnostic: no feature imports, content comes in via props.
 export { Accordion, type AccordionItem } from './Accordion'
+export { NumberedAccordion, type NumberedAccordionItem } from './NumberedAccordion'
 export { Avatar } from './Avatar'
 export { Badge } from './Badge'
 export { AppleLogo, GoogleLogo } from './BrandLogos'

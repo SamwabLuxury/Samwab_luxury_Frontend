@@ -25,7 +25,11 @@
       {
         "patterns": [
           {
-            "regex": "^@/features/[^/]+/.+",
+            "regex": "^@/features/[^/]+/[^/]+/",
+            "message": "Import a feature through its public API (@/features/<name>, or @/features/<name>/server on the server), not its internals."
+          },
+          {
+            "regex": "^@/features/[^/]+/(index|types)$",
             "message": "Import a feature through its public API (@/features/<name>), not its internals."
           },
           {

@@ -2,6 +2,7 @@
 import { paths } from '@/shared/config'
 import { imageAsset } from '@/shared/ui'
 import type { PromisePillar } from '../components/PromisePanels'
+import type { PromiseStep } from '../components/PromiseList'
 import type { ServicePanel } from '../components/ServiceSplit'
 import type { VaultTile } from '../model/useVaultTiles'
 
@@ -106,12 +107,48 @@ export const promisePillars: readonly PromisePillar[] = [
   },
 ]
 
+/** "Our promise" on phones: what happens to every piece, in order (Figma 01 · mobile). */
+export const promiseSteps: readonly PromiseStep[] = [
+  {
+    id: 'sealed',
+    title: 'Received and sealed',
+    body: 'Every piece arrives under a numbered seal and is opened on camera at our Illinois vault.',
+  },
+  {
+    id: 'graded',
+    title: 'Graded, every mark photographed',
+    body: 'We grade it from New to Fair and photograph every mark, so what you see is what arrives.',
+  },
+  {
+    // The Figma names Entrupy; Samwab authenticates with LegitApp (owners' decision).
+    id: 'checked',
+    title: 'Checked by LegitApp, with a certificate',
+    body: 'LegitApp authenticates every piece before it is listed. Its certificate goes with the passport.',
+  },
+  {
+    id: 'insured',
+    title: 'Insured in our vault until it ships',
+    body: 'It stays insured in our Illinois vault until you collect it or your courier picks it up.',
+  },
+  {
+    id: 'refund',
+    title: 'A full refund if it’s ever found not genuine',
+    body: 'If a piece we sold is ever found not to be genuine, you get every cent back.',
+  },
+]
+
+export const promiseImage = imageAsset(
+  'home/chanel-flap-black.jpg',
+  'A black caviar Chanel Classic Flap',
+  'mist',
+)
+
 export const servicePanels: readonly ServicePanel[] = [
   {
     id: 'sell',
-    eyebrow: 'Selling?',
+    eyebrow: 'Sell with us',
     title: 'Send a piece in.',
-    cta: { label: 'Start a submission', href: '/sell' },
+    cta: { label: 'Start in ten minutes', href: '/sell' },
     image: imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'mist'),
   },
   {

@@ -1,43 +1,9 @@
 import { useMemo } from 'react'
-import {
-  getListingFacets,
-  listListings,
-  toProduct,
-  type ListingFilters,
-  type Product,
-} from '@/features/catalog'
-import { toCents, useQuery } from '@/shared/api'
-import { DEFAULT_FILTERS, PRICE_BANDS, applyFilters, type VaultFilters } from './vaultFilters'
+import { getListingFacets, toProduct, type Product } from '@/features/catalog'
+import { useQuery } from '@/shared/api'
+import { PRICE_BANDS, applyFilters, type VaultFilters } from './vaultFilters'
+import { facetsQuery, listingsQuery, needsClientFiltering } from './vaultQueries'
 import { suggestionCandidates, type VaultResults } from './vaultResults'
-
-/** Ceiling when a filter has to be applied here rather than by the API. */
-const CLIENT_FILTER_LIMIT = 1_000
-
-/**
- * The API filters by one house and a top price. Several houses, "kept by", a lowest price and
- * other sort orders aren't supported there yet, so for those the matching pieces are loaded and
- * filtered here.
- */
-function needsClientFiltering(filters: VaultFilters): boolean {
-  const band = filters.price ? PRICE_BANDS[filters.price] : null
-  return (
-    filters.designers.length > 1 ||
-    filters.keeper !== null ||
-    (band !== null && band.min > 0) ||
-    filters.sort !== DEFAULT_FILTERS.sort
-  )
-}
-
-/** The filters the API applies itself: a top price, a category, "new only" and "this week". */
-function serverSideFilters(filters: VaultFilters): ListingFilters {
-  const band = filters.price ? PRICE_BANDS[filters.price] : null
-  return {
-    ...(band && Number.isFinite(band.max) ? { price_max: toCents(band.max) } : {}),
-    ...(filters.category ? { category: filters.category } : {}),
-    ...(filters.condition === 'new' ? { condition_min: 'new' as const } : {}),
-    ...(filters.fresh === 'week' ? { new_this_week: true } : {}),
-  }
-}
 
 /** Vault results from GET /listings/ and /listings/facets/. */
 export function useApiVaultResults(
@@ -46,21 +12,13 @@ export function useApiVaultResults(
   visibleCount: number,
 ): VaultResults {
   // House counts ignore the house filter, so this also names every house and its slug.
-  const base = serverSideFilters(filters)
-  const baseKey = JSON.stringify(base)
-  const facets = useQuery(`facets:${baseKey}`, (signal) => getListingFacets(base, signal))
-
-  const slugByName = useMemo(
-    () => new Map(facets.data?.brands.map((brand) => [brand.name, brand.slug])),
-    [facets.data],
-  )
+  const facetsPlan = facetsQuery(filters)
+  const facets = useQuery(facetsPlan.key, facetsPlan.fetch)
   const clientSide = needsClientFiltering(filters)
-  const [onlyHouse] = filters.designers
-  const brand = filters.designers.length === 1 && onlyHouse ? slugByName.get(onlyHouse) : undefined
-  const serverFilters: ListingFilters = { ...base, ...(brand ? { brand } : {}) }
-  const limit = clientSide ? CLIENT_FILTER_LIMIT : visibleCount
-  const listingsKey = facets.data ? `listings:${JSON.stringify(serverFilters)}:${limit}` : null
-  const listings = useQuery(listingsKey, (signal) => listListings(serverFilters, limit, signal))
+  const listingsPlan = facets.data ? listingsQuery(filters, visibleCount, facets.data) : null
+  const listings = useQuery(listingsPlan?.key ?? null, (signal) =>
+    listingsPlan ? listingsPlan.fetch(signal) : Promise.reject(new Error('No facets yet')),
+  )
 
   // "See Hermès at any price" needs counts without the price filter.
   const wantsAnyPrice = filters.price !== null && filters.designers.length > 0

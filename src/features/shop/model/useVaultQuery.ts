@@ -7,8 +7,9 @@ import {
   writeFilters,
   type VaultFilters,
 } from './vaultFilters'
+import { PAGE_SIZE, visibleCountFrom } from './vaultQueries'
 
-export const PAGE_SIZE = 4
+export { FIRST_PAGE, PAGE_SIZE } from './vaultQueries'
 
 /**
  * Filter, sort and "show more" state for the vault, kept in the URL so a list can be shared
@@ -18,8 +19,7 @@ export function useVaultQuery() {
   const [params, setParams] = useSearchParams()
   const filters = useMemo(() => parseFilters(params), [params])
 
-  const requested = Number(params.get(PARAM.show))
-  const visibleCount = Number.isInteger(requested) && requested > PAGE_SIZE ? requested : PAGE_SIZE
+  const visibleCount = visibleCountFrom(params)
 
   const setFilters = useCallback(
     (patch: Partial<VaultFilters>) => {

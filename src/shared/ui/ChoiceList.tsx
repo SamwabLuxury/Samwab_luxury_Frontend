@@ -30,7 +30,7 @@ export function ChoiceList<T extends string>({
               type="button"
               onClick={() => onChange(selected ? null : option.value)}
               className={cn(
-                'flex w-full items-center gap-3 px-4 py-1.5 text-left text-xs hover:bg-cream',
+                'flex w-full items-center gap-3 px-4 py-1.5 text-left text-xs hover:bg-cream max-md:min-h-11 max-md:text-[15px]',
                 selected && 'font-medium',
               )}
             >

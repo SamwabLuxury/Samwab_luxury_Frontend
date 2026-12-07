@@ -1,4 +1,6 @@
-import { apiRequest, fetchUpTo, MAX_PAGE_SIZE, type Paginated } from '@/shared/api'
+// Direct imports (not '@/shared/api'): the server runs these too, without React's client code.
+import { apiRequest } from '@/shared/api/client'
+import { fetchUpTo, MAX_PAGE_SIZE, type Paginated } from '@/shared/api/pagination'
 import type {
   BrandDto,
   CategoryDto,

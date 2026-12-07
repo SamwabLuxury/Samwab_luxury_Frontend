@@ -1,7 +1,7 @@
 import { cn } from '@/shared/lib/cn'
 
 export type ButtonVariant = 'primary' | 'light' | 'outline' | 'outline-light' | 'link'
-export type ButtonSize = 'sm' | 'md'
+export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
   'inline-flex items-center justify-center gap-2 rounded-[2px] font-sans font-medium whitespace-nowrap ' +
@@ -19,6 +19,8 @@ const variants: Record<ButtonVariant, string> = {
 const sizes: Record<ButtonSize, string> = {
   sm: 'h-8 px-4 text-[11px]',
   md: 'h-10 px-5 text-xs',
+  /** The full-width buttons of the phone screens (Figma · mobile): 48 px tall, 15 px text. */
+  lg: 'h-12 px-6 text-[15px] font-normal',
 }
 
 export interface ButtonStyleOptions {

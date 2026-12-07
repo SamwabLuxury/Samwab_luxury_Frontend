@@ -14,8 +14,9 @@
   --color-oxblood: #1f0b09;
   --color-gold: #b08a55;
   --color-gold-soft: #d9c4a0;
-  /* Gold for text and small fills on light grounds: #b08a55 is 2.9:1 on cream, this is 4.6:1. */
-  --color-gold-deep: #856840;
+  /* Gold for text and small fills on light grounds: #b08a55 is 2.9:1 on cream; this is 5.3:1 on
+     cream and 4.6:1 on sand (F3: #856840 was 4.0:1 on sand). */
+  --color-gold-deep: #7a5f38;
   --color-ink: #2a201c;
   /* Darkened from the Figma's #7d716a so small grey text passes WCAG AA (4.5:1) on cream and sand. */
   --color-muted: #6b615b;

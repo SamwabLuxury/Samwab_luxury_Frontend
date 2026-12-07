@@ -1,7 +1,7 @@
 import { ProductGrid, type Product } from '@/features/catalog'
 import { isApiError } from '@/shared/api'
 import { pluralize } from '@/shared/lib/text'
-import { Container, TextButton } from '@/shared/ui'
+import { buttonStyles, Container, TextButton } from '@/shared/ui'
 import { useApiVaultResults } from '../model/useApiVaultResults'
 import { PAGE_SIZE, useVaultQuery } from '../model/useVaultQuery'
 import { describeFilters, hasActiveFilters } from '../model/vaultFilters'
@@ -33,23 +33,30 @@ export function VaultSection({ inventory, title = 'The rest of the vault' }: Vau
         : `${pluralize(results.inventoryTotal, 'piece')}, always on sale between drops`
 
   return (
-    <section aria-labelledby="vault-heading" className="pt-20">
+    <section aria-labelledby="vault-heading" className="pt-12 md:pt-20">
       <Container>
-        <h2 id="vault-heading" className="font-serif text-3xl font-normal tracking-tight">
+        <h2
+          id="vault-heading"
+          className="font-serif text-[34px] leading-tight font-normal tracking-tight md:text-3xl md:leading-9"
+        >
           {title}
         </h2>
-        <p className="mt-1.5 font-mono text-[10px] text-muted" aria-live="polite">
+        <p className="mt-1.5 font-mono text-[13px] text-muted md:text-[10px]" aria-live="polite">
           {summary}
         </p>
       </Container>
 
-      <div className="mt-6 border-b border-line pb-4">
+      <div className="mt-5 border-b border-line pb-2 md:mt-6 md:pb-4">
         <Container>
           <FilterBar
             filters={query.filters}
             houses={results.houses}
             onChange={query.setFilters}
             onClear={query.clearFilters}
+            matching={results.matching}
+            countLabel={
+              results.status === 'ready' ? pluralize(results.matching, 'piece') : '\u00a0'
+            }
           />
         </Container>
       </div>
@@ -79,7 +86,26 @@ export function VaultSection({ inventory, title = 'The rest of the vault' }: Vau
           <div className="pt-6 pb-16">
             <ProductGrid products={results.visible} zoomable />
             {remaining > 0 && (
-              <div className="mt-10 text-center">
+              <div className="mt-8 text-center md:hidden">
+                <p className="font-mono text-[13px] text-muted">
+                  Showing {results.visible.length.toLocaleString('en-US')} of{' '}
+                  {results.matching.toLocaleString('en-US')}
+                </p>
+                <button
+                  type="button"
+                  onClick={query.showMore}
+                  className={buttonStyles({
+                    variant: 'outline',
+                    size: 'lg',
+                    className: 'mt-3 w-full',
+                  })}
+                >
+                  Show {Math.min(PAGE_SIZE, remaining)} more
+                </button>
+              </div>
+            )}
+            {remaining > 0 && (
+              <div className="mt-10 hidden text-center md:block">
                 <TextButton size="sm" onClick={query.showMore}>
                   Show {Math.min(PAGE_SIZE, remaining)} more · {remaining.toLocaleString('en-US')}{' '}
                   left

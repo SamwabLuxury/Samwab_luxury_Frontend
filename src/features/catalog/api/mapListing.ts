@@ -2,8 +2,8 @@
  * Turns API listings into the app's `Product`, so cards, grids and the piece page work the same
  * whichever source the data comes from.
  */
-import { fromMoney } from '@/shared/api'
-import type { MediaAsset } from '@/shared/ui'
+import { fromMoney } from '@/shared/api/money'
+import type { MediaAsset } from '@/shared/ui/mediaAsset'
 import type { Grade, Keeper, Product } from '../types'
 import type {
   AuthenticationBasis,

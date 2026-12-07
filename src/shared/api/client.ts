@@ -40,6 +40,20 @@ export function apiUrl(path: string, query: Query = {}): string {
   return `${path}${search ? `?${search}` : ''}`
 }
 
+const onServer = () => typeof window === 'undefined'
+
+/**
+ * Empty in the browser (it calls this site, which forwards to the API). On the server, which
+ * renders public pages with their data, the API's own address: there is no site to be relative to.
+ */
+function serverOrigin(): string {
+  if (!onServer()) return ''
+  return (process.env.SAMWAB_API_ORIGIN ?? 'https://samwab-luxury-backnd.onrender.com').replace(
+    /\/+$/,
+    '',
+  )
+}
+
 function readCookie(name: string): string | undefined {
   return document.cookie
     .split('; ')
@@ -94,10 +108,12 @@ async function send<T>(path: string, options: RequestOptions, freshCsrf: boolean
 
   let response: Response
   try {
-    response = await fetch(apiUrl(path, options.query), {
+    response = await fetch(`${serverOrigin()}${apiUrl(path, options.query)}`, {
       method,
       headers,
-      credentials: 'include',
+      // On the server (a public page rendered for a visitor) there are no cookies to send, and
+      // Cloudflare's fetch refuses the option.
+      ...(onServer() ? { cache: 'no-store' as const } : { credentials: 'include' as const }),
       body: options.body === undefined ? null : JSON.stringify(options.body),
       signal: options.signal ?? null,
     })

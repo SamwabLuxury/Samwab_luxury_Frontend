@@ -1,6 +1,6 @@
 'use client'
 
 import { HomePage } from '@/features/home'
-import { browserOnly } from '../browserOnly'
 
-export const HomeScreen = browserOnly(HomePage)
+/** Rendered on the server with the drop schedule and the vault's categories (F3). */
+export const HomeScreen = HomePage

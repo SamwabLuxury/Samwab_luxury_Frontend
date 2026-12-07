@@ -1,6 +1,6 @@
 'use client'
 
 import { ShopPage } from '@/features/shop'
-import { browserOnly } from '../browserOnly'
 
-export const ShopScreen = browserOnly(ShopPage)
+/** Rendered on the server with the open drop and the vault's first pieces (F3). */
+export const ShopScreen = ShopPage
