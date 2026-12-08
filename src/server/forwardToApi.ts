@@ -46,7 +46,19 @@ function upstreamHeaders(request: Request, origin: string): Headers {
   return headers
 }
 
-function downstreamHeaders(upstream: Response): Headers {
+/**
+ * The backend says how long an answer may be kept (backend E37: `public, max-age=30` for the
+ * shop, `private, no-cache` for anything personal). Its word stands for a plain successful read
+ * that sets no cookie; everything else is `no-store`, as before.
+ */
+function cacheControl(upstream: Response, method: string): string {
+  const said = upstream.headers.get('cache-control')
+  const plainRead = (method === 'GET' || method === 'HEAD') && upstream.status === 200
+  if (!said || !plainRead || upstream.headers.getSetCookie().length > 0) return 'no-store'
+  return said
+}
+
+function downstreamHeaders(upstream: Response, method: string): Headers {
   const headers = new Headers()
   upstream.headers.forEach((value, name) => {
     // The body below is already decoded; let the platform encode it again.
@@ -61,7 +73,7 @@ function downstreamHeaders(upstream: Response): Headers {
       isLocalDevelopment() ? cookie.replace(/;\s*domain=[^;]*/i, '') : cookie,
     )
   }
-  headers.set('cache-control', 'no-store')
+  headers.set('cache-control', cacheControl(upstream, method))
   return headers
 }
 
@@ -94,6 +106,6 @@ export async function forwardToApi(request: Request): Promise<Response> {
   return new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
-    headers: downstreamHeaders(upstream),
+    headers: downstreamHeaders(upstream, request.method),
   })
 }

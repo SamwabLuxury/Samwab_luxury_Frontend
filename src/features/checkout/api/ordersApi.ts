@@ -5,6 +5,7 @@
  */
 import type { PieceDto } from '@/features/catalog'
 import { apiRequest, fetchUpTo, type Money } from '@/shared/api'
+import type { DeliveryCode } from './deliveryChoices'
 
 export type OrderStatusDto =
   | 'pending_payment'
@@ -136,8 +137,10 @@ export interface NewOrderDto {
   /** Every piece in the bag, in the order shown (1 to 10, each once). Never send a price. */
   listing_ids: string[]
   payment_option: 'pay_in_full'
-  delivery_choice: 'buyer_courier'
-  shipping_address_id: string
+  /** One of `GET /api/v1/delivery-choices/` (backend E37). */
+  delivery_choice: DeliveryCode
+  /** Needed when the choice says `needs_address` (her own courier); left out otherwise. */
+  shipping_address_id?: string
   acquisition_source?: AcquisitionSource
 }
 

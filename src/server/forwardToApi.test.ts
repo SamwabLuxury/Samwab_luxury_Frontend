@@ -89,6 +89,48 @@ describe('forwardToApi', () => {
     expect(response.headers.get('content-encoding')).toBeNull()
   })
 
+  it('keeps the backend’s cache rule for a public read (backend E37)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      backendAnswer({
+        headers: { 'cache-control': 'public, max-age=30, stale-while-revalidate=60' },
+      }),
+    )
+    const response = await forwardToApi(new Request('https://samwabluxury.com/api/v1/listings/'))
+    expect(response.headers.get('cache-control')).toBe(
+      'public, max-age=30, stale-while-revalidate=60',
+    )
+  })
+
+  it('keeps a private answer private', async () => {
+    fetchMock.mockResolvedValueOnce(
+      backendAnswer({ headers: { 'cache-control': 'private, no-cache' } }),
+    )
+    const response = await forwardToApi(new Request('https://samwabluxury.com/api/v1/drops/3/'))
+    expect(response.headers.get('cache-control')).toBe('private, no-cache')
+  })
+
+  it('never keeps an answer the backend says nothing about', async () => {
+    fetchMock.mockResolvedValueOnce(backendAnswer({}))
+    const response = await forwardToApi(new Request('https://samwabluxury.com/api/v1/me/'))
+    expect(response.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('never keeps the answer to a change or an error', async () => {
+    fetchMock.mockResolvedValueOnce(
+      backendAnswer({ headers: { 'cache-control': 'public, max-age=30' } }),
+    )
+    const posted = await forwardToApi(
+      new Request('https://samwabluxury.com/api/v1/listings/', { method: 'POST', body: '{}' }),
+    )
+    expect(posted.headers.get('cache-control')).toBe('no-store')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response('{}', { status: 404, headers: { 'cache-control': 'public, max-age=30' } }),
+    )
+    const missing = await forwardToApi(new Request('https://samwabluxury.com/api/v1/x/'))
+    expect(missing.headers.get('cache-control')).toBe('no-store')
+  })
+
   it('hands redirects back to the browser', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(null, { status: 302, headers: { location: '/admin/login/' } }),
