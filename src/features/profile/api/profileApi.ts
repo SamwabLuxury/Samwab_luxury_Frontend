@@ -21,6 +21,8 @@ export interface ProfileDto {
   billing_address: string | null
   /** Brand slugs, A to Z. */
   followed_houses: string[]
+  /** When she joined (backend E37); missing from a backend before E37. */
+  date_joined?: string
 }
 
 export type ProfilePatchDto = Partial<

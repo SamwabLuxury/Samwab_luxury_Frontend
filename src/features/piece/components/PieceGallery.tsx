@@ -183,9 +183,16 @@ function LookCloser({ title, shots, active, onSelect, onClose }: LookCloserProps
         <p className="text-[13px] tracking-[0.14em] text-muted uppercase md:mt-8 md:text-[10px]">
           Detail {two(active + 1)} / {two(shots.length)}
         </p>
-        <h2 aria-live="polite" className="mt-3 font-serif text-[40px] leading-tight font-normal">
-          {shot.caption}
-        </h2>
+        {shot.untitled ? (
+          // A photo staff haven't named: the count above says which one it is.
+          <h2 aria-live="polite" className="sr-only">
+            {shot.caption}
+          </h2>
+        ) : (
+          <h2 aria-live="polite" className="mt-3 font-serif text-[40px] leading-tight font-normal">
+            {shot.caption}
+          </h2>
+        )}
         {shot.note && (
           <p className="mt-3 font-serif text-[22px] leading-snug text-ink/80 md:text-lg">
             {shot.note}

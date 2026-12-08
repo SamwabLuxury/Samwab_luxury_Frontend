@@ -24,6 +24,7 @@ import { PieceGallery } from '../components/PieceGallery'
 import { DescriptionSheet, SizeGuideSheet } from '../components/PieceSheets'
 import { BuyBar, PieceSummary } from '../components/PieceSummary'
 import { PricingCard } from '../components/PricingCard'
+import { houseAndName } from '../lib/pieceName'
 import { SoldScene } from '../components/UnavailableScenes'
 import { VerificationCard } from '../components/VerificationCard'
 import { verificationSteps } from '../data/verification'
@@ -79,7 +80,9 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
   const numeral = (section: string) => ['I', 'II', 'III'][shown.indexOf(section)] ?? ''
   const shortName = product.name.split(',')[0] ?? product.name
   const lotLabel = details.lot ? `Lot ${padNumber(details.lot.number)}` : null
-  const eyebrow = [lotLabel, `${product.designer} ${shortName}`].filter(Boolean).join(' · ')
+  const eyebrow = [lotLabel, houseAndName(product.designer, product.name)]
+    .filter(Boolean)
+    .join(' · ')
   const passportHref = paths.custodyRecord(product.passportCode ?? product.id)
 
   function buyNow() {

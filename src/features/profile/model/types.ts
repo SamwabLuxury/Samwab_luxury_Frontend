@@ -16,6 +16,8 @@ export interface ProfileData {
   /** Brand slugs. */
   followedHouses: readonly string[]
   twoStepOn: boolean
+  /** ISO time she joined, for "Member since"; null if the API doesn't say. */
+  joinedAt: string | null
 }
 
 export interface ProfilePatch {

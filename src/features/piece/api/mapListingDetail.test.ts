@@ -28,6 +28,19 @@ describe('toPieceDetails', () => {
     expect(details.pricing.headline).toContain('4 sales')
   })
 
+  it('marks a photo staff gave no name or note, so Look closer shows no title (D106)', () => {
+    const named = details.gallery[1]?.id
+    const photos = kellyListing.piece.media.map((media) =>
+      media.id === named ? { ...media, label: 'Clasp' } : { ...media, label: null, caption: null },
+    )
+    const listing = { ...kellyListing, piece: { ...kellyListing.piece, media: photos } }
+    const [first, second] = toPieceDetails(listing, toProduct(listing)).gallery
+
+    expect(first).toMatchObject({ caption: 'Photo 1', untitled: true })
+    expect(second?.untitled).toBeUndefined()
+    expect(second?.caption).toBe('Clasp')
+  })
+
   it('has no condition map until the API says where flaws are', () => {
     expect(details.marks).toEqual([])
   })
