@@ -1,10 +1,11 @@
 import { Link } from '@/shared/router'
 import { GradeSeal, type Product } from '@/features/catalog'
-import { formatDropLabel, type Drop } from '@/features/drops'
+import { formatDropLabel, formatDropTime, type Drop } from '@/features/drops'
 import { routes } from '@/shared/config'
-import { formatCompactPrice } from '@/shared/lib/formatPrice'
+import { cn } from '@/shared/lib/cn'
+import { formatPrice } from '@/shared/lib/formatPrice'
 import { padNumber } from '@/shared/lib/text'
-import { Button, buttonStyles, DescriptionList, Eyebrow, Price } from '@/shared/ui'
+import { Button, buttonStyles, ChevronRightIcon, DescriptionList, Eyebrow } from '@/shared/ui'
 import type { PieceDetails } from '../types'
 
 interface PieceSummaryProps {
@@ -13,90 +14,136 @@ interface PieceSummaryProps {
   drop: Drop | undefined
   inBag: boolean
   onAddToBag: () => void
+  onDescription: () => void
+  /** Absent when nothing about its size is known. */
+  onSizeGuide?: (() => void) | undefined
 }
 
-/** Everything needed to decide: lot, name, grade, story, price against its fair range, details. */
-export function PieceSummary({ product, details, drop, inBag, onAddToBag }: PieceSummaryProps) {
+/**
+ * Everything needed to decide: lot, name, grade, story, price against recent sales, the lot
+ * record (Figma 03). On phones "Buy now" sits in a bar at the foot of the screen (BuyBar).
+ */
+export function PieceSummary({
+  product,
+  details,
+  drop,
+  inBag,
+  onAddToBag,
+  onDescription,
+  onSizeGuide,
+}: PieceSummaryProps) {
   const isSold = product.status === 'sold'
   const verifiedOnArrival = product.keeper === 'partner'
+  const markCount = details.marks.length
 
   return (
     <div>
       {details.lot && (
-        <p className="flex items-baseline gap-1 font-serif text-ink">
-          <span className="text-sm">Nº</span>
-          <span className="text-5xl leading-none">{padNumber(details.lot.number)}</span>
+        <p className="flex items-baseline gap-2 font-serif text-ink">
+          <span className="font-sans text-[13px] tracking-[0.14em] text-muted uppercase md:text-[10px]">
+            Lot
+          </span>
+          <span className="text-[64px] leading-none md:text-5xl">
+            {padNumber(details.lot.number)}
+          </span>
         </p>
       )}
-      <p className="mt-2 text-[10px] text-muted">
+      <p className="mt-3 text-[13px] tracking-[0.12em] text-muted uppercase md:mt-2 md:text-[10px]">
         {drop
-          ? `${formatDropLabel(drop)} · ${drop.title}${details.lot ? ` · lot ${details.lot.number} of ${details.lot.of}` : ''}`
+          ? `From ${formatDropLabel(drop)} · presented live ${formatDropTime(new Date(drop.opensAt), 'short')}`
           : product.provenance}
       </p>
 
-      <Eyebrow tone="ink" className="mt-4">
+      <Eyebrow
+        tone="ink"
+        className="mt-4 max-md:text-[22px] max-md:font-normal max-md:tracking-normal max-md:normal-case"
+      >
         {product.designer}
       </Eyebrow>
-      <h1 className="mt-1 font-serif text-4xl leading-tight font-normal tracking-tight md:text-5xl">
+      <h1 className="mt-1 font-serif text-[44px] leading-[1.05] font-normal tracking-tight md:text-5xl md:leading-tight">
         {product.name.split(',')[0]}
       </h1>
-      <p className="mt-1 font-serif text-lg text-muted italic">{details.subtitle}</p>
+      <p className="mt-1 font-serif text-[24px] text-muted md:text-lg md:italic">
+        {details.subtitle}
+      </p>
 
       <div className="mt-4 flex items-center gap-3">
         <GradeSeal grade={product.grade} />
-        <p className="text-[11px] leading-tight">
+        <p className="text-[15px] leading-tight md:text-[11px]">
           <span className="block text-ink">{product.grade}</span>
-          {details.marks.length > 0 && (
-            <span className="block text-muted">{details.marks.length} marks, each on the map</span>
+          {markCount > 0 && (
+            <span className="block text-muted">{markCount} marks, all photographed</span>
           )}
         </p>
       </div>
 
-      <p className="mt-4 text-xs leading-relaxed text-ink/80">{details.description}</p>
+      <p className="mt-4 text-[15px] leading-relaxed text-ink/80 md:text-xs">
+        {details.description}
+      </p>
 
       <div className="mt-6 flex items-end justify-between gap-4 border-t border-line pt-4">
         <div>
-          <p className="text-[10px] text-muted">Price</p>
+          <p className="text-[13px] tracking-[0.12em] text-muted uppercase md:text-[10px] md:tracking-normal md:normal-case">
+            Price
+          </p>
           {isSold ? (
             <p className="font-serif text-2xl text-muted">Sold</p>
           ) : (
-            <Price amount={product.price} currency={product.currency} className="text-2xl" />
+            <p className="font-mono text-[26px] leading-tight whitespace-nowrap text-ink md:font-sans md:text-2xl md:font-medium">
+              {formatPrice(product.price, product.currency)}{' '}
+              <span className="md:text-[0.7em] md:font-normal md:text-muted">
+                {product.currency}
+              </span>
+            </p>
           )}
         </div>
         {/* A range needs recent sales; without them low and high are just the price. */}
         {product.fairPrice.low !== product.fairPrice.high && (
-          <p className="text-right text-[10px] text-muted">
-            Fair price for this piece
-            <span className="block font-mono text-ink">
-              {formatCompactPrice(product.fairPrice.low)} –{' '}
-              {formatCompactPrice(product.fairPrice.high)}
+          <p className="text-right text-[13px] tracking-[0.12em] text-muted uppercase md:text-[10px] md:tracking-normal md:normal-case">
+            Recent sales{product.grade ? `, ${product.grade}` : ''}
+            <span className="block font-mono text-[15px] tracking-normal text-ink normal-case md:text-[11px]">
+              {formatPrice(product.fairPrice.low)} – {formatPrice(product.fairPrice.high)}
             </span>
           </p>
         )}
       </div>
 
-      {!isSold &&
-        (inBag ? (
-          <Link
-            to={routes.bag}
-            className={buttonStyles({ variant: 'outline', className: 'mt-4 h-11 w-full' })}
-          >
-            In your bag · View bag
-          </Link>
-        ) : (
-          <Button className="mt-4 h-11 w-full" onClick={onAddToBag}>
-            Add to bag
-          </Button>
-        ))}
-      <p className="mt-2 text-[10px] text-muted">
-        Held for you for 15 minutes once it’s in your bag. Full refund if a check ever fails.
+      <div
+        className={cn(
+          'mt-4 grid border-y border-line',
+          onSizeGuide ? 'grid-cols-2 divide-x divide-line' : 'grid-cols-1',
+        )}
+      >
+        <SheetButton onClick={onDescription}>Description</SheetButton>
+        {onSizeGuide && <SheetButton onClick={onSizeGuide}>Size guide</SheetButton>}
+      </div>
+
+      {!isSold && (
+        <div className="hidden md:block">
+          {inBag ? (
+            <Link
+              to={routes.bag}
+              className={buttonStyles({ variant: 'outline', className: 'mt-4 h-11 w-full' })}
+            >
+              In your bag · View bag
+            </Link>
+          ) : (
+            <Button className="mt-4 h-11 w-full" onClick={onAddToBag}>
+              Add to bag
+            </Button>
+          )}
+        </div>
+      )}
+      <p className="mt-3 text-[15px] text-muted md:mt-2 md:text-[10px]">
+        Paid in full at checkout. Held for you for 15 minutes once it’s in your bag; a full refund
+        if a check ever fails.
       </p>
 
       {verifiedOnArrival && (
-        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-line text-[10px]">
+        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-[2px] bg-line text-[13px] md:text-[10px]">
           <div className="bg-sand/70 p-3">
             <dt className="text-ink">Before it ships</dt>
-            <dd className="mt-1 text-muted">Sent to Vault 1, checked by LegitApp and graded.</dd>
+            <dd className="mt-1 text-muted">Sent to our vault, checked by LegitApp and graded.</dd>
           </div>
           <div className="bg-sand/70 p-3">
             <dt className="text-ink">If a check fails</dt>
@@ -105,17 +152,61 @@ export function PieceSummary({ product, details, drop, inBag, onAddToBag }: Piec
         </dl>
       )}
 
-      <Eyebrow tone="ink" className="mt-8">
-        The details
+      <Eyebrow tone="muted" className="mt-8">
+        Lot record
       </Eyebrow>
       <DescriptionList
-        className="mt-2"
+        className="mt-2 max-md:[&_dd]:text-[15px] max-md:[&_dt]:text-[13px] max-md:[&_dt]:tracking-[0.12em] max-md:[&_dt]:uppercase"
         items={
           product.vaultLocation
             ? [...details.specs, { label: 'In the vault', value: product.vaultLocation }]
             : details.specs
         }
       />
+    </div>
+  )
+}
+
+function SheetButton({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="flex min-h-14 items-center justify-between gap-2 px-1 text-[15px] text-ink not-first:pl-4 first:pl-0 md:min-h-11 md:text-xs"
+    >
+      {children}
+      <ChevronRightIcon aria-hidden className="size-4 text-muted" />
+    </button>
+  )
+}
+
+interface BuyBarProps {
+  price: number
+  currency: string
+  inBag: boolean
+  onBuy: () => void
+}
+
+/**
+ * Phones: "Buy now · $14,200" stays at the foot of the screen, above the tab bar (Figma 03 ·
+ * mobile). "Make an offer" waits for offers (build E36, owners' question 1).
+ */
+export function BuyBar({ price, currency, inBag, onBuy }: BuyBarProps) {
+  return (
+    <div className="fixed inset-x-0 bottom-tab-bar z-20 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur md:hidden">
+      {inBag ? (
+        <Link
+          to={routes.bag}
+          className={buttonStyles({ variant: 'outline', size: 'lg', className: 'w-full' })}
+        >
+          In your bag · View bag
+        </Link>
+      ) : (
+        <Button size="lg" className="w-full" onClick={onBuy}>
+          Buy now · {formatPrice(price, currency)}
+        </Button>
+      )}
     </div>
   )
 }

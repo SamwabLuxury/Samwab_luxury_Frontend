@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { collectSeed, seedDrops, seedVault, toSearchParams } from './prefetch'
+import { collectSeed, seedDrops, seedPiece, seedVault, toSearchParams } from './prefetch'
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -77,6 +77,14 @@ describe('server prefetch', () => {
     )
     const seed = await collectSeed([seedDrops], 50)
     expect(Object.keys(seed)).toEqual(['drops:running'])
+  })
+
+  it('seeds a piece page with the listing it already has, then its passport', async () => {
+    serve((url) => json({ public_code: 'K28-0042', requested: url.pathname }))
+    const listing = { id: 'abc', piece: { passport_code: 'K28-0042' } }
+    const seed = await collectSeed([seedPiece('abc', listing as never)])
+    expect(Object.keys(seed).sort()).toEqual(['listing:abc', 'passport-record:k28-0042'])
+    expect(requested).toEqual(['/api/v1/passports/K28-0042/'])
   })
 
   it('asks nothing when the site runs on placeholder data', async () => {

@@ -9,7 +9,7 @@ import { fromMoney } from '@/shared/api'
 import { formatShortDate, parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { pluralize } from '@/shared/lib/text'
-import type { GalleryShot, PieceDetails, PricingBreakdown } from '../types'
+import type { GalleryShot, Measurement, PieceDetails, PricingBreakdown, SizeGuide } from '../types'
 
 const gradeWords: Record<ConditionGrade, string> = {
   new: 'new',
@@ -50,6 +50,29 @@ function pricingFrom(listing: ListingDetailDto): PricingBreakdown {
   }
 }
 
+/** Measurements staff record in a piece's attributes (centimetres), in the size guide's order. */
+const MEASUREMENTS: readonly [string[], string][] = [
+  [['length_cm', 'width_cm'], 'Length'],
+  [['height_cm'], 'Height'],
+  [['depth_cm'], 'Depth'],
+  [['handle_drop_cm'], 'Handle drop'],
+  [['strap_drop_cm'], 'Strap drop'],
+]
+
+/** The size guide from the piece's size label and measured attributes; none when it has neither. */
+export function sizeGuideFrom(
+  sizeLabel: string | null | undefined,
+  attributes: Record<string, unknown> | undefined,
+): SizeGuide | undefined {
+  const measurements: Measurement[] = []
+  for (const [keys, label] of MEASUREMENTS) {
+    const value = keys.map((key) => attributes?.[key]).find((item) => typeof item === 'number')
+    if (typeof value === 'number' && value > 0) measurements.push({ label, cm: value })
+  }
+  const label = sizeLabel?.trim() || null
+  return label || measurements.length > 0 ? { label, measurements } : undefined
+}
+
 /** Builds the piece page's details from an API listing. */
 export function toPieceDetails(listing: ListingDetailDto, product: Product): PieceDetails {
   const { piece } = listing
@@ -57,6 +80,8 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
   const gallery: GalleryShot[] = photos.map((photo, index) => ({
     id: photo.id,
     caption: photo.label || photo.caption || `Photo ${index + 1}`,
+    // With a label as its title, the caption says what to look at.
+    ...(photo.label && photo.caption ? { note: photo.caption } : {}),
     asset: toMediaAsset(photo, 'medium'),
   }))
   const conditionPhoto = piece.media.find((media) => media.kind === 'condition') ?? photos[0]
@@ -73,5 +98,10 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
     marks: [],
     pricing: pricingFrom(listing),
     specs: piece.lot_record,
+    ...optional('size', sizeGuideFrom(piece.size_label, piece.attributes)),
   }
+}
+
+function optional<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
+  return (value === undefined ? {} : { [key]: value }) as { [P in K]?: V }
 }

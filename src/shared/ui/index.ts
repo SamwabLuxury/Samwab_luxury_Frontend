@@ -30,6 +30,7 @@ export {
   EyeOffIcon,
   FilterIcon,
   GridIcon,
+  HeartIcon,
   HomeIcon,
   LaptopIcon,
   LockIcon,
@@ -39,6 +40,7 @@ export {
   PhoneIcon,
   PlusIcon,
   SearchIcon,
+  ShareIcon,
   ShieldCheckIcon,
 } from './icons'
 export { ImageBanner, type ImageBannerSize } from './ImageBanner'

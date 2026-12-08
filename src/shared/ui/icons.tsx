@@ -204,3 +204,23 @@ export function MailIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function HeartIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path
+        d="M8 13.2S2.5 10 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3C13.5 10 8 13.2 8 13.2Z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function ShareIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <path d="M8 2.5v8M5 5.5l3-3 3 3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.5 8.5v4.5h9V8.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}

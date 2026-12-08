@@ -8,6 +8,8 @@
  */
 import { dropKeys, dropsShownInDetail, getDrop, listDrops } from '@/features/drops/server'
 import { facetsQuery, listingsQuery, parseFilters, visibleCountFrom } from '@/features/shop/server'
+import { getPassport, type ListingDetailDto } from '@/features/catalog/server'
+import { pieceKeys } from '@/features/piece/server'
 import type { QuerySeed } from '@/shared/api/QuerySeed'
 
 /** Long enough for an awake backend to answer twice in a row; short enough not to be noticed. */
@@ -91,4 +93,16 @@ export function toSearchParams(
     }
   }
   return params
+}
+
+/**
+ * A piece page: the listing its metadata already read (no second request), then its passport
+ * (who checked it, condition, custody), as `usePiece` reads them.
+ */
+export function seedPiece(pieceId: string, listing: ListingDetailDto): PrefetchTask {
+  return async (put, signal) => {
+    put(pieceKeys.listing(pieceId), listing)
+    const code = listing.piece.passport_code
+    if (code) put(pieceKeys.passport(code), await getPassport(code, signal))
+  }
 }

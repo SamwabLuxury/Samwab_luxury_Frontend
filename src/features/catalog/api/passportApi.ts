@@ -3,7 +3,9 @@
  * custody records the passport card, custody card and Verify page draw. Shapes are copied from
  * the API's OpenAPI schema.
  */
-import { apiRequest, isApiError } from '@/shared/api'
+// Direct imports (not '@/shared/api'): the server reads passports too (src/server/prefetch.ts).
+import { apiRequest } from '@/shared/api/client'
+import { isApiError } from '@/shared/api/errors'
 import { formatShortDate } from '@/shared/lib/date'
 import type { MediaAsset } from '@/shared/ui'
 import type { CustodyEvent, PassportStamp, PieceRecord } from '../record/types'

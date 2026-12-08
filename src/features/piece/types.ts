@@ -3,6 +3,8 @@ import type { MediaAsset } from '@/shared/ui'
 export interface GalleryShot {
   id: string
   caption: string
+  /** What to look at in it, e.g. "Shallow; the grain still runs through the letters." */
+  note?: string
   asset: MediaAsset
   /** Tailwind object-position class to frame a detail of the photo, e.g. "object-[30%_80%]". */
   focus?: string
@@ -44,6 +46,18 @@ export interface VerificationStep {
   body: string
 }
 
+/** A measurement for the size guide, in centimetres ("Length 28"). */
+export interface Measurement {
+  label: string
+  cm: number
+}
+
+export interface SizeGuide {
+  /** The size as the house names it, e.g. "28" or "28 cm"; null when it has none. */
+  label: string | null
+  measurements: readonly Measurement[]
+}
+
 export interface PieceDetails {
   /** Position in its drop, e.g. lot 1 of 8. Absent for vault pieces. */
   lot?: { number: number; of: number }
@@ -55,6 +69,8 @@ export interface PieceDetails {
   marks: readonly ConditionMark[]
   pricing: PricingBreakdown
   specs: readonly { label: string; value: string }[]
+  /** For "Size guide"; absent when nothing about its size is known. */
+  size?: SizeGuide
   /** Shipping or legal restriction shown as a bar under the header (exotic materials). */
   notice?: string
 }

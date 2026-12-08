@@ -13,17 +13,20 @@ export function NumberedSection({ numeral, eyebrow, title, children }: NumberedS
   return (
     <Section className="border-t border-line">
       <div className="flex items-start gap-4">
-        <span aria-hidden className="font-serif text-3xl leading-none text-ink">
+        <span
+          aria-hidden
+          className="mt-7 font-serif text-[52px] leading-none text-ink md:mt-0 md:text-3xl"
+        >
           {numeral}
         </span>
         <div>
           <Eyebrow tone="muted">{eyebrow}</Eyebrow>
-          <h2 className="mt-1 font-serif text-2xl font-normal tracking-tight md:text-3xl">
+          <h2 className="mt-2 font-serif text-[38px] leading-[1.15] font-normal tracking-tight md:mt-1 md:text-3xl md:leading-tight">
             {title}
           </h2>
         </div>
       </div>
-      <div className="mt-10">{children}</div>
+      <div className="mt-8 md:mt-10">{children}</div>
     </Section>
   )
 }
