@@ -62,7 +62,7 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
 
         {user ? (
           <Link
-            to={routes.account}
+            to={routes.profile}
             onClick={onClose}
             className="flex min-h-16 items-center gap-3 rounded-sm bg-sand px-3.5"
           >

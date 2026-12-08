@@ -40,6 +40,9 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.status, frame: 'site', Screen: screens.StatusScreen },
   { path: routes.track, frame: 'site', Screen: screens.TrackScreen },
   { path: routes.myVault, frame: 'site', Screen: screens.MyVaultScreen },
+  { path: routes.profile, frame: 'site', Screen: screens.ProfileScreen },
+  { path: routes.profileEdit, frame: 'site', Screen: screens.EditProfileScreen },
+  { path: routes.profileSecurity, frame: 'site', Screen: screens.SecurityScreen },
   { path: routes.account, frame: 'site', Screen: screens.AccountScreen },
   { path: routes.myVaultPiece, frame: 'site', Screen: screens.MyVaultPieceScreen },
   { path: routes.myVaultVerify, frame: 'site', Screen: screens.MyVaultVerifyScreen },
@@ -63,7 +66,7 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.devNotifications, frame: 'bare', Screen: NotificationsPreviewPage },
   { path: '/account/orders/:orderId', redirect: (p) => `/orders/${p.orderId ?? ''}` },
   { path: '/drops/:number', redirect: () => routes.home },
-  { path: routes.settings, redirect: () => routes.account },
+  { path: routes.settings, redirect: () => routes.profileSecurity },
 ]
 
 function match(pattern: string, pathname: string): Record<string, string> | null {

@@ -14,7 +14,7 @@ export function SelectInput({ options, placeholder, className, ...props }: Selec
     <div className="relative">
       <select
         className={cn(
-          'h-10 w-full appearance-none rounded-[2px] border border-line bg-white pr-9 pl-3 text-xs text-ink',
+          'h-12 w-full appearance-none rounded-[2px] border border-ink/60 bg-white pr-9 pl-4 text-base text-ink md:h-10 md:border-line md:pl-3 md:text-xs',
           'focus:border-gold focus:outline-none',
           className,
         )}

@@ -177,3 +177,30 @@ export function ChatIcon(props: IconProps) {
     </svg>
   )
 }
+
+export function LaptopIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <rect x="3" y="3.5" width="10" height="7" rx="0.75" />
+      <path d="M1.5 12.5h13" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function PhoneIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <rect x="4.5" y="1.5" width="7" height="13" rx="1.25" />
+      <path d="M7.25 12.25h1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function MailIcon(props: IconProps) {
+  return (
+    <svg {...defaults} {...props}>
+      <rect x="2" y="3.5" width="12" height="9" rx="0.75" />
+      <path d="m2.5 4.5 5.5 4.25 5.5-4.25" strokeLinejoin="round" />
+    </svg>
+  )
+}

@@ -24,7 +24,7 @@ export function Field({ label, hint, error, children, className }: FieldProps) {
     <div className={className}>
       <label
         htmlFor={id}
-        className="mb-1.5 block text-[10px] font-medium tracking-[0.14em] text-ink uppercase"
+        className="mb-2 block text-[13px] font-medium tracking-[0.14em] text-ink uppercase md:mb-1.5 md:text-[10px]"
       >
         {label}
       </label>
@@ -37,7 +37,7 @@ export function Field({ label, hint, error, children, className }: FieldProps) {
         <p
           id={noteId}
           role={error ? 'alert' : undefined}
-          className={cn('mt-1.5 text-[10px]', error ? 'text-danger' : 'text-muted')}
+          className={cn('mt-1.5 text-[13px] md:text-[10px]', error ? 'text-danger' : 'text-muted')}
         >
           {note}
         </p>

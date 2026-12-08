@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-/** Kept for “Settings and security” until its own screens are built. */
+/** The old "Settings and security" address: sign-in and security now live with the profile. */
 export default function Page() {
-  redirect('/account')
+  redirect('/my-vault/profile/security')
 }
