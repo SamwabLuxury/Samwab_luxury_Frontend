@@ -177,6 +177,16 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
       { label: 'Custody', value: 'Vault 1, Illinois' },
       { label: 'Passport', value: 'Nº 0042 17' },
     ],
+    size: {
+      label: '28',
+      measurements: [
+        { label: 'Length', cm: 28 },
+        { label: 'Height', cm: 22 },
+        { label: 'Depth', cm: 10 },
+        { label: 'Handle drop', cm: 8 },
+        { label: 'Strap drop', cm: 40 },
+      ],
+    },
   }),
   'arco-tote-cognac': (product) => ({
     ...deriveDetails(product),

@@ -18,6 +18,7 @@ export function TeaserHero({ drop, image }: HeroProps) {
   const opensAt = new Date(drop.opensAt)
   return (
     <ImageBanner
+      phoneInset
       image={image}
       imageClassName="scale-110 blur-md"
       eyebrow="Coming"
@@ -39,6 +40,7 @@ export function EarlyAccessHero({
   const { totalHours, minutes } = useCountdown(opensAt)
   return (
     <ImageBanner
+      phoneInset
       image={image}
       eyebrow={
         <p className="mb-5 inline-flex rounded-full border border-gold-soft/60 px-3 py-1 text-micro tracking-[0.14em] text-gold-soft uppercase">
@@ -65,6 +67,7 @@ export function EarlyAccessHero({
 export function RecapHero({ drop, image, next }: HeroProps & { next?: Drop | null | undefined }) {
   return (
     <ImageBanner
+      phoneInset
       image={image}
       eyebrow={`${formatDropLabel(drop)} · Closed`}
       title="Now in their hands."

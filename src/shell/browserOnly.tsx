@@ -11,18 +11,10 @@
  * structured data), so frames pass their page through on the server and only hold back their own
  * chrome; screens render nothing until the browser takes over.
  */
-import { useSyncExternalStore, type ComponentType, type ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { useInBrowser } from '@/shared/lib/useInBrowser'
 
-const subscribe = () => () => {}
-
-/** False on the server and while the page hydrates; true from then on. */
-export function useInBrowser(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  )
-}
+export { useInBrowser }
 
 /** A screen that renders nothing on the server. */
 export function browserOnly<P extends object>(Screen: ComponentType<P>): ComponentType<P> {
