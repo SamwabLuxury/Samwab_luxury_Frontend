@@ -55,10 +55,14 @@ describe('piece page on phones (Figma 03 · Piece page · mobile)', () => {
   })
 
   it('buys from the bar at the foot of the screen: into the bag and on to checkout', async () => {
-    renderAt('/piece/constance-24-etoupe')
+    const router = renderAt('/piece/constance-24-etoupe')
     await userEvent.click(screen.getByRole('button', { name: /^Buy now · \$/ }))
-    // Checkout is for members: a guest is asked to sign in first, with the piece in her bag.
-    expect(await screen.findByRole('dialog', { name: 'Sign in' })).toBeInTheDocument()
+    // Checkout is for members: a guest is asked to sign in over checkout itself.
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    expect(router.state.location.pathname).toBe('/checkout')
+    // Closing it leaves her on checkout; the piece is in her bag.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the shop' }))
     expect(screen.getAllByRole('link', { name: 'Bag (3)' }).length).toBeGreaterThan(0)
   })
 
