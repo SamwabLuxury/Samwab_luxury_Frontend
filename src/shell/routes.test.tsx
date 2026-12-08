@@ -182,19 +182,57 @@ describe('account', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('opens Sign in over a members-only page, and leaves her there when she closes it', async () => {
+  it('shows a visitor what the vault holds, with no Sign in dialog of its own', async () => {
     const router = renderAt('/shop')
     await act(() => router.navigate('/my-vault'))
 
-    // The dialog opens over My Vault itself, not over the home page (found live, 8 Dec).
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    // The lead, 8 Dec: the Vault tab should say what the vault is, not ask her to sign in.
+    const main = screen.getByRole('main')
+    expect(
+      await within(main).findByRole('heading', {
+        level: 1,
+        name: 'Everything you own here, in one place.',
+      }),
+    ).toBeInTheDocument()
+    for (const name of ['Your pieces', 'Their passports', 'Your orders', 'Receipts and returns']) {
+      expect(within(main).getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    }
+    expect(within(main).getByRole('link', { name: /How the vault works/ })).toHaveAttribute(
+      'href',
+      '/vault',
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(router.state.location.search).toBe('')
+
+    // Her own tap opens Sign in over the page, and she lands in her vault.
+    await userEvent.click(within(main).getByRole('link', { name: 'Sign in' }))
     expect(router.state.location.pathname).toBe('/my-vault')
+    await signInThroughForm()
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(await screen.findByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
+  })
+
+  it('offers to create an account from the vault page', async () => {
+    const router = renderAt('/my-vault')
+    await userEvent.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Create an account' }),
+    )
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(router.state.location.search).toBe('?account=join')
+  })
+
+  it('opens Sign in over other members-only pages, and leaves her there when she closes it', async () => {
+    const router = renderAt('/shop')
+    await act(() => router.navigate('/my-vault/profile'))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    expect(router.state.location.pathname).toBe('/my-vault/profile')
     expect(router.state.location.search).toBe('?account=sign-in')
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(router.state.location.pathname).toBe('/my-vault/profile')
     expect(router.state.location.search).toBe('')
-    expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
     expect(
       screen.getByRole('heading', { level: 1, name: 'Sign in to continue' }),
     ).toBeInTheDocument()
@@ -204,27 +242,7 @@ describe('account', () => {
     expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Sign in' }))
     await signInThroughForm()
-    expect(router.state.location.pathname).toBe('/my-vault')
-    expect(await screen.findByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
-  })
-
-  it('offers to create an account from the members-only page', async () => {
-    const router = renderAt('/my-vault')
-    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-
-    await userEvent.click(
-      within(screen.getByRole('main')).getByRole('link', { name: 'Create an account' }),
-    )
-    expect(router.state.location.pathname).toBe('/my-vault')
-    expect(router.state.location.search).toBe('?account=join')
-  })
-
-  it('sends visitors to sign in before My Vault, then shows it', async () => {
-    const router = renderAt('/my-vault')
-    await signInThroughForm()
-    expect(router.state.location.pathname).toBe('/my-vault')
-    expect(await screen.findByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/my-vault/profile')
   })
 
   it('says when the password is wrong, in a band above the fields', async () => {
