@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createMockAuthService } from '@/features/account'
@@ -180,6 +180,44 @@ describe('account', () => {
 
     await userEvent.click(within(menu).getByRole('button', { name: 'Sign out' }))
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('opens Sign in over a members-only page, and leaves her there when she closes it', async () => {
+    const router = renderAt('/shop')
+    await act(() => router.navigate('/my-vault'))
+
+    // The dialog opens over My Vault itself, not over the home page (found live, 8 Dec).
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(router.state.location.search).toBe('?account=sign-in')
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(router.state.location.search).toBe('')
+    expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sign in to continue' }),
+    ).toBeInTheDocument()
+
+    // Closing it does not bring it back; her own tap does, and she lands back here.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
+    await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Sign in' }))
+    await signInThroughForm()
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(await screen.findByRole('heading', { level: 1, name: /, Amara.$/ })).toBeInTheDocument()
+  })
+
+  it('offers to create an account from the members-only page', async () => {
+    const router = renderAt('/my-vault')
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+    await userEvent.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Create an account' }),
+    )
+    expect(router.state.location.pathname).toBe('/my-vault')
+    expect(router.state.location.search).toBe('?account=join')
   })
 
   it('sends visitors to sign in before My Vault, then shows it', async () => {

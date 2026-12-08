@@ -1,4 +1,5 @@
 export { AccountModal } from './auth/AccountModal'
+export { AccountModalHostContext } from './auth/accountModalHost'
 export { accountLink, type AccountMode as AccountModalMode } from './auth/accountLink'
 export { AccountToastHost, type AccountToast } from './auth/AccountToast'
 export { AccountChip } from './components/AccountChip'

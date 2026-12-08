@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
-import { AccountModal, AccountToastHost } from '@/features/account'
+import { AccountModal, AccountModalHostContext, AccountToastHost } from '@/features/account'
 import { AcceptTermsBanner } from '@/features/legal'
 import { useLocation } from '@/shared/router'
 import { ConciergeDrawer } from './components/ConciergeDrawer'
@@ -17,16 +17,18 @@ export function RootLayout({ children }: { children: ReactNode }) {
   const closeMenu = useCallback(() => setMenuOpenOn(null), [])
 
   return (
-    <div className="flex min-h-screen flex-col pb-tab-bar md:pb-0">
-      <SiteHeader />
-      <AcceptTermsBanner />
-      <main className="flex-1">{children}</main>
-      <SiteFooter />
-      <ConciergeDrawer />
-      <AccountModal />
-      <AccountToastHost />
-      {menuOpen && <MenuSheet onClose={closeMenu} />}
-      <MobileTabBar menuOpen={menuOpen} onMenu={() => setMenuOpenOn(menuOpen ? null : key)} />
-    </div>
+    <AccountModalHostContext value={true}>
+      <div className="flex min-h-screen flex-col pb-tab-bar md:pb-0">
+        <SiteHeader />
+        <AcceptTermsBanner />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+        <ConciergeDrawer />
+        <AccountModal />
+        <AccountToastHost />
+        {menuOpen && <MenuSheet onClose={closeMenu} />}
+        <MobileTabBar menuOpen={menuOpen} onMenu={() => setMenuOpenOn(menuOpen ? null : key)} />
+      </div>
+    </AccountModalHostContext>
   )
 }
