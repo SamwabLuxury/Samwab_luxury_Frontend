@@ -27,6 +27,10 @@ export const routes = {
   /** Ask for a return, within 12 hours of delivery. */
   orderReturn: '/orders/:orderId/return',
   myVault: '/my-vault',
+  /** Figma 06/07: her profile, editing it, and sign-in and security (with ?step=…). */
+  profile: '/my-vault/profile',
+  profileEdit: '/my-vault/profile/edit',
+  profileSecurity: '/my-vault/profile/security',
   myVaultPiece: '/my-vault/:pieceId',
   myVaultVerify: '/my-vault/:pieceId/verify',
   myVaultReturn: '/my-vault/:pieceId/return',
