@@ -16,8 +16,11 @@ export {
   type PostalAddress,
   type SessionUser,
 } from './data/session.mock'
-export { saveAddress, useAddressBook, type AddressInput } from './model/addresses'
+export { saveAddress, toPostalAddress, useAddressBook, type AddressInput } from './model/addresses'
+export type { AddressDto } from './api/authApi'
 export { AccountPage } from './pages/AccountPage'
+export { PasswordMeter } from './auth/PasswordMeter'
+export { checkPassword } from './lib/passwordStrength'
 export { createMockAuthService, type AuthService } from './model/authService'
 export { SessionProvider } from './model/SessionProvider'
 export { useSession } from './model/useSession'
