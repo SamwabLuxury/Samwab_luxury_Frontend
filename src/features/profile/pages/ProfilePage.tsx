@@ -5,7 +5,7 @@ import { useBag } from '@/features/bag'
 import { useMyPieces } from '@/features/my-vault'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
-import { ArrowRightIcon, buttonStyles, CheckIcon, Container } from '@/shared/ui'
+import { ArrowRightIcon, buttonStyles, CheckIcon, Container, Eyebrow } from '@/shared/ui'
 import {
   Breadcrumbs,
   Detail,
@@ -14,7 +14,7 @@ import {
   PanelLink,
   Tag,
 } from '../components/ProfileParts'
-import { formatDay, formatPhone } from '../lib/format'
+import { formatDay, formatMonth, formatPhone } from '../lib/format'
 import { lastPasswordChange } from '../lib/security'
 import { useActivity, useHouses, useProfile } from '../model/useProfileData'
 
@@ -52,6 +52,11 @@ export function ProfilePage() {
         <div className="flex flex-col gap-5 p-5 md:flex-row md:items-center md:gap-5">
           <InitialsSeal initials={user.initials} />
           <div className="flex-1">
+            {data?.joinedAt && (
+              <Eyebrow tone="muted" className="mb-1">
+                Member since {formatMonth(data.joinedAt)}
+              </Eyebrow>
+            )}
             <h1
               id="profile-name"
               className="font-serif text-[44px] leading-tight font-normal md:text-3xl"

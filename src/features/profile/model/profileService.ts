@@ -54,6 +54,7 @@ function toProfile(dto: api.ProfileDto): ProfileData {
     billingAddressId: dto.billing_address,
     followedHouses: dto.followed_houses,
     twoStepOn: dto.mfa_enabled,
+    joinedAt: dto.date_joined ?? null,
   }
 }
 
@@ -158,6 +159,7 @@ export function createMockProfileService(): ProfileService {
     billingAddressId: null,
     followedHouses: ['chanel', 'hermes', 'rolex'],
     twoStepOn: false,
+    joinedAt: '2026-11-14T15:30:00Z',
   }
   let devices: SignedInDevice[] = [
     { id: 1, userAgent: MOCK_AGENTS.mac, since: daysAgo(0), current: true },

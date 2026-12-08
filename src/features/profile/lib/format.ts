@@ -10,6 +10,16 @@ export function formatDay(iso: string): string {
   })
 }
 
+/** "November 2026": "Member since" on her profile (backend E37). Illinois time, so a midnight
+ * sign-up is the same month for her and for us. */
+export function formatMonth(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Chicago',
+  })
+}
+
 /** "06.12": the activity list's date. */
 export function formatShortDay(iso: string): string {
   const date = new Date(iso)

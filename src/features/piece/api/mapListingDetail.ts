@@ -82,6 +82,7 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
     caption: photo.label || photo.caption || `Photo ${index + 1}`,
     // With a label as its title, the caption says what to look at.
     ...(photo.label && photo.caption ? { note: photo.caption } : {}),
+    ...(photo.label || photo.caption ? {} : { untitled: true }),
     asset: toMediaAsset(photo, 'medium'),
   }))
   const conditionPhoto = piece.media.find((media) => media.kind === 'condition') ?? photos[0]

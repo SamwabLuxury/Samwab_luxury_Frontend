@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPhone, formatSince, normalisePhone } from './format'
+import { formatMonth, formatPhone, formatSince, normalisePhone } from './format'
 
 describe('profile formats', () => {
   it('writes US WhatsApp numbers in groups and stores them without spaces', () => {
@@ -13,5 +13,11 @@ describe('profile formats', () => {
     expect(formatSince('2026-12-08T11:55:00Z', now)).toBe('now')
     expect(formatSince('2026-12-06T12:00:00Z', now)).toBe('2 days ago')
     expect(formatSince('2026-11-12T12:00:00Z', now)).toBe('12 Nov')
+  })
+
+  it('writes the month she joined in Illinois time (Member since, backend E37)', () => {
+    expect(formatMonth('2026-11-14T15:30:00Z')).toBe('November 2026')
+    // 1 Dec, 03:00 UTC is still 30 Nov in Illinois.
+    expect(formatMonth('2026-12-01T03:00:00Z')).toBe('November 2026')
   })
 })

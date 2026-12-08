@@ -33,6 +33,8 @@ describe('Profile (Figma 06 · Profile)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Amara Bello' }),
     ).toBeInTheDocument()
     expect(screen.getAllByText('United States · USD').length).toBeGreaterThan(0)
+    // Backend E37: date_joined, in the Figma's eyebrow above her name.
+    expect(await screen.findByText('Member since November 2026')).toBeInTheDocument()
     expect(screen.queryByText(/Nigeria|NGN|International/)).not.toBeInTheDocument()
 
     const about = screen.getByRole('region', { name: 'About you' })

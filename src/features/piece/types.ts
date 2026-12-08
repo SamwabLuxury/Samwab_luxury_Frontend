@@ -8,6 +8,9 @@ export interface GalleryShot {
   asset: MediaAsset
   /** Tailwind object-position class to frame a detail of the photo, e.g. "object-[30%_80%]". */
   focus?: string
+  /** True when staff gave the photo no name or note: `caption` is only "Photo 3", so Look
+   * closer shows no title for it (D106). */
+  untitled?: boolean
 }
 
 /** A flaw found at grading, pinned on the photo by percentage coordinates. */

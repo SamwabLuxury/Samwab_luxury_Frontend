@@ -10,10 +10,18 @@ import {
 import { useBag } from '@/features/bag'
 import { getListing, type Product } from '@/features/catalog'
 import { acceptAll, CHECKOUT_KINDS, pendingDocuments, useLegalDocuments } from '@/features/legal'
-import { ApiError, isApiError } from '@/shared/api'
+import { ApiError, isApiError, useQuery } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { Button, Checkbox, Field, RadioCard, SelectInput, TextButton, TextLink } from '@/shared/ui'
+import {
+  deliveryChoicesKey,
+  deliveryLine,
+  getDeliveryChoices,
+  pickChoice,
+  toChoices,
+  type DeliveryCode,
+} from '../api/deliveryChoices'
 import { toOrder } from '../api/mapOrder'
 import {
   cancelOrder,
@@ -105,6 +113,17 @@ export function ApiCheckoutPage() {
   const [addingAddress, setAddingAddress] = useState(false)
   const [termsTicked, setTermsTicked] = useState(false)
   const [referral, setReferral] = useState<AcquisitionSource | ''>('')
+  // What checkout accepts now (backend E37); her own courier until the answer arrives.
+  const [wanted, setWanted] = useState<DeliveryCode>('buyer_courier')
+  const offered = useQuery(deliveryChoicesKey, getDeliveryChoices)
+  const choices = toChoices(offered.data)
+  // A placed order keeps the choice it was placed with.
+  const placedWith: DeliveryCode | null = pending
+    ? pending.order.collection
+      ? 'collect_in_person'
+      : 'buyer_courier'
+    : null
+  const choice = pickChoice(choices, placedWith ?? wanted)
   const [placing, setPlacing] = useState(false)
   const [problem, setProblem] = useState<string>()
   const [unavailable, setUnavailable] = useState<Product[]>([])
@@ -133,11 +152,16 @@ export function ApiCheckoutPage() {
 
   const address = user.address.id ? user.address : null
   const needsVerifiedEmail = !user.emailVerified
+  const needsAddress = choice.needsAddress
   const canPlace =
-    !needsVerifiedEmail && address !== null && (pendingTerms.length === 0 || termsTicked)
+    !needsVerifiedEmail &&
+    (!needsAddress || address !== null) &&
+    (pendingTerms.length === 0 || termsTicked)
 
   async function place() {
-    if (!user || !address?.id) return
+    if (!user) return
+    const addressId = needsAddress ? address?.id : undefined
+    if (needsAddress && !addressId) return
     setPlacing(true)
     setProblem(undefined)
     setUnavailable([])
@@ -148,7 +172,7 @@ export function ApiCheckoutPage() {
       await staleCancelled.current
 
       const listingIds = bag.items.map((item) => item.id)
-      const placed: PlacedOrderDto = await sendOrder(listingIds, address.id, idempotencyKey.current)
+      const placed: PlacedOrderDto = await sendOrder(listingIds, addressId, idempotencyKey.current)
       idempotencyKey.current = null
       setPending({
         order: toOrder(placed.order, user),
@@ -164,12 +188,12 @@ export function ApiCheckoutPage() {
     }
   }
 
-  async function sendOrder(listingIds: string[], addressId: string, key: string) {
+  async function sendOrder(listingIds: string[], addressId: string | undefined, key: string) {
     const body = {
       listing_ids: listingIds,
       payment_option: 'pay_in_full' as const,
-      delivery_choice: 'buyer_courier' as const,
-      shipping_address_id: addressId,
+      delivery_choice: choice.code,
+      ...(addressId ? { shipping_address_id: addressId } : {}),
       ...(referral ? { acquisition_source: referral } : {}),
     }
     for (let attempt = 0; ; attempt += 1) {
@@ -230,7 +254,9 @@ export function ApiCheckoutPage() {
   const totals: OrderTotals = order?.totals ?? {
     pieces: bag.subtotal,
     tax: null,
-    taxLabel: 'Sales tax · worked out from your address',
+    taxLabel: needsAddress
+      ? 'Sales tax · worked out from your address'
+      : 'Sales tax · worked out at the vault',
     delivery: 0,
     dueNow: bag.subtotal,
   }
@@ -253,16 +279,29 @@ export function ApiCheckoutPage() {
           </CheckoutStep>
 
           <CheckoutStep number={2} title="How would you like to receive it?" serif>
-            <RadioCard
-              name="delivery"
-              value="courier"
-              checked
-              onChange={() => undefined}
-              title="Send your own courier"
-              description="Any insured courier; hand-over filmed, seal number on the receipt."
-              aside="Free"
-            />
-            {address && !addingAddress ? (
+            <div className="space-y-2">
+              {choices.map((option) => (
+                <RadioCard
+                  key={option.code}
+                  name="delivery"
+                  value={option.code}
+                  checked={option.code === choice.code}
+                  onChange={() => {
+                    if (!pending) setWanted(option.code)
+                  }}
+                  title={option.name}
+                  description={option.detail}
+                  aside="Free"
+                />
+              ))}
+            </div>
+            {!needsAddress ? (
+              <p className="mt-4 text-[11px] text-ink">
+                {choice.code === 'collect_in_person'
+                  ? 'Once you’ve paid, book a time to collect it. We give you the vault’s address with your order. Bring photo ID.'
+                  : 'We keep it in the vault until you ask for it.'}
+              </p>
+            ) : address && !addingAddress ? (
               <p className="mt-4 flex items-baseline justify-between gap-4 text-[11px] text-ink">
                 <span>Your courier delivers to: {formatAddress(address)}</span>
                 {!pending && <TextButton onClick={() => setAddingAddress(true)}>Change</TextButton>}
@@ -341,11 +380,13 @@ export function ApiCheckoutPage() {
           <OrderSummaryPanel
             items={items}
             totals={totals}
-            deliveryLabel="Delivery · your own courier"
+            deliveryLabel={deliveryLine(choice)}
             action={
               pending ? (
                 <p className="text-[11px] text-muted">
-                  Sales tax is worked out by Stripe from your delivery address.{' '}
+                  {needsAddress
+                    ? 'Sales tax is worked out by Stripe from your delivery address.'
+                    : 'Sales tax is worked out by Stripe at the vault’s address.'}{' '}
                   {!expired && (
                     <TextButton onClick={() => void startOver()}>Change the bag</TextButton>
                   )}
@@ -384,7 +425,7 @@ export function ApiCheckoutPage() {
                     <p className="text-[10px] text-muted">
                       {needsVerifiedEmail
                         ? 'Verify your email to continue.'
-                        : !address
+                        : needsAddress && !address
                           ? 'Add a delivery address to continue.'
                           : 'Tick the box to agree to the terms.'}
                     </p>
