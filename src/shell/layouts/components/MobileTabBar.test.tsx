@@ -16,6 +16,23 @@ describe('the phone tab bar and menu (Figma 01 · mobile, 18 · Menu · tab open
     expect(within(tabs).getByRole('link', { name: 'Vault' })).toHaveAttribute('href', '/my-vault')
   })
 
+  it('calls the fourth tab "My Vault" once she is signed in', async () => {
+    renderAt('/shop')
+    const tabs = screen.getByRole('navigation', { name: 'Tabs' })
+    expect(within(tabs).getByRole('link', { name: 'Vault' })).toBeInTheDocument()
+
+    // Sign in from the header, as a member would.
+    await userEvent.click(screen.getAllByRole('link', { name: 'Sign in' })[0]!)
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'amara.bello@example.com')
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'a-long-passphrase')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
+
+    const mine = await within(tabs).findByRole('link', { name: 'My Vault' })
+    expect(mine).toHaveAttribute('href', '/my-vault')
+    expect(within(tabs).queryByRole('link', { name: 'Vault' })).not.toBeInTheDocument()
+  })
+
   it('opens the menu sheet, shows United States only, and closes on navigation', async () => {
     renderAt('/shop')
     const menuButton = screen.getByRole('button', { name: 'Menu' })
