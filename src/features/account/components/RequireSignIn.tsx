@@ -1,23 +1,86 @@
-import type { ReactNode } from 'react'
-import { Navigate, useLocation } from '@/shared/router'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate } from '@/shared/router'
+import { buttonStyles, Container, Eyebrow } from '@/shared/ui'
+import { ACCOUNT_PARAM, accountLink, withoutAccountParam } from '../auth/accountLink'
+import { AccountModal } from '../auth/AccountModal'
+import { useHasAccountModal } from '../auth/accountModalHost'
+import { AccountToastHost } from '../auth/AccountToast'
 import { routes } from '@/shared/config'
-import { accountLink } from '../auth/accountLink'
 import { useSession } from '../model/useSession'
 
-/** Sends visitors to sign in, then back to where they were. Members see the children. */
+/**
+ * Members see the children. A visitor stays on the page she opened: the Sign in dialog opens over
+ * it once, and if she closes it she sees why the page is empty, with Sign in and Create an account.
+ * Before 8 Dec 2026 she was sent to the home page with the dialog open, so tapping Vault (phone tab
+ * bar) or Sell (menu) dropped her somewhere else and closing it left her there (found live).
+ */
 export function RequireSignIn({ children }: { children: ReactNode }) {
   const { user, status } = useSession()
   const location = useLocation()
+  const navigate = useNavigate()
+  // The page the dialog last opened by itself for: once per page, never again after closing.
+  const askedFor = useRef<string | null>(null)
+  const here = withoutAccountParam(location.pathname, location.search)
+  const dialogOpen = new URLSearchParams(location.search).has(ACCOUNT_PARAM)
+  const signedOut = !user && status !== 'restoring'
 
-  // Don't bounce a member to sign-in while their existing login is still being checked.
+  useEffect(() => {
+    if (!signedOut || askedFor.current === location.pathname) return
+    askedFor.current = location.pathname
+    if (dialogOpen) return
+    const link = accountLink(here, 'sign-in', { from: here })
+    navigate(link.to, { replace: true, state: link.state, preventScrollReset: true })
+  }, [signedOut, dialogOpen, here, location.pathname, navigate])
+
+  // Don't ask a member to sign in while their existing login is still being checked.
   if (!user && status === 'restoring') {
     return <div aria-busy="true" className="min-h-[60vh]" />
   }
-  if (!user) {
-    const link = accountLink(routes.home, 'sign-in', {
-      from: `${location.pathname}${location.search}`,
-    })
-    return <Navigate to={link.to} state={link.state} replace />
-  }
+  if (!user) return <MembersOnly here={here} />
   return children
+}
+
+function MembersOnly({ here }: { here: string }) {
+  // Checkout and the selling desk have no Sign in dialog of their own: bring one.
+  const hosted = useHasAccountModal()
+  const signIn = accountLink(here, 'sign-in', { from: here })
+  const join = accountLink(here, 'join', { from: here })
+  return (
+    <Container className="flex min-h-[60vh] max-w-[560px] flex-col items-center justify-center py-16 text-center">
+      <Eyebrow tone="muted">Members</Eyebrow>
+      <h1 className="mt-3 font-serif text-[36px] leading-tight font-normal text-ink md:text-4xl">
+        Sign in to continue
+      </h1>
+      <p className="mt-3 text-[15px] text-muted md:text-sm">
+        This page is for members. Sign in or create an account, and you’ll come straight back here.
+      </p>
+      <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <Link
+          to={signIn.to}
+          state={signIn.state}
+          preventScrollReset
+          className={buttonStyles({ size: 'lg', className: 'sm:px-8' })}
+        >
+          Sign in
+        </Link>
+        <Link
+          to={join.to}
+          state={join.state}
+          preventScrollReset
+          className={buttonStyles({ variant: 'outline', size: 'lg', className: 'sm:px-8' })}
+        >
+          Create an account
+        </Link>
+      </div>
+      <Link to={routes.shop} className="mt-6 text-[13px] text-muted underline underline-offset-4">
+        Back to the shop
+      </Link>
+      {!hosted && (
+        <>
+          <AccountModal />
+          <AccountToastHost />
+        </>
+      )}
+    </Container>
+  )
 }
