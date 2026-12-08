@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderAt } from '@/test/renderApp'
@@ -16,7 +16,7 @@ describe('the phone tab bar and menu (Figma 01 · mobile, 18 · Menu · tab open
     expect(within(tabs).getByRole('link', { name: 'Vault' })).toHaveAttribute('href', '/my-vault')
   })
 
-  it('calls the fourth tab "My Vault" once she is signed in', async () => {
+  it('keeps the fourth tab "Vault" once she is signed in', async () => {
     renderAt('/shop')
     const tabs = screen.getByRole('navigation', { name: 'Tabs' })
     expect(within(tabs).getByRole('link', { name: 'Vault' })).toBeInTheDocument()
@@ -28,9 +28,11 @@ describe('the phone tab bar and menu (Figma 01 · mobile, 18 · Menu · tab open
     await userEvent.type(within(dialog).getByLabelText('Password'), 'a-long-passphrase')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
 
-    const mine = await within(tabs).findByRole('link', { name: 'My Vault' })
-    expect(mine).toHaveAttribute('href', '/my-vault')
-    expect(within(tabs).queryByRole('link', { name: 'Vault' })).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument(),
+    )
+    expect(within(tabs).getByRole('link', { name: 'Vault' })).toHaveAttribute('href', '/my-vault')
+    expect(within(tabs).queryByRole('link', { name: 'My Vault' })).not.toBeInTheDocument()
   })
 
   it('opens the menu sheet, shows United States only, and closes on navigation', async () => {

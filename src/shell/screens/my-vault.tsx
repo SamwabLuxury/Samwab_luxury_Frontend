@@ -1,12 +1,12 @@
 'use client'
 
 import { RequireSignIn } from '@/features/account'
-import { MyVaultPage } from '@/features/my-vault'
+import { MyVaultPage, MyVaultPreview } from '@/features/my-vault'
 import { browserOnly } from '../browserOnly'
 
-/** Members only: signed-out visitors are sent to sign in, then back here. */
+/** Members see their vault; a visitor sees what it holds, and signs in only if she chooses. */
 export const MyVaultScreen = browserOnly(() => (
-  <RequireSignIn>
+  <RequireSignIn preview={<MyVaultPreview />}>
     <MyVaultPage />
   </RequireSignIn>
 ))
