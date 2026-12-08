@@ -1,6 +1,6 @@
 'use client'
 
 import { PiecePage } from '@/features/piece'
-import { browserOnly } from '../browserOnly'
 
-export const PieceScreen = browserOnly(PiecePage)
+/** Rendered on the server with its listing and passport (F4, src/server/prefetch.ts). */
+export const PieceScreen = PiecePage

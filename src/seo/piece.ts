@@ -12,7 +12,13 @@ import { readApi, usesApi } from './api'
 import { absoluteUrl, pageMetadata, SITE_NAME } from './site'
 
 export type PieceSeo =
-  | { status: 'ok'; product: Product; photo: { url: string; alt: string } | null }
+  | {
+      status: 'ok'
+      product: Product
+      photo: { url: string; alt: string } | null
+      /** The API's answer itself, so the page can render with it (F4); absent on placeholder data. */
+      listing?: ListingDetailDto
+    }
   | { status: 'missing' }
   | { status: 'unavailable' }
 
@@ -28,6 +34,7 @@ export async function loadPieceSeo(id: string): Promise<PieceSeo> {
   return {
     status: 'ok',
     product: toProduct(answer.data),
+    listing: answer.data,
     photo: cover
       ? { url: cover.sizes.medium, alt: cover.alt || toProduct(answer.data).name }
       : null,

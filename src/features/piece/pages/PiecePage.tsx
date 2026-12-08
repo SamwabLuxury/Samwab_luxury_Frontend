@@ -1,16 +1,28 @@
-import { notFound, useParams } from '@/shared/router'
+import { useState, type ReactNode } from 'react'
+import { notFound, useNavigate, useParams } from '@/shared/router'
 import { CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
 import { useBag } from '@/features/bag'
 import { findDropOf, formatDropLabel } from '@/features/drops'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
+import { cn } from '@/shared/lib/cn'
 import { formatPrice } from '@/shared/lib/formatPrice'
-import { capitalise, spellCount } from '@/shared/lib/text'
-import { Container, Section, TextButton, TextLink } from '@/shared/ui'
+import { capitalise, padNumber, spellCount } from '@/shared/lib/text'
+import { useInBrowser } from '@/shared/lib/useInBrowser'
+import {
+  ArrowRightIcon,
+  Container,
+  HeartIcon,
+  Section,
+  ShareIcon,
+  TextButton,
+  TextLink,
+} from '@/shared/ui'
 import { MarkMap } from '../components/MarkMap'
 import { NumberedSection } from '../components/NumberedSection'
 import { PieceGallery } from '../components/PieceGallery'
-import { PieceSummary } from '../components/PieceSummary'
+import { DescriptionSheet, SizeGuideSheet } from '../components/PieceSheets'
+import { BuyBar, PieceSummary } from '../components/PieceSummary'
 import { PricingCard } from '../components/PricingCard'
 import { SoldScene } from '../components/UnavailableScenes'
 import { VerificationCard } from '../components/VerificationCard'
@@ -50,6 +62,13 @@ export function PiecePage() {
 
 function PieceView({ product, details, record, related }: LoadedPiece) {
   const bag = useBag()
+  const navigate = useNavigate()
+  // The bag lives on this device: the server renders the page as if it were empty.
+  const inBrowser = useInBrowser()
+  const inBag = inBrowser && bag.items.some((item) => item.id === product.id)
+  const saved = inBrowser && bag.saved.some((item) => item.id === product.id)
+  const [sheet, setSheet] = useState<'description' | 'size' | null>(null)
+  const [shared, setShared] = useState(false)
   const drop = findDropOf(product.id)
   const verifiedOnArrival = product.keeper === 'partner'
   const hasMarks = details.marks.length > 0
@@ -58,16 +77,45 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
   // Sections are numbered in the order shown, so a section without data leaves no gap.
   const shown = [hasMarks && 'marks', hasPricing && 'pricing', record && 'record'].filter(Boolean)
   const numeral = (section: string) => ['I', 'II', 'III'][shown.indexOf(section)] ?? ''
+  const shortName = product.name.split(',')[0] ?? product.name
+  const lotLabel = details.lot ? `Lot ${padNumber(details.lot.number)}` : null
+  const eyebrow = [lotLabel, `${product.designer} ${shortName}`].filter(Boolean).join(' · ')
+  const passportHref = paths.custodyRecord(product.passportCode ?? product.id)
+
+  function buyNow() {
+    if (!inBag) bag.add(product)
+    navigate(routes.checkout)
+  }
+  function save() {
+    if (saved) return
+    bag.add(product)
+    bag.saveForLater(product.id)
+  }
+  async function share() {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: product.name, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setShared(true)
+      }
+    } catch {
+      // She closed the share sheet: nothing to do.
+    }
+  }
 
   return (
-    <>
+    <div className="pb-24 md:pb-0">
       {details.notice && (
-        <p role="note" className="bg-espresso py-2 text-center text-[11px] text-cream/90">
+        <p
+          role="note"
+          className="bg-espresso px-4 py-2 text-center text-[13px] text-cream/90 md:text-[11px]"
+        >
           {details.notice}
         </p>
       )}
 
-      <div className="border-b border-line">
+      <div className="hidden border-b border-line md:block">
         <Container className="flex h-11 items-center justify-between text-[10px] text-muted">
           <nav aria-label="Breadcrumb">
             <ol className="flex items-center gap-1.5">
@@ -87,21 +135,57 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
             </ol>
           </nav>
           <div className="flex gap-5">
-            <TextButton className="text-[10px]">Share</TextButton>
-            <TextButton className="text-[10px]">Save</TextButton>
+            <TextButton className="text-[10px]" onClick={() => void share()}>
+              {shared ? 'Link copied' : 'Share'}
+            </TextButton>
+            <TextButton className="text-[10px]" aria-pressed={saved} onClick={save}>
+              {saved ? 'Saved' : 'Save'}
+            </TextButton>
           </div>
         </Container>
       </div>
 
-      <Section spacing="sm" containerClassName="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-14">
-        <PieceGallery name={product.name} shots={details.gallery} />
-        <PieceSummary
-          product={product}
-          details={details}
-          drop={drop}
-          inBag={bag.items.some((item) => item.id === product.id)}
-          onAddToBag={() => bag.add(product)}
+      <Section
+        spacing="sm"
+        className="max-md:pt-0"
+        containerClassName="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-14 max-md:gap-0"
+      >
+        <PieceGallery
+          title={[lotLabel, shortName].filter(Boolean).join(' · ')}
+          name={product.name}
+          shots={details.gallery}
+          actions={
+            <>
+              <RoundButton label="Back" onClick={() => navigate(routes.shop)}>
+                <ArrowRightIcon className="size-4 rotate-180" />
+              </RoundButton>
+              <span className="flex gap-2">
+                <RoundButton label={saved ? 'Saved' : 'Save'} pressed={saved} onClick={save}>
+                  <HeartIcon className={cn('size-4', saved && 'fill-current')} />
+                </RoundButton>
+                <RoundButton label={shared ? 'Link copied' : 'Share'} onClick={() => void share()}>
+                  <ShareIcon className="size-4" />
+                </RoundButton>
+              </span>
+            </>
+          }
         />
+        {/* Phones: the details rise over the photo like a sheet (Figma 03 · mobile). */}
+        <div className="relative -mx-4 -mt-6 rounded-t-[20px] bg-cream px-4 pt-3 md:m-0 md:rounded-none md:p-0">
+          <span
+            aria-hidden
+            className="mx-auto mb-5 block h-1 w-9 rounded-full bg-ink/25 md:hidden"
+          />
+          <PieceSummary
+            product={product}
+            details={details}
+            drop={drop}
+            inBag={inBag}
+            onAddToBag={() => bag.add(product)}
+            onDescription={() => setSheet('description')}
+            onSizeGuide={details.size ? () => setSheet('size') : undefined}
+          />
+        </div>
       </Section>
 
       {hasMarks && (
@@ -147,7 +231,7 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
                 passportNumber={product.passportNumber}
                 custody={record.custody}
                 fallbackImage={product.image}
-                recordHref={paths.custodyRecord(product.passportCode ?? product.id)}
+                recordHref={passportHref}
               />
             )}
           </div>
@@ -164,6 +248,49 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
           />
         </Section>
       )}
-    </>
+
+      {product.status !== 'sold' && (
+        <BuyBar price={product.price} currency={product.currency} inBag={inBag} onBuy={buyNow} />
+      )}
+      {sheet === 'description' && (
+        <DescriptionSheet
+          eyebrow={eyebrow}
+          onClose={() => setSheet(null)}
+          description={details.description}
+          specs={details.specs}
+          passportNumber={product.passportNumber}
+          {...(drop && lotLabel ? { lot: `${formatDropLabel(drop)} · ${lotLabel}` } : {})}
+          passportHref={passportHref}
+          {...(details.size ? { onSizeGuide: () => setSheet('size') } : {})}
+        />
+      )}
+      {sheet === 'size' && details.size && (
+        <SizeGuideSheet eyebrow={eyebrow} size={details.size} onClose={() => setSheet(null)} />
+      )}
+    </div>
+  )
+}
+
+function RoundButton({
+  label,
+  onClick,
+  pressed,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  pressed?: boolean
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      {...(pressed !== undefined ? { 'aria-pressed': pressed } : {})}
+      onClick={onClick}
+      className="flex size-11 items-center justify-center rounded-full bg-cream/95 text-ink shadow-sm"
+    >
+      {children}
+    </button>
   )
 }

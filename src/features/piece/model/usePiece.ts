@@ -13,6 +13,7 @@ import {
 import { findDropOf } from '@/features/drops'
 import { isApiError, useQuery } from '@/shared/api'
 import { toPieceDetails } from '../api/mapListingDetail'
+import { pieceKeys } from '../api/pieceQueries'
 import { getPieceDetails } from '../data/pieceDetails.mock'
 import type { PieceDetails } from '../types'
 
@@ -54,14 +55,13 @@ function useApiPiece(pieceId: string): PieceResult {
   // useDrops); their pieces open from the placeholder catalog instead of a 404.
   const isPlaceholder = process.env.NODE_ENV === 'development' && findProduct(pieceId) !== undefined
   const placeholder = useMockPiece(pieceId)
-  const listing = useQuery(isPlaceholder ? null : `listing:${pieceId}`, (signal) =>
+  const listing = useQuery(isPlaceholder ? null : pieceKeys.listing(pieceId), (signal) =>
     getListing(pieceId, signal),
   )
   // Its passport (who checked it, condition, custody), once the listing names its code.
   const passportCode = listing.data?.piece.passport_code ?? null
-  const passport = useQuery(
-    passportCode ? `passport-record:${passportCode.toLowerCase()}` : null,
-    (signal) => getPassport(passportCode ?? '', signal),
+  const passport = useQuery(passportCode ? pieceKeys.passport(passportCode) : null, (signal) =>
+    getPassport(passportCode ?? '', signal),
   )
   return useMemo(() => {
     if (isPlaceholder) return placeholder

@@ -19,6 +19,11 @@ interface ImageBannerProps {
   titleAs?: 'h1' | 'h2' | 'h3'
   imageClassName?: string
   className?: string
+  /**
+   * Phones: the photograph sits inside a dark panel above the copy instead of behind it
+   * (Figma 01 · Home drop states · mobile), so light photos never sit under white text.
+   */
+  phoneInset?: boolean
 }
 
 const frame: Record<ImageBannerSize, string> = {
@@ -49,6 +54,7 @@ export function ImageBanner({
   titleAs: Title = size === 'panel' ? 'h2' : 'h1',
   imageClassName,
   className,
+  phoneInset = false,
 }: ImageBannerProps) {
   const content = (
     <div className="max-w-3xl">
@@ -69,18 +75,33 @@ export function ImageBanner({
       className={cn(
         'relative isolate overflow-hidden bg-espresso text-white',
         frame[size],
+        phoneInset && 'max-md:h-auto',
         className,
       )}
     >
       <Media
         asset={image}
         priority={size !== 'panel'}
-        className="absolute inset-0 -z-10"
+        className={cn(
+          'absolute inset-0 -z-10',
+          phoneInset &&
+            'max-md:relative max-md:inset-auto max-md:z-0 max-md:mx-4 max-md:mt-4 max-md:aspect-[16/9]',
+        )}
         imageClassName={imageClassName}
       />
-      <div aria-hidden className={cn('absolute inset-0 -z-10', overlay[size])} />
+      <div
+        aria-hidden
+        className={cn('absolute inset-0 -z-10', overlay[size], phoneInset && 'max-md:hidden')}
+      />
       {size !== 'panel' ? (
-        <Container className="flex h-full flex-col justify-end pb-16 md:pb-24">{content}</Container>
+        <Container
+          className={cn(
+            'flex h-full flex-col justify-end pb-16 md:pb-24',
+            phoneInset && 'max-md:pt-6 max-md:pb-10',
+          )}
+        >
+          {content}
+        </Container>
       ) : (
         <div className="flex h-full items-end px-4 pb-10 md:p-10 xl:px-[72px] xl:pb-14">
           {content}
