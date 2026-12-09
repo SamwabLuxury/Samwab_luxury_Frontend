@@ -4,7 +4,7 @@
  * Never blocks a page for long: the backend can be asleep (Render's free plan), so after a few
  * seconds the page goes out with the site's default title instead of waiting.
  */
-const DEFAULT_API_ORIGIN = 'https://samwab-luxury-backnd.onrender.com'
+const DEFAULT_API_ORIGIN = 'https://api.samwabluxury.com'
 const TIMEOUT_MS = 3_000
 
 export const apiOrigin = () =>
