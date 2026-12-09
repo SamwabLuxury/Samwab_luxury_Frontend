@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forwardToApi } from './forwardToApi'
 
-const API = 'https://samwab-luxury-backnd.onrender.com'
+const API = 'https://api.samwabluxury.com'
 
 function backendAnswer(init: ResponseInit & { cookies?: string[] } = {}) {
   const headers = new Headers(init.headers)
@@ -150,7 +150,7 @@ describe('forwardToApi', () => {
   it('on localhost, presents the backend’s own origin and keeps cookies on this site', async () => {
     vi.stubEnv('NODE_ENV', 'development')
     fetchMock.mockResolvedValueOnce(
-      backendAnswer({ cookies: ['csrftoken=t; Domain=samwab-luxury-backnd.onrender.com; Path=/'] }),
+      backendAnswer({ cookies: ['csrftoken=t; Domain=api.samwabluxury.com; Path=/'] }),
     )
     const response = await forwardToApi(
       new Request('http://localhost:3000/api/v1/orders/', {

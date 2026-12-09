@@ -48,10 +48,7 @@ const onServer = () => typeof window === 'undefined'
  */
 function serverOrigin(): string {
   if (!onServer()) return ''
-  return (process.env.SAMWAB_API_ORIGIN ?? 'https://samwab-luxury-backnd.onrender.com').replace(
-    /\/+$/,
-    '',
-  )
+  return (process.env.SAMWAB_API_ORIGIN ?? 'https://api.samwabluxury.com').replace(/\/+$/, '')
 }
 
 function readCookie(name: string): string | undefined {
