@@ -9,7 +9,10 @@
 import { dropKeys, dropsShownInDetail, getDrop, listDrops } from '@/features/drops/server'
 import { facetsQuery, listingsQuery, parseFilters, visibleCountFrom } from '@/features/shop/server'
 import { getPassport, type ListingDetailDto } from '@/features/catalog/server'
+import { getLegalDocument, legalKeys, listLegalDocuments } from '@/features/legal/server'
 import { pieceKeys } from '@/features/piece/server'
+import { verifyKeys } from '@/features/verify/server'
+import { isApiError } from '@/shared/api/errors'
 import type { QuerySeed } from '@/shared/api/QuerySeed'
 
 /** Long enough for an awake backend to answer twice in a row; short enough not to be noticed. */
@@ -104,5 +107,42 @@ export function seedPiece(pieceId: string, listing: ListingDetailDto): PrefetchT
     put(pieceKeys.listing(pieceId), listing)
     const code = listing.piece.passport_code
     if (code) put(pieceKeys.passport(code), await getPassport(code, signal))
+  }
+}
+
+/** What a server read found, so the page can answer 404 for a missing passport or text. */
+export interface Found {
+  missing: boolean
+}
+
+/**
+ * A custody record (/verify/{code}): the passport, under the key `usePassportRecord` reads.
+ * `found.missing` turns true when the API says there is no such passport.
+ */
+export function seedPassportRecord(code: string, found: Found): PrefetchTask {
+  return async (put, signal) => {
+    const passport = await getPassport(code, signal)
+    if (!passport) found.missing = true
+    put(verifyKeys.record(code), passport)
+  }
+}
+
+/** /terms: the texts in force, as a visitor sees them (a member's list reloads in the browser). */
+export const seedLegalTexts: PrefetchTask = async (put, signal) => {
+  put(legalKeys.list(), await listLegalDocuments(signal))
+}
+
+/**
+ * One legal text (/terms/{kind}), as a visitor sees it. `found.missing` turns true when the
+ * kind is not published, so the page can answer 404.
+ */
+export function seedLegalText(kind: string, found: Found): PrefetchTask {
+  return async (put, signal) => {
+    try {
+      put(legalKeys.document(kind), await getLegalDocument(kind, signal))
+    } catch (error) {
+      if (isApiError(error, 'not_found')) found.missing = true
+      else throw error
+    }
   }
 }

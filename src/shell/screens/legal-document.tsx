@@ -1,6 +1,6 @@
 'use client'
 
 import { LegalDocumentPage } from '@/features/legal'
-import { browserOnly } from '../browserOnly'
 
-export const LegalDocumentScreen = browserOnly(LegalDocumentPage)
+/** Rendered on the server with the text in it (F13). */
+export const LegalDocumentScreen = LegalDocumentPage

@@ -459,6 +459,20 @@ describe('piece page', () => {
     expect(screen.getByText('Verification pending')).toBeInTheDocument()
   })
 
+  it('offers no Buy on a seller’s bag until seller shipping opens, and says why', () => {
+    renderAt('/piece/datejust-36-jubilee')
+    expect(screen.getByText('Not on sale online yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Buy now/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add to bag' })).not.toBeInTheDocument()
+  })
+
+  it('keeps Buy on a vault piece', () => {
+    renderAt('/piece/constance-24-etoupe')
+    expect(screen.queryByText('Not on sale online yet.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Buy now/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add to bag' })).toBeInTheDocument()
+  })
+
   it('shows the shipping notice for exotic pieces', () => {
     renderAt('/piece/arco-tote-cognac')
     expect(screen.getByRole('note')).toHaveTextContent(/Ships within the United States only/)

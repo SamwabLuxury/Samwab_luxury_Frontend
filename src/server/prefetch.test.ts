@@ -1,6 +1,16 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { collectSeed, seedDrops, seedPiece, seedVault, toSearchParams } from './prefetch'
+import {
+  collectSeed,
+  seedDrops,
+  seedLegalText,
+  seedLegalTexts,
+  seedPassportRecord,
+  seedPiece,
+  seedVault,
+  toSearchParams,
+  type Found,
+} from './prefetch'
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -85,6 +95,47 @@ describe('server prefetch', () => {
     const seed = await collectSeed([seedPiece('abc', listing as never)])
     expect(Object.keys(seed).sort()).toEqual(['listing:abc', 'passport-record:k28-0042'])
     expect(requested).toEqual(['/api/v1/passports/K28-0042/'])
+  })
+
+  it('seeds a custody record under the key the verify page reads, and spots a missing one', async () => {
+    serve((url) =>
+      url.pathname.endsWith('/NOPE/')
+        ? new Response(JSON.stringify({ status: 404, code: 'not_found', detail: 'x' }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/problem+json' },
+          })
+        : json({ public_code: 'K28-0042' }),
+    )
+    const found: Found = { missing: false }
+    const seed = await collectSeed([seedPassportRecord('K28-0042', found)])
+    expect(seed).toEqual({ 'passport-record:k28-0042': { public_code: 'K28-0042' } })
+    expect(found.missing).toBe(false)
+
+    const gone: Found = { missing: false }
+    await collectSeed([seedPassportRecord('NOPE', gone)])
+    expect(gone.missing).toBe(true)
+  })
+
+  it('seeds the legal texts as a visitor sees them, and spots a text not published', async () => {
+    const text = { kind: 'terms_of_service', title: 'Terms of service', version: '1' }
+    serve((url) => {
+      if (url.pathname === '/api/v1/legal-documents/') return json(page([text]))
+      if (url.pathname === '/api/v1/legal-documents/terms_of_service/')
+        return json({ ...text, body: 'Words.' })
+      return new Response(JSON.stringify({ status: 404, code: 'not_found', detail: 'x' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/problem+json' },
+      })
+    })
+    const found: Found = { missing: false }
+    const seed = await collectSeed([seedLegalTexts, seedLegalText('terms_of_service', found)])
+    expect(seed['legal:visitor']).toEqual([text])
+    expect(seed['legal:terms_of_service:visitor']).toEqual({ ...text, body: 'Words.' })
+    expect(found.missing).toBe(false)
+
+    const gone: Found = { missing: false }
+    expect(await collectSeed([seedLegalText('storage_terms', gone)])).toEqual({})
+    expect(gone.missing).toBe(true)
   })
 
   it('asks nothing when the site runs on placeholder data', async () => {

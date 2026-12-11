@@ -42,3 +42,44 @@ export function upcomingWorkingDays(start: Date, count: number): Date[] {
   }
   return days
 }
+
+/**
+ * The vault's own clock (Illinois). Dates that come from the API as instants and are drawn on
+ * the server too (passports, legal texts) use it, so the server's HTML and the browser agree
+ * wherever the visitor is.
+ */
+export const VAULT_TIME_ZONE = 'America/Chicago'
+
+/** "18 November 2026", on the vault's calendar. */
+export function formatVaultLongDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(LOCALE, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: VAULT_TIME_ZONE,
+  })
+}
+
+/** "Thu 26 Nov", on the vault's calendar. */
+export function formatVaultShortDate(iso: string): string {
+  return new Date(iso)
+    .toLocaleDateString(LOCALE, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: VAULT_TIME_ZONE,
+    })
+    .replace(',', '')
+}
+
+/** "26.11", on the vault's calendar. */
+export function formatVaultDayMonth(iso: string): string {
+  return new Date(iso)
+    .toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', timeZone: VAULT_TIME_ZONE })
+    .replace('/', '.')
+}
+
+/** "26/11/2026, 10:21:00", on the vault's clock. */
+export function formatVaultTimestamp(iso: string): string {
+  return new Date(iso).toLocaleString(LOCALE, { timeZone: VAULT_TIME_ZONE })
+}

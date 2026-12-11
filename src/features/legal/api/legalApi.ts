@@ -2,7 +2,9 @@
  * Legal texts and consents (API reference, section 11). Staff publish numbered versions of each
  * text; until a kind is published it is left out of the list and nothing is asked for it.
  */
-import { apiRequest, fetchUpTo } from '@/shared/api'
+// Direct imports (not '@/shared/api'): the server reads the texts too (src/server/prefetch.ts).
+import { apiRequest } from '@/shared/api/client'
+import { fetchUpTo } from '@/shared/api/pagination'
 
 export type LegalKind =
   | 'terms_of_service'
