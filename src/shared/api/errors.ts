@@ -14,7 +14,7 @@ export interface ProblemDetails {
   errors?: FieldError[]
 }
 
-const FALLBACK_DETAIL = 'Something went wrong on our side. Please try again in a moment.'
+export const FALLBACK_DETAIL = 'Something went wrong on our side. Please try again in a moment.'
 const NETWORK_DETAIL = 'We couldn’t reach Samwab. Check your connection and try again.'
 
 /**

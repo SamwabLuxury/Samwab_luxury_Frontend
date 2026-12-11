@@ -35,6 +35,38 @@ describe('the phone tab bar and menu (Figma 01 · mobile, 18 · Menu · tab open
     expect(within(tabs).queryByRole('link', { name: 'My Vault' })).not.toBeInTheDocument()
   })
 
+  it('lets a signed-in member sign out from the menu, and hides it when signed out', async () => {
+    renderAt('/shop')
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(
+      within(screen.getByRole('dialog', { name: 'Menu' })).queryByRole('button', {
+        name: 'Sign out',
+      }),
+    ).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+
+    await userEvent.click(screen.getAllByRole('link', { name: 'Sign in' })[0]!)
+    const dialog = await screen.findByRole('dialog', { name: 'Sign in' })
+    await userEvent.type(within(dialog).getByLabelText('Email'), 'amara.bello@example.com')
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'a-long-passphrase')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument(),
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    await userEvent.click(within(menu).getByRole('button', { name: 'Sign out' }))
+
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    expect(
+      within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('link', {
+        name: /Sign in or join/,
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('opens the menu sheet, shows United States only, and closes on navigation', async () => {
     renderAt('/shop')
     const menuButton = screen.getByRole('button', { name: 'Menu' })
