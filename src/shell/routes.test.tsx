@@ -536,7 +536,7 @@ describe('order tracking', () => {
 })
 
 describe('my vault', () => {
-  it('lists her pieces, counts where they are, and links "Book your courier" to the order', async () => {
+  it('lists her pieces, counts where they are, and links "Book your courier" to the courier page', async () => {
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/my-vault')
@@ -550,8 +550,19 @@ describe('my vault', () => {
     expect(screen.queryByText('Selling')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Book your courier' })).toHaveAttribute(
       'href',
-      '/orders/2611-0042',
+      '/orders/2611-0042/courier',
     )
+  })
+
+  it('opens "Book your courier" with the vault, its hours and the form', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/orders/2611-0042/courier')
+    expect(
+      await screen.findByRole('heading', { name: 'Has your courier been booked?' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Collection hours')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save booking' })).toBeInTheDocument()
   })
 })
 

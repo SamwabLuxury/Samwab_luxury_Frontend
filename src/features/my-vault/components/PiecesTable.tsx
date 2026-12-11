@@ -69,7 +69,15 @@ export function PiecesTable({ pieces }: { pieces: readonly MyPiece[] }) {
                 <p className="mt-0.5 text-[10px] text-muted">Order {piece.orderNumber}</p>
               </td>
               <td className="py-4 text-right">
-                <TextLink to={paths.order(piece.orderId)}>{action ?? 'See the order'}</TextLink>
+                <TextLink
+                  to={
+                    piece.nextStep === 'book_courier' || piece.nextStep === 'courier_booked'
+                      ? paths.orderCourier(piece.orderId)
+                      : paths.order(piece.orderId)
+                  }
+                >
+                  {action ?? 'See the order'}
+                </TextLink>
               </td>
             </tr>
           )
