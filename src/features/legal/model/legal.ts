@@ -13,6 +13,7 @@ import {
   type LegalDocumentDto,
   type LegalKind,
 } from '../api/legalApi'
+import { legalKeys } from './keys'
 
 /** What checkout's "I agree to the terms of service and returns policy" covers. */
 export const CHECKOUT_KINDS: readonly LegalKind[] = ['terms_of_service', 'returns_policy']
@@ -60,12 +61,12 @@ export const legal: LegalService = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
 /** The texts in force; `accepted` reflects the signed-in member, so the list reloads per member. */
 export function useLegalDocuments() {
   const { user } = useSession()
-  return useQuery(`legal:${user?.email ?? 'visitor'}`, (signal) => legal.list(signal))
+  return useQuery(legalKeys.list(user?.email), (signal) => legal.list(signal))
 }
 
 export function useLegalDocument(kind: string) {
   const { user } = useSession()
-  return useQuery(`legal:${kind}:${user?.email ?? 'visitor'}`, (signal) => legal.get(kind, signal))
+  return useQuery(legalKeys.document(kind, user?.email), (signal) => legal.get(kind, signal))
 }
 
 /** Texts she still has to accept (published, and not accepted in this version). */

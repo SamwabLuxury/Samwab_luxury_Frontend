@@ -1,6 +1,6 @@
 'use client'
 
 import { VerifyPage } from '@/features/verify'
-import { browserOnly } from '../browserOnly'
 
-export const VerifyScreen = browserOnly(VerifyPage)
+/** Rendered on the server: the passport check arrives whole (F13). */
+export const VerifyScreen = VerifyPage

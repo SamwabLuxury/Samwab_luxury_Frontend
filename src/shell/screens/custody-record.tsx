@@ -1,6 +1,6 @@
 'use client'
 
 import { CustodyRecordPage } from '@/features/verify'
-import { browserOnly } from '../browserOnly'
 
-export const CustodyRecordScreen = browserOnly(CustodyRecordPage)
+/** Rendered on the server with the passport in it (F13). */
+export const CustodyRecordScreen = CustodyRecordPage

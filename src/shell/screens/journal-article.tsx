@@ -1,6 +1,6 @@
 'use client'
 
 import { JournalArticlePage } from '@/features/site'
-import { browserOnly } from '../browserOnly'
 
-export const JournalArticleScreen = browserOnly(JournalArticlePage)
+/** Rendered on the server: journal articles are fixed text (F13). */
+export const JournalArticleScreen = JournalArticlePage

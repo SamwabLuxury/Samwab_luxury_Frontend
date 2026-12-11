@@ -1,5 +1,5 @@
 import { Link } from '@/shared/router'
-import { GradeSeal, type Product } from '@/features/catalog'
+import { canBuyOnline, GradeSeal, type Product } from '@/features/catalog'
 import { formatDropLabel, formatDropTime, type Drop } from '@/features/drops'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -34,6 +34,7 @@ export function PieceSummary({
 }: PieceSummaryProps) {
   const isSold = product.status === 'sold'
   const verifiedOnArrival = product.keeper === 'partner'
+  const buyable = canBuyOnline(product)
   const markCount = details.marks.length
 
   return (
@@ -118,7 +119,8 @@ export function PieceSummary({
         {onSizeGuide && <SheetButton onClick={onSizeGuide}>Size guide</SheetButton>}
       </div>
 
-      {!isSold && (
+      {!isSold && !buyable && <NotYetForSale />}
+      {!isSold && buyable && (
         <div className="hidden md:block">
           {inBag ? (
             <Link
@@ -134,7 +136,9 @@ export function PieceSummary({
           )}
         </div>
       )}
-      <p className="mt-3 text-[15px] text-muted md:mt-2 md:text-[10px]">
+      <p
+        className={cn('mt-3 text-[15px] text-muted md:mt-2 md:text-[10px]', !buyable && 'sr-only')}
+      >
         Paid in full at checkout. Held for you for 15 minutes once it’s in your bag; a full refund
         if a check ever fails.
       </p>
@@ -163,6 +167,19 @@ export function PieceSummary({
             : details.specs
         }
       />
+    </div>
+  )
+}
+
+/** A seller's bag before seller shipping exists: no "Buy", and why (phones and computers). */
+function NotYetForSale() {
+  return (
+    <div role="note" className="mt-4 border border-line bg-sand/60 px-4 py-3.5">
+      <p className="text-[15px] text-ink md:text-xs">Not on sale online yet.</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-muted md:text-[11px]">
+        This bag is still with its seller. We checked it from the seller’s photos; it can be bought
+        here once we start collecting sellers’ bags. Save it to find it again.
+      </p>
     </div>
   )
 }

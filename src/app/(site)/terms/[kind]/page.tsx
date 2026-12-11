@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { pageMetadata } from '@/seo/site'
+import { collectSeed, seedLegalText, type Found } from '@/server/prefetch'
+import { QuerySeedProvider } from '@/shared/api/QuerySeed'
 import { LegalDocumentScreen } from '@/shell/screens/legal-document'
 
 interface Props {
@@ -17,6 +20,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({ title: titleOf(kind), path: `/terms/${kind}` })
 }
 
-export default function Page() {
-  return <LegalDocumentScreen />
+/** Rendered on the server with the text in it (F13); a kind not published answers 404. */
+export default async function Page({ params }: Props) {
+  const { kind } = await params
+  const found: Found = { missing: false }
+  const seed = await collectSeed([seedLegalText(kind, found)])
+  if (found.missing) notFound()
+  return (
+    <QuerySeedProvider seed={seed}>
+      <LegalDocumentScreen />
+    </QuerySeedProvider>
+  )
 }

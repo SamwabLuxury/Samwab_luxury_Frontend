@@ -6,7 +6,7 @@
 // Direct imports (not '@/shared/api'): the server reads passports too (src/server/prefetch.ts).
 import { apiRequest } from '@/shared/api/client'
 import { isApiError } from '@/shared/api/errors'
-import { formatShortDate } from '@/shared/lib/date'
+import { formatVaultDayMonth, formatVaultShortDate, formatVaultTimestamp } from '@/shared/lib/date'
 import type { MediaAsset } from '@/shared/ui'
 import type { CustodyEvent, PassportStamp, PieceRecord } from '../record/types'
 import type { Grade, Product } from '../types'
@@ -78,11 +78,6 @@ const custodyWords: Record<CustodyStatus, string> = {
   with_buyer: 'With its buyer',
 }
 
-const dayMonth = (iso: string) => {
-  const date = new Date(iso)
-  return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')}`
-}
-
 /** The passport's photographs (shop photos first, then condition ones), with their captions. */
 export function passportPhotos(passport: PassportDto): { asset: MediaAsset; caption: string }[] {
   const shop = piecePhotos(passport.piece)
@@ -115,9 +110,9 @@ export function toPieceRecord(passport: PassportDto): PieceRecord {
     from: '',
     to: '',
     stage: entry.reason,
-    date: dayMonth(entry.at),
-    timestamp: new Date(entry.at).toLocaleString('en-GB'),
-    day: formatShortDate(new Date(entry.at)),
+    date: formatVaultDayMonth(entry.at),
+    timestamp: formatVaultTimestamp(entry.at),
+    day: formatVaultShortDate(entry.at),
     title: entry.reason,
     note: `Record ${entry.entry_hash.slice(0, 8)}`,
     body: '',
