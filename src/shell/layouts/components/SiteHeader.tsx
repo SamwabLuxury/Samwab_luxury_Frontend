@@ -93,7 +93,7 @@ export function SiteHeader() {
                 className={({ isActive }) =>
                   cn(
                     'block border-b py-1 text-micro tracking-[0.16em] whitespace-nowrap uppercase transition-colors',
-                    isActive
+                    isActive || item.activeOn?.includes(pathname)
                       ? 'border-ink text-ink'
                       : 'border-transparent text-muted hover:text-ink',
                   )

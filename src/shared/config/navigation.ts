@@ -4,6 +4,8 @@ import { paths, routes } from './routes'
 export interface NavItem {
   label: string
   to: string
+  /** Other pages this item is shown as active on, e.g. Sell on /sell-with-us. */
+  activeOn?: readonly string[]
 }
 
 export interface NavGroup {
@@ -14,7 +16,7 @@ export interface NavGroup {
 /** Primary menu under the logo. */
 export const mainNavigation: readonly NavItem[] = [
   { label: 'Shop', to: routes.shop },
-  { label: 'Sell', to: routes.sell },
+  { label: 'Sell', to: routes.sell, activeOn: [routes.sellWithUs] },
   { label: 'The Vault', to: routes.vault },
   { label: 'Verify a piece', to: routes.verify },
   { label: 'Journal', to: routes.journal },
@@ -43,7 +45,7 @@ export const footerNavigation: readonly NavGroup[] = [
   {
     title: env.appName,
     links: [
-      { label: 'Sell with us', to: routes.sell },
+      { label: 'Sell with us', to: routes.sellWithUs },
       { label: 'Official channels', to: paths.trust('channels') },
       { label: 'Our story', to: routes.journal },
     ],

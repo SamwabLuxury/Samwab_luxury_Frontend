@@ -56,7 +56,7 @@ describe('home on phones (Figma 01 · mobile)', () => {
     expect(screen.getByRole('heading', { name: 'Send a piece in.' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Start in ten minutes' })).toHaveAttribute(
       'href',
-      '/sell',
+      '/sell-with-us',
     )
   })
 })

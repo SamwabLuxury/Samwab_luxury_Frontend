@@ -50,6 +50,7 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.orderReturn, frame: 'site', Screen: screens.OrderReturnScreen },
   { path: routes.orderCourier, frame: 'site', Screen: screens.OrderCourierScreen },
   { path: routes.becomeSeller, frame: 'site', Screen: screens.BecomeSellerScreen },
+  { path: routes.sellWithUs, frame: 'site', Screen: screens.SellWithUsScreen },
   { path: routes.becomeBidder, frame: 'site', Screen: screens.BecomeBidderScreen },
   { path: routes.checkout, frame: 'focus', Screen: screens.CheckoutScreen },
   { path: routes.order, frame: 'focus', Screen: screens.OrderScreen },
