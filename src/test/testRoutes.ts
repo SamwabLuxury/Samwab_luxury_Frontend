@@ -48,6 +48,7 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.myVaultVerify, frame: 'site', Screen: screens.MyVaultVerifyScreen },
   { path: routes.myVaultReturn, frame: 'site', Screen: screens.MyVaultReturnScreen },
   { path: routes.orderReturn, frame: 'site', Screen: screens.OrderReturnScreen },
+  { path: routes.orderCourier, frame: 'site', Screen: screens.OrderCourierScreen },
   { path: routes.becomeSeller, frame: 'site', Screen: screens.BecomeSellerScreen },
   { path: routes.becomeBidder, frame: 'site', Screen: screens.BecomeBidderScreen },
   { path: routes.checkout, frame: 'focus', Screen: screens.CheckoutScreen },

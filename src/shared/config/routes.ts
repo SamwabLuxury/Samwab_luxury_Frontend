@@ -26,6 +26,8 @@ export const routes = {
   receipt: '/orders/:orderId/receipt',
   /** Ask for a return, within 12 hours of delivery. */
   orderReturn: '/orders/:orderId/return',
+  /** Book her own courier, then see the hand-over (Figma 08b). */
+  orderCourier: '/orders/:orderId/courier',
   myVault: '/my-vault',
   /** Figma 06/07: her profile, editing it, and sign-in and security (with ?step=…). */
   profile: '/my-vault/profile',
@@ -55,6 +57,7 @@ export const paths = {
   order: (orderId: string) => `/orders/${encodeURIComponent(orderId)}`,
   receipt: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/receipt`,
   orderReturn: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/return`,
+  orderCourier: (orderId: string) => `/orders/${encodeURIComponent(orderId)}/courier`,
   myVaultPiece: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}`,
   myVaultVerify: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/verify`,
   myVaultReturn: (pieceId: string) => `/my-vault/${encodeURIComponent(pieceId)}/return`,

@@ -77,7 +77,30 @@ export function toOrder(order: OrderDto, buyer: SessionUser | null): Order {
     // The courier is only hers to read when she sends her own.
     courier:
       order.delivery_choice === 'buyer_courier' && order.courier
-        ? { carrier: order.courier.carrier, trackingNumber: order.courier.tracking_number }
+        ? {
+            carrier: order.courier.carrier,
+            trackingNumber: order.courier.tracking_number ?? '',
+            collectionAt: order.courier.collection_at ?? null,
+            agentName: order.courier.agent_name ?? '',
+            status: order.courier.status === 'handed_over' ? 'handed_over' : 'booked',
+            handedOverAt: order.courier.handed_over_at ?? null,
+            sealNumber: order.courier.seal_number ?? '',
+          }
+        : null,
+    handOver:
+      order.delivery_choice === 'buyer_courier' && order.hand_over
+        ? {
+            vault: order.hand_over.vault,
+            place: order.hand_over.place,
+            address: order.hand_over.address,
+            timezone: order.hand_over.timezone,
+            hours: order.hand_over.hours,
+            openDays: order.hand_over.open_days.map((day) => ({
+              date: day.date,
+              opensAt: day.opens_at,
+              closesAt: day.closes_at,
+            })),
+          }
         : null,
     collection:
       order.delivery_choice === 'collect_in_person' && order.collection
