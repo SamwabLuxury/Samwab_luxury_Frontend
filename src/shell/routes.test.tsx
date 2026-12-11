@@ -728,6 +728,46 @@ describe('sell a piece', () => {
   })
 })
 
+describe('Sell with us (F15)', () => {
+  it('explains selling to visitors, with a way to join or sign in', async () => {
+    renderAt('/sell-with-us')
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sell a piece you own' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Photograph it at home')).toBeInTheDocument()
+    const card = screen.getByRole('complementary', { name: 'What you need' })
+    expect(within(card).getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/sell-with-us?account=join',
+    )
+    expect(within(card).getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/sell-with-us?account=sign-in',
+    )
+  })
+
+  it('sends signed-out visitors from the selling desk to it, with no sign-in wall', async () => {
+    renderAt('/sell')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sell a piece you own' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
+  })
+
+  it('offers a member who already sells the way to her desk', async () => {
+    renderAt('/sign-in')
+    await signInThroughForm()
+    renderAgainAt('/sell-with-us')
+    await screen.findByRole('heading', { level: 1, name: 'Sell a piece you own' })
+    const card = screen.getByRole('complementary', { name: 'What you need' })
+    expect(within(card).getByRole('link', { name: 'Go to your desk' })).toHaveAttribute(
+      'href',
+      '/sell',
+    )
+    expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
+  })
+})
+
 describe('becoming a seller and a bidder', () => {
   it('walks the seller onboarding to the stamp', async () => {
     renderAt('/sign-in')

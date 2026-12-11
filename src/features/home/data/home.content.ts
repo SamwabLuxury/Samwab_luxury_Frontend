@@ -148,7 +148,7 @@ export const servicePanels: readonly ServicePanel[] = [
     id: 'sell',
     eyebrow: 'Sell with us',
     title: 'Send a piece in.',
-    cta: { label: 'Start in ten minutes', href: '/sell' },
+    cta: { label: 'Start in ten minutes', href: '/sell-with-us' },
     image: imageAsset('home/birkin-gold-togo.jpg', 'A tan Birkin with gold hardware', 'mist'),
   },
   {
