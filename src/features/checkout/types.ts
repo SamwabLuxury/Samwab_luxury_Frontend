@@ -76,6 +76,35 @@ export interface Collection {
   collectorName: string | null
 }
 
+/** Her own courier, as she booked it, then as it was handed over (E31). */
+export interface CourierBooking {
+  carrier: string
+  trackingNumber: string
+  /** ISO time the courier collects. */
+  collectionAt: string | null
+  agentName: string
+  status: 'booked' | 'handed_over'
+  handedOverAt: string | null
+  sealNumber: string
+}
+
+/** A day her courier can collect: opening and closing as ISO times. */
+export interface OpenDay {
+  date: string
+  opensAt: string
+  closesAt: string
+}
+
+/** The vault her courier collects from, its hours and the next open days (E46). */
+export interface HandOver {
+  vault: string
+  place: string
+  address: readonly string[] | null
+  timezone: string
+  hours: string
+  openDays: readonly OpenDay[]
+}
+
 /** What happened to the order, and when. */
 export interface TimelineStep {
   status: string
@@ -106,8 +135,10 @@ export interface Order {
   returnWindowEndsAt?: string | null
   /** When the sale became final (ISO timestamp). */
   completedAt?: string | null
-  /** Her courier's hand-over, only when she sends her own courier. */
-  courier?: { carrier: string; trackingNumber: string } | null
+  /** Her courier: the booking, then the hand-over; only when she sends her own courier. */
+  courier?: CourierBooking | null
+  /** Where and when her courier collects; paid orders with her own courier only. */
+  handOver?: HandOver | null
   collection?: Collection | null
   returnRequest?: ReturnRequest | null
   /** Every refund, oldest first. */

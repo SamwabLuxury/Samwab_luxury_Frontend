@@ -71,12 +71,37 @@ export interface CollectionDto {
   collected_at: string | null
 }
 
+/** Her own courier (E31): the booking, then the hand-over. */
 export interface CourierDto {
   carrier: string
-  tracking_number: string
-  status: string
+  tracking_number: string | null
+  /** When the courier collects at the vault (ISO). */
+  collection_at: string
+  agent_name: string | null
+  status: 'booked' | 'handed_over'
   handed_over_at: string | null
   seal_number: string | null
+}
+
+/** A day her courier can collect (E46): the vault's opening and closing that day. */
+export interface OpenDayDto {
+  /** "2026-11-19", in the vault's timezone. */
+  date: string
+  opens_at: string
+  closes_at: string
+}
+
+/** Where and when her courier collects (backend E46); paid orders with her own courier. */
+export interface HandOverDto {
+  vault: string
+  place: string
+  /** Null until the owners set the vault's street address. */
+  address: string[] | null
+  /** "America/Chicago": the hours and days are in it. */
+  timezone: string
+  /** "Mon–Fri 10:00–18:00, Sat 10:00–14:00"; empty when any time is fine. */
+  hours: string
+  open_days: OpenDayDto[]
 }
 
 export type AcquisitionSource =
@@ -124,6 +149,8 @@ export interface OrderDto {
   completed_at?: string | null
   /** Only with buyer_courier; null otherwise. E34. */
   courier?: CourierDto | null
+  /** Paid, with her own courier: the vault, its hours and the next open days. E46. */
+  hand_over?: HandOverDto | null
   /** Only when collecting in person. E34. */
   collection?: CollectionDto | null
   return_request?: ReturnRequestDto | null
@@ -200,6 +227,23 @@ export function bookCollection(
   booking: { collection_at: string; collector_name: string },
 ) {
   return apiRequest<OrderDto>(`/api/v1/orders/${encodeURIComponent(id)}/collection/`, {
+    method: 'PUT',
+    body: booking,
+  })
+}
+
+/** What she tells us about her courier (PUT /api/v1/orders/{id}/courier/, E31/E46). */
+export interface CourierBookingDto {
+  carrier: string
+  /** ISO time inside the vault's hand-over hours (else 422 collection_outside_hours). */
+  collection_at: string
+  tracking_number: string
+  agent_name: string
+}
+
+/** Books (or changes) her courier; the API emails her a copy. Answers the whole order. */
+export function bookCourier(id: string, booking: CourierBookingDto) {
+  return apiRequest<OrderDto>(`/api/v1/orders/${encodeURIComponent(id)}/courier/`, {
     method: 'PUT',
     body: booking,
   })
