@@ -17,6 +17,8 @@ export const routes = {
   mailingListUnsubscribe: '/mailing-list/unsubscribe/:token',
   status: '/status',
   becomeSeller: '/become-seller',
+  /** Selling explained, for everyone; /sell sends signed-out visitors here (F15). */
+  sellWithUs: '/sell-with-us',
   becomeBidder: '/become-bidder',
   bidRoom: '/bid',
   signIn: '/sign-in',
