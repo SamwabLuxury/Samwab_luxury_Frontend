@@ -1,6 +1,6 @@
 'use client'
 
 import { TermsPage } from '@/features/site'
-import { browserOnly } from '../browserOnly'
 
-export const TermsScreen = browserOnly(TermsPage)
+/** Rendered on the server with the texts in force (F13). */
+export const TermsScreen = TermsPage

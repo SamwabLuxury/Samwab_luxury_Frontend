@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { notFound, useNavigate, useParams } from '@/shared/router'
-import { CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
+import { canBuyOnline, CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
 import { useBag } from '@/features/bag'
 import { findDropOf, formatDropLabel } from '@/features/drops'
 import { isApiError } from '@/shared/api'
@@ -86,6 +86,7 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
   const passportHref = paths.custodyRecord(product.passportCode ?? product.id)
 
   function buyNow() {
+    if (!canBuyOnline(product)) return
     if (!inBag) bag.add(product)
     navigate(routes.checkout)
   }
@@ -252,7 +253,7 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
         </Section>
       )}
 
-      {product.status !== 'sold' && (
+      {product.status !== 'sold' && canBuyOnline(product) && (
         <BuyBar price={product.price} currency={product.currency} inBag={inBag} onBuy={buyNow} />
       )}
       {sheet === 'description' && (

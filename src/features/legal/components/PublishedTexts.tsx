@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { paths } from '@/shared/config'
-import { formatLongDate } from '@/shared/lib/date'
+import { formatVaultLongDate } from '@/shared/lib/date'
 import { Pill, TextLink } from '@/shared/ui'
 import { useLegalDocuments } from '../model/legal'
 
@@ -26,7 +26,7 @@ export function PublishedTexts({ fallback }: PublishedTextsProps) {
             {document.accepted === false && <Pill variant="pending">To accept</Pill>}
           </span>
           <span className="text-[10px] text-muted">
-            Version {document.version} · {formatLongDate(new Date(document.effective_at))}
+            Version {document.version} · {formatVaultLongDate(document.effective_at)}
           </span>
           <TextLink to={paths.legalDocument(document.kind)}>Read</TextLink>
         </li>

@@ -3,7 +3,7 @@ import { notFound, useParams } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
-import { formatLongDate } from '@/shared/lib/date'
+import { formatVaultLongDate } from '@/shared/lib/date'
 import { Button, Eyebrow, Section, TextLink } from '@/shared/ui'
 import { legal, useLegalDocument } from '../model/legal'
 
@@ -46,7 +46,7 @@ export function LegalDocumentPage() {
         {text ? (
           <>
             <Eyebrow className="mt-6">
-              Version {text.version} · In force since {formatLongDate(new Date(text.effective_at))}
+              Version {text.version} · In force since {formatVaultLongDate(text.effective_at)}
             </Eyebrow>
             <h1 className="mt-2 font-serif text-4xl font-normal tracking-tight">{text.title}</h1>
             <div className="mt-6 space-y-4 text-sm leading-relaxed whitespace-pre-line text-ink">

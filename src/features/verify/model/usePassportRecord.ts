@@ -9,6 +9,7 @@ import {
   type Product,
 } from '@/features/catalog'
 import { useQuery } from '@/shared/api'
+import { verifyKeys } from './keys'
 
 export type PassportRecordState =
   | { status: 'loading' }
@@ -27,9 +28,7 @@ function useMockRecord(pieceId: string): PassportRecordState {
 
 /** With the API, the record's address carries the passport's public code. */
 function useApiRecord(code: string): PassportRecordState {
-  const passport = useQuery(`passport-record:${code.toLowerCase()}`, (signal) =>
-    getPassport(code, signal),
-  )
+  const passport = useQuery(verifyKeys.record(code), (signal) => getPassport(code, signal))
   return useMemo<PassportRecordState>(() => {
     if (passport.status === 'error') return { status: 'error', retry: passport.retry }
     if (passport.status === 'loading') return { status: 'loading' }

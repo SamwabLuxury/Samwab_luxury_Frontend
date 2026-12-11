@@ -83,7 +83,7 @@ export function CustodyRecordPage() {
 
   return (
     <Section spacing="sm">
-      <header className="flex flex-wrap items-center gap-5 border-b border-line pb-6">
+      <header className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 gap-y-5 border-b border-line pb-6 md:flex md:gap-5">
         <Media asset={product.image} className="aspect-square w-16 shrink-0" />
         <div className="min-w-0 flex-1">
           <TextLink
@@ -92,14 +92,15 @@ export function CustodyRecordPage() {
           >
             ‹ Passport Nº {product.passportNumber}
           </TextLink>
-          <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight">
+          <h1 className="mt-1 font-serif text-[26px] leading-tight font-normal tracking-tight md:text-3xl">
             Custody record · {pieceTitle(product)}
           </h1>
           <p className="mt-1 text-[11px] text-muted">
             Every hand that held it, with the proof for each.
           </p>
         </div>
-        <dl className="flex divide-x divide-line">
+        {/* On phones the counts get their own row, so the title keeps its width. */}
+        <dl className="col-span-2 flex divide-x divide-line md:col-span-1">
           {stats.map((stat) => (
             <div key={stat.label} className="px-4 text-center first:pl-0 last:pr-0">
               <dt className="sr-only">{stat.label}</dt>
@@ -157,7 +158,7 @@ export function CustodyRecordPage() {
           custody.upcoming.map((step) => (
             <li
               key={step.id}
-              className="grid grid-cols-[48px_1fr] items-center gap-4 border-b border-dashed border-line py-4"
+              className="grid grid-cols-[28px_minmax(0,1fr)] items-center gap-3 border-b border-dashed border-line py-4 md:grid-cols-[48px_1fr] md:gap-4"
             >
               <span className="font-mono text-[9px] text-muted">Next</span>
               <span>
@@ -189,11 +190,12 @@ function HandOverRow({ index, event, current, fallbackImage }: HandOverRowProps)
     <li
       aria-current={current ? 'step' : undefined}
       className={cn(
-        'grid grid-cols-[48px_96px_1fr_auto] items-center gap-4 border-b border-line py-4 md:grid-cols-[48px_140px_1fr_auto]',
+        // Phones: number, photo and words in a row, the proof underneath the words.
+        'grid grid-cols-[28px_84px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-line py-4 md:grid-cols-[48px_140px_minmax(0,1fr)_auto] md:items-center md:gap-4',
         current && 'bg-white px-4',
       )}
     >
-      <span className={cn('font-serif text-lg', current ? 'text-gold' : 'text-ink')}>
+      <span className={cn('font-serif text-base md:text-lg', current ? 'text-gold' : 'text-ink')}>
         {padNumber(index)}
       </span>
       <Media asset={event.image ?? fallbackImage} className="aspect-[3/2]" />
@@ -201,7 +203,7 @@ function HandOverRow({ index, event, current, fallbackImage }: HandOverRowProps)
         <p className={cn('font-mono text-[9px]', current ? 'text-gold' : 'text-muted')}>
           {event.day}
         </p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-2 font-serif text-lg leading-tight text-ink">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-serif text-[17px] leading-tight text-ink md:text-lg">
           {event.from && event.to ? (
             <>
               {event.from}
@@ -214,7 +216,7 @@ function HandOverRow({ index, event, current, fallbackImage }: HandOverRowProps)
         </p>
         <p className="mt-0.5 text-[10px] text-muted">{event.note}</p>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="col-start-3 flex items-center gap-4 md:col-start-auto">
         <Pill variant={current ? 'pending' : 'outline'}>{label}</Pill>
         <TextButton>{action}</TextButton>
       </div>

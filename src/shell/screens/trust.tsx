@@ -1,6 +1,6 @@
 'use client'
 
 import { TrustPage } from '@/features/trust'
-import { browserOnly } from '../browserOnly'
 
-export const TrustScreen = browserOnly(TrustPage)
+/** Rendered on the server: the trust pages are fixed text (F13). */
+export const TrustScreen = TrustPage
