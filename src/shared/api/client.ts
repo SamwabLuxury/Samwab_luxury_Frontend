@@ -1,4 +1,4 @@
-import { ApiError } from './errors'
+import { ApiError, FALLBACK_DETAIL } from './errors'
 import { noteServerDate } from './serverClock'
 
 export type QueryValue = string | number | boolean | null | undefined
@@ -87,7 +87,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   } catch (error) {
     // A stale CSRF cookie (e.g. after signing in): fetch a fresh one and try once more.
     if (error instanceof ApiError && error.code === 'csrf_failed') {
-      return send<T>(path, options, true)
+      try {
+        return await send<T>(path, options, true)
+      } catch (again) {
+        // Refused twice with a fresh token: the server's settings, not her session (D134), so
+        // "refresh the page" would not help. Say it's on our side; the code stays for the logs.
+        if (again instanceof ApiError && again.code === 'csrf_failed') {
+          throw new ApiError({
+            status: again.status,
+            code: again.code,
+            detail: FALLBACK_DETAIL,
+            request_id: again.requestId,
+          })
+        }
+        throw again
+      }
     }
     throw error
   }

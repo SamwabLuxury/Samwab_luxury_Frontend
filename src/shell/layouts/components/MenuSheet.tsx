@@ -1,14 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { accountLink, useSession } from '@/features/account'
 import { paths, routes } from '@/shared/config'
-import { Link, useLocation } from '@/shared/router'
+import { Link, useLocation, useNavigate } from '@/shared/router'
 import { Avatar, ChatIcon, ChevronRightIcon } from '@/shared/ui'
 
 /** "Menu · tab open · mobile" (Figma 18): a sheet over the page, above the tab bar. */
 export function MenuSheet({ onClose }: { onClose: () => void }) {
   const sheetRef = useRef<HTMLDivElement>(null)
-  const { user } = useSession()
+  const { user, signOut } = useSession()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   // Closes on Escape, on the backdrop and from the tab bar's Menu button (which toggles it);
   // not on any outside press, or pressing Menu would close the sheet and reopen it at once.
   useEffect(() => {
@@ -126,6 +127,21 @@ export function MenuSheet({ onClose }: { onClose: () => void }) {
             Privacy
           </Link>
         </p>
+
+        {/* Phones have no account menu in the header, so signing out lives here. */}
+        {user && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              signOut()
+              navigate(routes.home)
+            }}
+            className="mt-6 flex min-h-[52px] w-full items-center border-y border-line text-left text-lg text-ink"
+          >
+            Sign out
+          </button>
+        )}
 
         <p className="mt-auto flex items-center justify-between border-t border-line py-5 text-sm">
           <span className="text-muted">Shipping to</span>

@@ -68,6 +68,26 @@ describe('apiRequest', () => {
     expect(lastCall().headers.get('X-CSRFToken')).toBe('fresh')
   })
 
+  it('says the problem is on our side when a fresh CSRF token is refused too', async () => {
+    document.cookie = 'csrftoken=stale'
+    const refused = () =>
+      json({ status: 403, code: 'csrf_failed', detail: 'Your session has timed out.' }, 403)
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json({ status: 200 }))
+      .mockResolvedValueOnce(refused())
+
+    const error = await apiRequest('/_allauth/browser/v1/auth/login', {
+      method: 'POST',
+      body: {},
+    }).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      code: 'csrf_failed',
+      message: 'Something went wrong on our side. Please try again in a moment.',
+    })
+  })
+
   it('turns problem+json answers into ApiError with field messages', async () => {
     fetchMock.mockResolvedValueOnce(
       json(
