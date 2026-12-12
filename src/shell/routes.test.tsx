@@ -774,6 +774,11 @@ describe('becoming a seller and a bidder', () => {
     await signInThroughForm()
     renderAgainAt('/become-seller')
 
+    // The same story as the public Sell with us page (F17): photos at home, no vault, no drop.
+    expect(await screen.findByText('Photograph it at home')).toBeInTheDocument()
+    expect(screen.queryByText('Send it in, insured')).not.toBeInTheDocument()
+    expect(screen.queryByText('It joins a drop')).not.toBeInTheDocument()
+
     await userEvent.click(await screen.findByRole('button', { name: 'Start · about 8 minutes' }))
     expect(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))

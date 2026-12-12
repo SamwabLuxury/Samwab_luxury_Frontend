@@ -3,6 +3,7 @@ import { routes } from '@/shared/config'
 import { useInBrowser } from '@/shared/lib/useInBrowser'
 import { Link } from '@/shared/router'
 import { buttonStyles, Container, Eyebrow } from '@/shared/ui'
+import { SELLING_FEE_NOTE, SELLING_STEPS } from '../data/selling'
 
 /**
  * "Sell with us" for everyone, signed in or not (the lead, 11 Dec). The look of Figma 15
@@ -10,25 +11,6 @@ import { buttonStyles, Container, Eyebrow } from '@/shared/ui'
  * the steps on phones). The words follow the sell flow as built (E38–E44) and the terms a seller
  * signs (`going_live.AGREEMENT_POINTS`), and promise nothing the site doesn't do.
  */
-const STEPS = [
-  {
-    title: 'Photograph it at home',
-    body: 'A short guide shows each angle we need, from the hardware to the date code.',
-  },
-  {
-    title: 'We check it and suggest a price',
-    body: 'Our team reviews your photos, usually within an hour, and suggests a price range from recent sales.',
-  },
-  {
-    title: 'You list it at your price',
-    body: 'You choose the asking price, and a lowest price buyers never see. It is listed as checked by Samwab.',
-  },
-  {
-    title: 'It sells, and you’re paid',
-    body: 'Buyers make offers; you see what you’d receive before you accept. You ship with an independent courier and are paid once the buyer’s return window ends.',
-  },
-] as const
-
 const NEEDS = [
   { title: 'A Samwab account', body: 'The one you buy with · email confirmed' },
   { title: 'Your bag and your phone', body: 'Good daylight · about 10 minutes of photos' },
@@ -48,7 +30,7 @@ export function SellWithUsPage() {
           and list it for you.
         </p>
         <ol className="mt-6 max-w-[34rem] divide-y divide-line border-y border-line md:mt-8">
-          {STEPS.map((step, index) => (
+          {SELLING_STEPS.map((step, index) => (
             <li key={step.title} className="grid grid-cols-[32px_minmax(0,1fr)] py-4 md:py-5">
               <span className="pt-0.5 font-mono text-[13px] text-gold-deep">
                 {String(index + 1).padStart(2, '0')}
@@ -86,8 +68,7 @@ export function SellWithUsPage() {
         </ol>
         <WayIn />
         <p className="mt-4 text-[13px] leading-relaxed text-muted md:text-[12px]">
-          Our fee comes out of the sale price; you see what you’d receive before you list. A 5% fee
-          applies only if a sale fails through your fault.
+          {SELLING_FEE_NOTE}
         </p>
       </aside>
     </Container>
