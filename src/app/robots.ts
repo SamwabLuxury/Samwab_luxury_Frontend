@@ -6,7 +6,9 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
+      // '/sell' below would also block the public /sell-with-us (rules match by prefix); the
+      // longer Allow wins for Google and Bing, so the page stays open (F16).
+      allow: ['/', '/sell-with-us'],
       disallow: [
         '/api/',
         '/_allauth/',
