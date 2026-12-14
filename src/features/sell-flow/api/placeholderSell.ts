@@ -1,0 +1,506 @@
+/**
+ * The sell flow on placeholder data (development and tests, NEXT_PUBLIC_DATA_SOURCE=mock): drafts
+ * live in memory; a photo checks for a moment, then passes, unless its file name says "blurry"
+ * or "dark", so every state of S5 and S6 can be seen without the API. After the check is asked
+ * for, the bag is identified, then decided, a moment apart each; `placeholderScenario` sets what
+ * comes out (tests change it; development sees a passed bag with a price range).
+ */
+import { ApiError } from '@/shared/api/errors'
+import { BAG_SHOTS } from '../data/shots'
+import type {
+  Candidate,
+  DetailsChange,
+  Outcome,
+  Price,
+  SellService,
+  SellStatus,
+  Slot,
+  Submission,
+} from './sellApi'
+
+export interface PlaceholderScenario {
+  /** How many designs the photos look like: 1 (S8.1), several (S8.2) or none (S8.3). */
+  candidates: 0 | 1 | 3
+  decision: Outcome['decision']
+  price: 'ready' | 'specialist'
+  /** Whether the owners have published a consignment agreement. */
+  agreementPublished: boolean
+}
+
+const DEFAULT_SCENARIO: PlaceholderScenario = {
+  candidates: 1,
+  decision: 'accepted',
+  price: 'ready',
+  agreementPublished: true,
+}
+
+export const placeholderScenario: PlaceholderScenario = { ...DEFAULT_SCENARIO }
+
+let checkMs = 1_200
+
+interface Draft {
+  submission: Submission
+  slots: Slot[]
+  checkingUntil: Map<string, number>
+  identifiedAt: number | null
+  decidedAt: number | null
+  requested: string[]
+  listingId: string | null
+}
+
+const drafts = new Map<string, Draft>()
+
+const BRANDS: Record<string, string> = {
+  chanel: 'Chanel',
+  hermes: 'Hermès',
+  'louis-vuitton': 'Louis Vuitton',
+  dior: 'Dior',
+  gucci: 'Gucci',
+}
+
+const DESIGNS: Record<string, { slug: string; name: string }[]> = {
+  chanel: [
+    { slug: 'top-handle-flap-bag', name: 'Top Handle Flap Bag' },
+    { slug: 'coco-handle', name: 'Coco Handle' },
+    { slug: 'classic-flap', name: 'Classic Flap' },
+    { slug: 'boy-bag', name: 'Boy Bag' },
+  ],
+  hermes: [
+    { slug: 'birkin-30', name: 'Birkin 30' },
+    { slug: 'kelly-28', name: 'Kelly 28' },
+  ],
+  'louis-vuitton': [{ slug: 'speedy-30', name: 'Speedy 30' }],
+  dior: [{ slug: 'lady-dior', name: 'Lady Dior' }],
+  gucci: [{ slug: 'jackie-1961', name: 'Jackie 1961' }],
+}
+
+const SUGGESTED: Candidate[] = [
+  {
+    brand: { slug: 'chanel', name: 'Chanel' },
+    product_model: { slug: 'top-handle-flap-bag', name: 'Top Handle Flap Bag' },
+  },
+  {
+    brand: { slug: 'chanel', name: 'Chanel' },
+    product_model: { slug: 'coco-handle', name: 'Coco Handle' },
+  },
+  {
+    brand: { slug: 'chanel', name: 'Chanel' },
+    product_model: { slug: 'classic-flap', name: 'Classic Flap' },
+  },
+]
+
+const usd = (amount: number) => ({ amount, currency: 'USD' })
+
+const FEE_BPS = 2500
+
+function missing(): never {
+  throw new ApiError({ status: 404, code: 'not_found', detail: 'Not found.' })
+}
+
+function draftOf(id: string): Draft {
+  return drafts.get(id) ?? missing()
+}
+
+function designName(draft: Draft): string {
+  return draft.submission.confirmed_product_model?.name ?? 'bag'
+}
+
+/** Settles photos whose check time has passed, then the identification and the decision. */
+function settle(draft: Draft, now = Date.now()) {
+  for (const slot of draft.slots) {
+    const until = draft.checkingUntil.get(slot.code)
+    if (slot.state !== 'checking' || until === undefined || until > now || !slot.photo) continue
+    const name = slot.photo.id
+    const reason = /blur/i.test(name) ? 'too_blurry' : /dark/i.test(name) ? 'too_dark' : null
+    slot.state = reason ? 'retake' : 'ok'
+    slot.photo = { ...slot.photo, quality_status: reason ? 'retake' : 'ok', reason, message: null }
+    draft.checkingUntil.delete(slot.code)
+  }
+  const sub = draft.submission
+  if (sub.status === 'draft' || sub.status === 'retake_needed') {
+    sub.status = draft.slots.some((slot) => slot.state === 'retake') ? 'retake_needed' : 'draft'
+    sub.can_change = true
+  }
+  if (sub.status === 'checking' && draft.decidedAt !== null && draft.decidedAt <= now) {
+    decide(draft)
+  }
+}
+
+function decide(draft: Draft) {
+  const sub = draft.submission
+  draft.decidedAt = null
+  // A bag sent back after more photos is decided on the retakes: it passes.
+  const decision = draft.requested.length > 0 ? 'accepted' : placeholderScenario.decision
+  draft.requested = []
+  if (decision === 'more_photos_needed') {
+    draft.requested = ['brand_stamp', 'date_code']
+    for (const slot of draft.slots) {
+      if (!draft.requested.includes(slot.code) || !slot.photo) continue
+      slot.state = 'retake'
+      slot.photo = {
+        ...slot.photo,
+        reason: 'needs_more_evidence',
+        message: `We couldn’t see enough detail in your ${slot.name.toLowerCase()} photo. Please take it again in daylight.`,
+      }
+    }
+    sub.status = 'more_photos_needed'
+    sub.can_change = true
+    return
+  }
+  sub.status = decision
+}
+
+function outcomeOf(draft: Draft): Outcome | null {
+  const sub = draft.submission
+  const year = sub.production_year ? ` and ${sub.production_year}` : ''
+  const base = {
+    reasons: [],
+    confidence_label: null,
+    requested_slots: [],
+    answer_within_minutes: null,
+  }
+  switch (sub.status) {
+    case 'in_review':
+      return {
+        ...base,
+        decision: 'in_review',
+        message: 'Our team is taking a closer look. We’ll tell you within 60 minutes.',
+        answer_within_minutes: 60,
+      }
+    case 'accepted':
+      return {
+        ...base,
+        decision: 'accepted',
+        message: `Your ${designName(draft)} passed our pre-check.`,
+        confidence_label: 'Strong match',
+        reasons: [
+          { code: 'photos_clear', sentence: 'All required photos were clear.' },
+          {
+            code: 'matches_reference',
+            sentence: `It matches our reference photos of the ${designName(draft)}.`,
+          },
+          {
+            code: 'details_consistent',
+            sentence: 'The details we check are consistent with an authentic piece.',
+          },
+          {
+            code: 'date_code_format',
+            sentence: `The date code is in the format we expect for this model${year}.`,
+          },
+        ],
+      }
+    case 'declined':
+      return {
+        ...base,
+        decision: 'declined',
+        message: 'We can’t accept this bag.',
+        reasons: [
+          {
+            code: 'details_dont_match',
+            sentence: 'Some details don’t match what we expect from this model.',
+          },
+        ],
+      }
+    case 'more_photos_needed':
+      return {
+        ...base,
+        decision: 'more_photos_needed',
+        message: 'We couldn’t see enough detail to finish the check.',
+        requested_slots: [...draft.requested],
+      }
+    default:
+      return null
+  }
+}
+
+function priceOf(draft: Draft): Price | null {
+  if (draft.submission.status !== 'accepted' && draft.submission.status !== 'listed') return null
+  if (placeholderScenario.price === 'specialist') {
+    return {
+      status: 'specialist',
+      set_by: null,
+      low: null,
+      typical: null,
+      high: null,
+      message: 'There aren’t enough recent sales of this design for a range yet.',
+      reasons: [],
+    }
+  }
+  return {
+    status: 'ready',
+    set_by: 'recent_sales',
+    low: usd(420_000),
+    typical: usd(480_000),
+    high: usd(540_000),
+    message: `Based on 12 sales of the ${designName(draft)} in Excellent condition over the last 12 months.`,
+    reasons: [
+      { code: 'dust_bag', label: 'Dust bag included', direction: 'up' },
+      { code: 'authenticity_card', label: 'Authenticity card included', direction: 'up' },
+    ],
+  }
+}
+
+function statusOf(draft: Draft): SellStatus {
+  settle(draft)
+  const sub = draft.submission
+  const open =
+    sub.status === 'draft' || sub.status === 'retake_needed' || sub.status === 'more_photos_needed'
+  const needed = (slot: Slot) =>
+    (slot.is_required && !(slot.code === 'date_code' && sub.serial_not_found)) ||
+    draft.requested.includes(slot.code)
+  const missingSlots = draft.slots
+    .filter((slot) => needed(slot) && (slot.state === 'missing' || slot.state === 'retake'))
+    .map((slot) => slot.code)
+  const busy = draft.slots.some((slot) => slot.state === 'checking' || slot.state === 'retake')
+  const identified = draft.identifiedAt !== null && draft.identifiedAt <= Date.now()
+  const count = placeholderScenario.candidates
+  return {
+    id: sub.id,
+    status: sub.status,
+    slots: draft.slots.map((slot) => ({ ...slot })),
+    missing_slots: missingSlots,
+    ready_to_check: open && missingSlots.length === 0 && !busy,
+    identification: identified
+      ? {
+          candidates: SUGGESTED.slice(0, count),
+          claimed_rank: null,
+          confirmed:
+            sub.confirmed_brand && sub.confirmed_product_model
+              ? { brand: sub.confirmed_brand, product_model: sub.confirmed_product_model }
+              : null,
+          needs_confirmation: sub.confirmed_product_model === null && sub.status === 'checking',
+        }
+      : null,
+    outcome: outcomeOf(draft),
+    price: priceOf(draft),
+    listing_id: draft.listingId,
+  }
+}
+
+function preview(priceMinor: number) {
+  const fee = Math.round((priceMinor * FEE_BPS) / 10_000)
+  return {
+    price: usd(priceMinor),
+    fee_bps: FEE_BPS,
+    fee: usd(fee),
+    you_receive: usd(priceMinor - fee),
+  }
+}
+
+export const AGREEMENT_POINTS = [
+  { code: 'samwab_fee', text: 'Samwab’s fee is taken from the sale price.' },
+  {
+    code: 'failed_sale_fee',
+    text: 'A 5% fee applies only if the sale fails through my fault (a fake, a different bag, or not shipping in time).',
+  },
+  { code: 'tag_and_fingerprint', text: 'My bag will carry a Samwab tag and be fingerprinted.' },
+  { code: 'independent_couriers', text: 'I ship through an independent courier.' },
+  { code: 'payout_timing', text: 'I’m paid after the buyer’s return window ends.' },
+]
+
+export const placeholderSell: SellService = {
+  async mine() {
+    return [...drafts.values()]
+      .map((draft) => {
+        settle(draft)
+        return { ...draft.submission }
+      })
+      .reverse()
+  },
+  async start(category, brand) {
+    if (category !== 'bags') {
+      throw new ApiError({
+        status: 422,
+        code: 'category_not_offered',
+        detail: 'We take bags only for now.',
+      })
+    }
+    const id = crypto.randomUUID()
+    const submission: Submission = {
+      id,
+      status: 'draft',
+      category: { slug: 'bags', name: 'Bags' },
+      claimed_brand: brand ? { slug: brand, name: BRANDS[brand] ?? brand } : null,
+      claimed_product_model: null,
+      confirmed_brand: null,
+      confirmed_product_model: null,
+      size_label: '',
+      colour: '',
+      material: '',
+      production_year: null,
+      has_serial_code: false,
+      serial_not_found: false,
+      declared_condition: null,
+      declared_repairs: '',
+      completeness: [],
+      can_change: true,
+      created_at: new Date().toISOString(),
+      submitted_at: null,
+    }
+    const slots: Slot[] = BAG_SHOTS.map((shot) => ({
+      code: shot.code,
+      name: shot.name,
+      instructions: shot.instructions,
+      is_required: shot.required,
+      benefit: 'benefit' in shot ? shot.benefit : null,
+      min_long_edge: 2000,
+      state: 'missing',
+      photo: null,
+    }))
+    drafts.set(id, {
+      submission,
+      slots,
+      checkingUntil: new Map(),
+      identifiedAt: null,
+      decidedAt: null,
+      requested: [],
+      listingId: null,
+    })
+    return { ...submission }
+  },
+  async get(id) {
+    const draft = draftOf(id)
+    settle(draft)
+    return { ...draft.submission }
+  },
+  async status(id) {
+    return statusOf(draftOf(id))
+  },
+  async change(id, change: DetailsChange) {
+    const draft = draftOf(id)
+    if (!draft.submission.can_change) {
+      throw new ApiError({
+        status: 409,
+        code: 'submission_locked',
+        detail: 'Your bag is being checked, so its details can’t change now.',
+      })
+    }
+    const {
+      serial_code: serial,
+      claimed_brand: brand,
+      claimed_product_model: model,
+      ...rest
+    } = change
+    Object.assign(draft.submission, rest)
+    if (serial !== undefined) draft.submission.has_serial_code = serial.trim() !== ''
+    if (brand !== undefined) {
+      draft.submission.claimed_brand = brand ? { slug: brand, name: BRANDS[brand] ?? brand } : null
+    }
+    if (model !== undefined) {
+      draft.submission.claimed_product_model = model ? { slug: model, name: model } : null
+    }
+    return { ...draft.submission }
+  },
+  async upload(id, code, photo) {
+    const draft = draftOf(id)
+    const slot = draft.slots.find((each) => each.code === code)
+    if (!slot) {
+      throw new ApiError({
+        status: 422,
+        code: 'unknown_slot',
+        detail: 'That photo isn’t on the list.',
+      })
+    }
+    const url = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(photo) : ''
+    slot.state = 'checking'
+    slot.photo = { id: photo.name, url, quality_status: 'pending', reason: null, message: null }
+    draft.checkingUntil.set(code, Date.now() + checkMs)
+    return { ...slot }
+  },
+  async check(id) {
+    const draft = draftOf(id)
+    const status = statusOf(draft)
+    if (!status.ready_to_check) {
+      throw new ApiError({
+        status: 422,
+        code: 'required_shots_missing',
+        detail: 'Some needed photos are missing.',
+      })
+    }
+    const sub = draft.submission
+    const again = sub.confirmed_product_model !== null
+    sub.status = 'checking'
+    sub.can_change = false
+    sub.submitted_at = new Date().toISOString()
+    if (again) {
+      // Asked for more photos: the design is known, so the check goes straight on.
+      draft.decidedAt = Date.now() + checkMs
+    } else {
+      draft.identifiedAt = Date.now() + checkMs
+    }
+    return { ...sub }
+  },
+  async identify(id, brand, productModel) {
+    const draft = draftOf(id)
+    const sub = draft.submission
+    if (sub.status !== 'checking') {
+      throw new ApiError({
+        status: 409,
+        code: 'submission_locked',
+        detail: 'This bag isn’t waiting for its design.',
+      })
+    }
+    const design = DESIGNS[brand]?.find((each) => each.slug === productModel)
+    if (!design) {
+      throw new ApiError({
+        status: 400,
+        code: 'validation_error',
+        detail: 'We don’t know this design for that house.',
+      })
+    }
+    sub.confirmed_brand = { slug: brand, name: BRANDS[brand] ?? brand }
+    sub.confirmed_product_model = { ...design }
+    draft.decidedAt = Date.now() + checkMs
+    return statusOf(draft)
+  },
+  async designs(brand) {
+    return [...(DESIGNS[brand] ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  },
+  async payoutPreview(id, priceMinor) {
+    const draft = draftOf(id)
+    if (draft.submission.status !== 'accepted') {
+      throw new ApiError({ status: 409, code: 'price_not_ready', detail: 'No price yet.' })
+    }
+    return preview(priceMinor)
+  },
+  async agreementPoints() {
+    return AGREEMENT_POINTS.map((point) => ({ ...point }))
+  },
+  async agreement() {
+    return placeholderScenario.agreementPublished
+      ? { version: '1.0', title: 'Consignment agreement' }
+      : null
+  },
+  async list(id, request) {
+    const draft = draftOf(id)
+    if (draft.submission.status !== 'accepted') {
+      throw new ApiError({
+        status: 409,
+        code: 'not_ready_to_list',
+        detail: 'This bag can’t be listed yet.',
+      })
+    }
+    if (request.floor_minor !== null && request.floor_minor > request.ask_minor) {
+      throw new ApiError({
+        status: 422,
+        code: 'floor_above_ask',
+        detail: 'Your lowest price can’t be above your asking price.',
+      })
+    }
+    draft.submission.status = 'listed'
+    draft.listingId = crypto.randomUUID()
+    return statusOf(draft)
+  },
+}
+
+/** For tests: how long the next checks take (photos, identification, decision). */
+export function setPlaceholderDelay(ms: number) {
+  checkMs = ms
+}
+
+/** For tests: forget every placeholder draft, how long checks take, and the scenario. */
+export function resetPlaceholderSell(checkingMs = 1_200) {
+  drafts.clear()
+  checkMs = checkingMs
+  Object.assign(placeholderScenario, DEFAULT_SCENARIO)
+}

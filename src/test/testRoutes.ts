@@ -4,7 +4,7 @@ import { NotificationsPreviewPage } from '@/features/notifications'
 import { routes } from '@/shared/config'
 import * as screens from '@/shell/screens'
 
-export type Frame = 'site' | 'focus' | 'bare' | 'sell' | 'sellFlow' | 'bid'
+export type Frame = 'site' | 'focus' | 'bare' | 'sell' | 'bid'
 
 export interface ScreenRoute {
   path: string
@@ -57,12 +57,17 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.signIn, frame: 'bare', Screen: screens.SignInScreen },
   { path: routes.receipt, frame: 'bare', Screen: screens.ReceiptScreen },
   { path: routes.sell, frame: 'sell', Screen: screens.SellerDeskScreen },
-  { path: '/sell/piece', frame: 'sellFlow', Screen: screens.SellPieceScreen },
-  { path: '/sell/photographs', frame: 'sellFlow', Screen: screens.SellPhotographsScreen },
-  { path: '/sell/condition', frame: 'sellFlow', Screen: screens.SellConditionScreen },
-  { path: '/sell/price', frame: 'sellFlow', Screen: screens.SellPriceScreen },
-  { path: '/sell/declare', frame: 'sellFlow', Screen: screens.SellDeclareScreen },
-  { path: '/sell/listed', frame: 'sellFlow', Screen: screens.SellListedScreen },
+  { path: routes.sellNew, frame: 'sell', Screen: screens.SellNewBagScreen },
+  { path: routes.sellBagPhotos, frame: 'sell', Screen: screens.SellBagPhotosScreen },
+  { path: routes.sellBagShot, frame: 'sell', Screen: screens.SellBagShotScreen },
+  { path: routes.sellBag, frame: 'sell', Screen: screens.SellBagScreen },
+  { path: routes.sellBagDetails, frame: 'sell', Screen: screens.SellBagDetailsScreen },
+  { path: routes.sellBagModel, frame: 'sell', Screen: screens.SellBagModelScreen },
+  { path: routes.sellBagCheck, frame: 'sell', Screen: screens.SellBagCheckScreen },
+  { path: routes.sellBagHow, frame: 'sell', Screen: screens.SellBagHowScreen },
+  { path: routes.sellBagPrice, frame: 'sell', Screen: screens.SellBagPriceScreen },
+  { path: routes.sellBagAgreement, frame: 'sell', Screen: screens.SellBagAgreementScreen },
+  { path: routes.sellBagListed, frame: 'sell', Screen: screens.SellBagListedScreen },
   { path: routes.bidRoom, frame: 'bid', Screen: screens.BidRoomScreen },
   // Development only on the site (src/app/dev/notifications); always available in tests.
   { path: routes.devNotifications, frame: 'bare', Screen: NotificationsPreviewPage },

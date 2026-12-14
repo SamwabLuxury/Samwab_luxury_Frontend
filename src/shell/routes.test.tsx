@@ -697,7 +697,7 @@ describe('trust centre', () => {
 })
 
 describe('sell a piece', () => {
-  it('opens the desk, then walks a piece from details to listed', async () => {
+  it('opens the desk, and starts a bag in the sell flow', async () => {
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/sell')
@@ -706,65 +706,63 @@ describe('sell a piece', () => {
     expect(screen.getByText(/Needs you · an offer on Lady Dior Medium/)).toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
+    for (const link of screen.getAllByRole('link', { name: 'Send a piece in' })) {
+      expect(link).toHaveAttribute('href', '/sell/new')
+    }
     await userEvent.click(screen.getAllByRole('link', { name: 'Send a piece in' }).at(-1)!)
     expect(
-      screen.getByRole('heading', { name: 'Which piece are you sending in?' }),
+      await screen.findByRole('heading', { level: 1, name: 'What are you selling?' }),
     ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Continue to photographs' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Continue to condition' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Continue to price' }))
     expect(
-      screen.getByRole('heading', { name: 'Higher than 4 of 6 recent sales.' }),
-    ).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Continue to declare and list' }))
-
-    expect(screen.getByRole('heading', { name: 'Check it, then list it.' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'List it' })).toBeDisabled()
-    for (const box of screen.getAllByRole('checkbox')) await userEvent.click(box)
-    await userEvent.click(screen.getByRole('button', { name: 'List it' }))
-    expect(
-      screen.getByRole('heading', { name: 'Listed. Now we wait for the right buyer.' }),
+      screen.getByRole('link', { name: 'Send a piece in', current: 'page' }),
     ).toBeInTheDocument()
   })
 })
 
-describe('Sell with us (F15)', () => {
-  it('explains selling to visitors, with a way to join or sign in', async () => {
+describe('Sell with us: Figma S1 "Sell entry"', () => {
+  it('explains selling to visitors, with sign in to start or create an account', async () => {
     renderAt('/sell-with-us')
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Sell a piece you own' }),
+      screen.getByRole('heading', { level: 1, name: 'Sell your bag with Samwab.' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Photograph it at home')).toBeInTheDocument()
-    const card = screen.getByRole('complementary', { name: 'What you need' })
-    expect(within(card).getByRole('link', { name: 'Create an account' })).toHaveAttribute(
-      'href',
-      '/sell-with-us?account=join',
-    )
-    expect(within(card).getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+    expect(
+      screen.getByText('You need a Samwab account to sell. It takes a minute.'),
+    ).toBeInTheDocument()
+    const how = screen.getByRole('region', { name: 'How selling works' })
+    expect(within(how).getByText('Photograph it')).toBeInTheDocument()
+    expect(within(how).getByText(/Our fee is 25% when it sells/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in to start' })).toHaveAttribute(
       'href',
       '/sell-with-us?account=sign-in',
     )
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/sell-with-us?account=join',
+    )
+    expect(
+      screen.getByText('Bags only for now. Watches and jewellery are coming.'),
+    ).toBeInTheDocument()
   })
 
   it('sends signed-out visitors from the selling desk to it, with no sign-in wall', async () => {
     renderAt('/sell')
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Sell a piece you own' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sell your bag with Samwab.' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Sign in' })).not.toBeInTheDocument()
   })
 
-  it('offers a member who already sells the way to her desk', async () => {
+  it('tells a signed-in member she is all set, and starts a bag', async () => {
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/sell-with-us')
-    await screen.findByRole('heading', { level: 1, name: 'Sell a piece you own' })
-    const card = screen.getByRole('complementary', { name: 'What you need' })
-    expect(within(card).getByRole('link', { name: 'Go to your desk' })).toHaveAttribute(
-      'href',
-      '/sell',
-    )
-    expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        'You’re all set. We save your draft as you go, so you can stop and come back.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start selling' })).toHaveAttribute('href', '/sell/new')
+    expect(screen.getByRole('link', { name: 'How fees work' })).toHaveAttribute('href', '#fees')
   })
 })
 
@@ -773,6 +771,11 @@ describe('becoming a seller and a bidder', () => {
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/become-seller')
+
+    // The same story as the public Sell with us page (F17): photos at home, no vault, no drop.
+    expect(await screen.findByText('Photograph it')).toBeInTheDocument()
+    expect(screen.queryByText('Send it in, insured')).not.toBeInTheDocument()
+    expect(screen.queryByText('It joins a drop')).not.toBeInTheDocument()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start · about 8 minutes' }))
     expect(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument()

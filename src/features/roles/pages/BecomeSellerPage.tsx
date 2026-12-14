@@ -15,6 +15,7 @@ import {
   type ProgressStep,
 } from '@/shared/ui'
 import { OnboardingFrame, RoleIntro, RoleStamp } from '../components/RoleFrames'
+import { SELLING_FEE_NOTE, SELLING_STEPS } from '../data/selling'
 
 type Stage = 'intro' | 'identity' | 'payouts' | 'two-step' | 'done'
 const ORDER: readonly Stage[] = ['identity', 'payouts', 'two-step', 'done']
@@ -66,24 +67,7 @@ export function BecomeSellerPage() {
         eyebrow="Selling · same account"
         title="Sell a piece you own"
         intro={`You stay ${user?.firstName || 'yourself'}, signed in as you are. Selling adds a desk for your listings to your account.`}
-        points={[
-          {
-            title: 'Send it in, insured',
-            body: 'We collect it or you book a courier; it arrives sealed at Vault 1.',
-          },
-          {
-            title: 'We check, grade and photograph it',
-            body: 'Checked by a named service; every flaw photographed.',
-          },
-          {
-            title: 'It joins a drop',
-            body: 'You set the minimum. Offers below half of recent sales never reach you.',
-          },
-          {
-            title: 'You’re paid',
-            body: 'Within 7 days after completion: delivery plus the return window.',
-          },
-        ]}
+        points={SELLING_STEPS}
         cardTitle="Before your first piece goes live"
         requirements={[
           { title: 'Confirm it’s you', body: 'ID photo and a selfie · about 3 min' },
@@ -92,7 +76,7 @@ export function BecomeSellerPage() {
         ]}
         startLabel="Start · about 8 minutes"
         onStart={() => setStage('identity')}
-        footnote="Fees are shown before you accept any offer (rate TBD). You can stop and come back; we keep your place."
+        footnote={`${SELLING_FEE_NOTE} You can stop and come back; we keep your place.`}
       />
     )
   }
