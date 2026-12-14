@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
 import { holdings, OfferDrawer, type Holding } from '@/features/my-vault'
-import { paths } from '@/shared/config'
+import { routes } from '@/shared/config'
+import { BagsInProgress } from '@/features/sell-flow'
 import { formatPrice } from '@/shared/lib/formatPrice'
 import { buttonStyles, Media, Section, TextButton, TextLink } from '@/shared/ui'
-import { sampleThumb } from '../data/sell.data'
 
 const head = 'pb-2 text-left text-[9px] font-medium tracking-[0.16em] text-muted uppercase'
 
@@ -56,7 +56,7 @@ export function SellerDeskPage() {
             {withName(greeting(now.getHours()), user?.firstName)}.
           </h1>
         </div>
-        <Link to={paths.sellStep('piece')} className={buttonStyles({ className: 'h-10 px-5' })}>
+        <Link to={routes.sellNew} className={buttonStyles({ className: 'h-10 px-5' })}>
           Send a piece in
         </Link>
       </div>
@@ -130,33 +130,15 @@ export function SellerDeskPage() {
                 <td>—</td>
                 <td>—</td>
                 <td className="text-right">
-                  <TextLink to={paths.sellStep('piece')}>List it</TextLink>
+                  <TextLink to={routes.sellNew}>List it</TextLink>
                 </td>
               </tr>
             ))}
-            <tr>
-              <td className="py-3">
-                <div className="flex items-center gap-3">
-                  <Media asset={sampleThumb} className="size-9 shrink-0" />
-                  <span>
-                    <span className="block font-serif text-base text-ink">New piece (draft)</span>
-                    <span className="block font-mono text-[9px] text-muted">
-                      Waiting for intake
-                    </span>
-                  </span>
-                </div>
-              </td>
-              <td>Draft</td>
-              <td>—</td>
-              <td className="font-mono">Set later</td>
-              <td>—</td>
-              <td className="text-right">
-                <TextLink to={paths.sellStep('piece')}>Finish draft</TextLink>
-              </td>
-            </tr>
           </tbody>
         </table>
       </div>
+
+      <BagsInProgress />
 
       {reviewing && <OfferDrawer holding={reviewing} onClose={() => setReviewing(undefined)} />}
     </Section>

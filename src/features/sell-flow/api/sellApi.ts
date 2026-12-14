@@ -1,0 +1,248 @@
+/**
+ * The sell flow's API (backend E38–E44, OpenAPI `/api/v1/sell/…`). Types follow the API's
+ * description; `SellService` is the same surface for the real API and the placeholder data.
+ */
+// Direct imports: these modules have no React in them.
+import { apiRequest } from '@/shared/api/client'
+import { ApiError } from '@/shared/api/errors'
+import { fetchUpTo } from '@/shared/api/pagination'
+
+export interface Named {
+  slug: string
+  name: string
+}
+
+export interface Money {
+  amount: number
+  currency: string
+}
+
+export type SubmissionStatus =
+  | 'draft'
+  | 'checking'
+  | 'retake_needed'
+  | 'more_photos_needed'
+  | 'in_review'
+  | 'accepted'
+  | 'declined'
+  | 'listed'
+  | 'withdrawn'
+
+export type Completeness = 'dust_bag' | 'box' | 'receipt' | 'authenticity_card' | 'padlock_keys'
+
+export interface Submission {
+  id: string
+  status: SubmissionStatus
+  category: Named | null
+  claimed_brand: Named | null
+  claimed_product_model: Named | null
+  confirmed_brand: Named | null
+  confirmed_product_model: Named | null
+  size_label: string
+  colour: string
+  material: string
+  production_year: number | null
+  has_serial_code: boolean
+  serial_not_found: boolean
+  declared_condition: string | null
+  declared_repairs: string
+  completeness: Completeness[]
+  /** Photos and details can still change (draft, retake needed, more photos needed). */
+  can_change: boolean
+  created_at: string
+  submitted_at: string | null
+}
+
+export type SlotState = 'missing' | 'checking' | 'ok' | 'retake'
+
+export interface SlotPhoto {
+  id: string
+  url: string
+  quality_status: 'pending' | 'ok' | 'retake'
+  /** A quality reason code: too_blurry, too_dark, reused_photo… */
+  reason: string | null
+  /** The API's own sentence: the slot and the fix. */
+  message: string | null
+}
+
+export interface Slot {
+  code: string
+  name: string
+  instructions: string
+  is_required: boolean
+  /** For an optional slot: what it adds. */
+  benefit: string | null
+  min_long_edge: number
+  state: SlotState
+  photo: SlotPhoto | null
+}
+
+export interface Candidate {
+  brand: Named
+  product_model: Named
+}
+
+export interface Identification {
+  candidates: Candidate[]
+  claimed_rank: number | null
+  confirmed: Candidate | null
+  needs_confirmation: boolean
+}
+
+export interface Outcome {
+  decision: 'accepted' | 'in_review' | 'more_photos_needed' | 'declined'
+  message: string
+  reasons: { code: string; sentence: string }[]
+  confidence_label: string | null
+  requested_slots: string[]
+  answer_within_minutes: number | null
+}
+
+export interface Price {
+  status: 'ready' | 'specialist'
+  set_by: 'recent_sales' | 'specialist' | null
+  low: Money | null
+  typical: Money | null
+  high: Money | null
+  message: string
+  reasons: { code: string; label: string; direction: 'up' | 'down' }[]
+}
+
+export interface SellStatus {
+  id: string
+  status: SubmissionStatus
+  slots: Slot[]
+  missing_slots: string[]
+  ready_to_check: boolean
+  identification: Identification | null
+  outcome: Outcome | null
+  price: Price | null
+  listing_id: string | null
+}
+
+export interface DetailsChange {
+  claimed_brand?: string | null
+  claimed_product_model?: string | null
+  size_label?: string
+  colour?: string
+  material?: string
+  production_year?: number | null
+  serial_code?: string
+  serial_not_found?: boolean
+  declared_condition?: string
+  declared_repairs?: string
+  completeness?: Completeness[]
+}
+
+export interface PayoutPreview {
+  price: Money
+  /** Samwab's fee in basis points: 2500 = 25%. */
+  fee_bps: number
+  fee: Money
+  you_receive: Money
+}
+
+export interface AgreementPoint {
+  code: string
+  text: string
+}
+
+/** The consignment agreement in force: she signs this version (S14). */
+export interface Agreement {
+  version: string
+  title: string
+}
+
+export interface ListRequest {
+  ask_minor: number
+  floor_minor: number | null
+  agreement_version: string
+  signed_name: string
+  agreed: string[]
+}
+
+/** A design she can pick herself (S8 "Which model is it?"). */
+export interface Design {
+  slug: string
+  name: string
+}
+
+/** What the sell pages need, from the API or from the placeholder data. */
+export interface SellService {
+  /** Her bags, newest first (the desk's "in progress" rows). */
+  mine(signal?: AbortSignal): Promise<Submission[]>
+  start(category: string, brand: string | null): Promise<Submission>
+  get(id: string, signal?: AbortSignal): Promise<Submission>
+  status(id: string, signal?: AbortSignal): Promise<SellStatus>
+  change(id: string, change: DetailsChange): Promise<Submission>
+  upload(id: string, slot: string, photo: File): Promise<Slot>
+  check(id: string): Promise<Submission>
+  /** S8: she confirms the suggested design or picks another. */
+  identify(id: string, brand: string, productModel: string): Promise<SellStatus>
+  /** The bag designs of one house, A to Z (S8, choose yourself). */
+  designs(brand: string, signal?: AbortSignal): Promise<Design[]>
+  payoutPreview(id: string, priceMinor: number, signal?: AbortSignal): Promise<PayoutPreview>
+  agreementPoints(signal?: AbortSignal): Promise<AgreementPoint[]>
+  /** Null while the owners haven't published a consignment agreement. */
+  agreement(signal?: AbortSignal): Promise<Agreement | null>
+  list(id: string, request: ListRequest): Promise<SellStatus>
+}
+
+const base = (id: string) => `/api/v1/sell/submissions/${encodeURIComponent(id)}/`
+
+export const apiSell: SellService = {
+  mine: async (signal) =>
+    (await fetchUpTo<Submission>('/api/v1/sell/submissions/', {}, 100, signal)).items,
+  start: (category, brand) =>
+    apiRequest<Submission>('/api/v1/sell/submissions/', {
+      method: 'POST',
+      body: { category, claimed_brand: brand },
+      idempotencyKey: crypto.randomUUID(),
+    }),
+  get: (id, signal) => apiRequest<Submission>(base(id), signal ? { signal } : {}),
+  status: (id, signal) => apiRequest<SellStatus>(`${base(id)}status/`, signal ? { signal } : {}),
+  change: (id, change) => apiRequest<Submission>(base(id), { method: 'PATCH', body: change }),
+  upload: (id, slot, photo) => {
+    const form = new FormData()
+    form.set('slot', slot)
+    form.set('photo', photo)
+    return apiRequest<Slot>(`${base(id)}photos/`, { method: 'POST', body: form })
+  },
+  check: (id) => apiRequest<Submission>(`${base(id)}check/`, { method: 'POST' }),
+  identify: (id, brand, productModel) =>
+    apiRequest<SellStatus>(`${base(id)}identification/`, {
+      method: 'POST',
+      body: { brand, product_model: productModel },
+    }),
+  designs: async (brand, signal) =>
+    (
+      await fetchUpTo<Design>('/api/v1/product-models/', { brand, category: 'bags' }, 1_000, signal)
+    ).items
+      .map(({ slug, name }) => ({ slug, name }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  payoutPreview: (id, priceMinor, signal) =>
+    apiRequest<PayoutPreview>(`${base(id)}payout-preview/`, {
+      query: { price_minor: String(priceMinor) },
+      ...(signal ? { signal } : {}),
+    }),
+  agreementPoints: (signal) =>
+    apiRequest<AgreementPoint[]>('/api/v1/sell/agreement-points/', signal ? { signal } : {}),
+  agreement: async (signal) => {
+    try {
+      const found = await apiRequest<Agreement>(
+        '/api/v1/legal-documents/consignment_agreement/',
+        signal ? { signal } : {},
+      )
+      return { version: found.version, title: found.title }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  },
+  list: (id, request) =>
+    apiRequest<SellStatus>(`${base(id)}list/`, {
+      method: 'POST',
+      body: request,
+      idempotencyKey: crypto.randomUUID(),
+    }),
+}
