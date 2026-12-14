@@ -68,6 +68,20 @@ describe('apiRequest', () => {
     expect(lastCall().headers.get('X-CSRFToken')).toBe('fresh')
   })
 
+  it('sends a FormData upload as it is, with its own multipart type', async () => {
+    document.cookie = 'csrftoken=abc'
+    fetchMock.mockResolvedValueOnce(json({ code: 'front' }, 201))
+    const form = new FormData()
+    form.set('slot', 'front')
+
+    await apiRequest('/api/v1/sell/submissions/x/photos/', { method: 'POST', body: form })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(init.body).toBe(form)
+    expect(new Headers(init.headers).has('Content-Type')).toBe(false)
+    expect(new Headers(init.headers).get('X-CSRFToken')).toBe('abc')
+  })
+
   it('says the problem is on our side when a fresh CSRF token is refused too', async () => {
     document.cookie = 'csrftoken=stale'
     const refused = () =>

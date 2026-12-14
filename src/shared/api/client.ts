@@ -77,7 +77,7 @@ async function csrfToken(refresh = false): Promise<string | undefined> {
 }
 
 /**
- * Calls the Samwab API: JSON in and out, the session cookie on every request, the CSRF token on
+ * Calls the Samwab API: JSON in and out (or a FormData upload in), the session cookie on every request, the CSRF token on
  * every change (refreshed and retried once on `403 csrf_failed`). Failures throw `ApiError`;
  * 204 answers resolve to `undefined`.
  */
@@ -110,7 +110,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 async function send<T>(path: string, options: RequestOptions, freshCsrf: boolean): Promise<T> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ ...options.headers, Accept: 'application/json' })
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  // A FormData body (a photo upload) sets its own multipart Content-Type, with the boundary.
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+  if (options.body !== undefined && !isForm) headers.set('Content-Type', 'application/json')
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   if (UNSAFE.has(method)) {
     const token = await csrfToken(freshCsrf)
@@ -125,7 +127,12 @@ async function send<T>(path: string, options: RequestOptions, freshCsrf: boolean
       // On the server (a public page rendered for a visitor) there are no cookies to send, and
       // Cloudflare's fetch refuses the option.
       ...(onServer() ? { cache: 'no-store' as const } : { credentials: 'include' as const }),
-      body: options.body === undefined ? null : JSON.stringify(options.body),
+      body:
+        options.body === undefined
+          ? null
+          : isForm
+            ? (options.body as FormData)
+            : JSON.stringify(options.body),
       signal: options.signal ?? null,
     })
   } catch (error) {

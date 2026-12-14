@@ -19,6 +19,19 @@ export const routes = {
   becomeSeller: '/become-seller',
   /** Selling explained, for everyone; /sell sends signed-out visitors here (F15). */
   sellWithUs: '/sell-with-us',
+  /** Selling a bag (Figma 14 · Sell · Phase 2): S2, then the draft's own pages. */
+  sellNew: '/sell/new',
+  sellBagPhotos: '/sell/bags/:submissionId/photos',
+  sellBagShot: '/sell/bags/:submissionId/photos/:slot',
+  /** Opens a bag where she left it (the desk links here). */
+  sellBag: '/sell/bags/:submissionId',
+  sellBagDetails: '/sell/bags/:submissionId/details',
+  sellBagModel: '/sell/bags/:submissionId/model',
+  sellBagCheck: '/sell/bags/:submissionId/check',
+  sellBagHow: '/sell/bags/:submissionId/how',
+  sellBagPrice: '/sell/bags/:submissionId/price',
+  sellBagAgreement: '/sell/bags/:submissionId/agreement',
+  sellBagListed: '/sell/bags/:submissionId/listed',
   becomeBidder: '/become-bidder',
   bidRoom: '/bid',
   signIn: '/sign-in',
@@ -67,7 +80,22 @@ export const paths = {
   journalArticle: (slug: string) => `/journal/${encodeURIComponent(slug)}`,
   legalDocument: (kind: string) => `/terms/${encodeURIComponent(kind)}`,
   trust: (topic: string) => `/trust/${encodeURIComponent(topic)}`,
-  sellStep: (step: string) => `/sell/${encodeURIComponent(step)}`,
+  sellBagPhotos: (id: string) => `/sell/bags/${encodeURIComponent(id)}/photos`,
+  sellBagShot: (id: string, slot: string) =>
+    `/sell/bags/${encodeURIComponent(id)}/photos/${encodeURIComponent(slot)}`,
+  sellBag: (id: string) => `/sell/bags/${encodeURIComponent(id)}`,
+  sellBagDetails: (id: string) => `/sell/bags/${encodeURIComponent(id)}/details`,
+  sellBagModel: (id: string) => `/sell/bags/${encodeURIComponent(id)}/model`,
+  sellBagCheck: (id: string) => `/sell/bags/${encodeURIComponent(id)}/check`,
+  sellBagHow: (id: string) => `/sell/bags/${encodeURIComponent(id)}/how`,
+  /** Her asking price (and lowest) travel in the address, in cents, from S11 to S15. */
+  sellBagPrice: (id: string) => `/sell/bags/${encodeURIComponent(id)}/price`,
+  sellBagAgreement: (id: string, ask: number, floor: number | null) =>
+    `/sell/bags/${encodeURIComponent(id)}/agreement?${new URLSearchParams(
+      floor === null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
+    ).toString()}`,
+  sellBagListed: (id: string, ask?: number) =>
+    `/sell/bags/${encodeURIComponent(id)}/listed${ask ? `?ask=${ask}` : ''}`,
   track: (orderId: string, email: string) =>
     `/track?${new URLSearchParams({ order: orderId, email }).toString()}`,
 } as const

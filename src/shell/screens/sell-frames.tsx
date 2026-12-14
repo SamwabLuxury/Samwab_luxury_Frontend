@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import { RequireRole } from '@/features/account'
-import { SellFlowLayout as SellFlowFrame } from '@/features/sell'
 import { routes } from '@/shared/config'
 import { SellingDeskLayout } from '../layouts/SellingDeskLayout'
 import { browserFrame } from '../browserOnly'
@@ -19,6 +18,3 @@ export const SellingDeskFrame = browserFrame(function SellingDesk({
     </RequireRole>
   )
 })
-
-/** The steps of sending a piece in. */
-export const SellFlowLayout = browserFrame(SellFlowFrame)

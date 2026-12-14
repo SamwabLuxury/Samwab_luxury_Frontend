@@ -35,12 +35,6 @@ function framed(frame: Frame, content: ReactNode): ReactNode {
       return <screens.FocusLayout>{content}</screens.FocusLayout>
     case 'sell':
       return <screens.SellingDeskFrame>{content}</screens.SellingDeskFrame>
-    case 'sellFlow':
-      return (
-        <screens.SellingDeskFrame>
-          <screens.SellFlowLayout>{content}</screens.SellFlowLayout>
-        </screens.SellingDeskFrame>
-      )
     case 'bid':
       return <screens.BidRoomFrame>{content}</screens.BidRoomFrame>
     case 'bare':
