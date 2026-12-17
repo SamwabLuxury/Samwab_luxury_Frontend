@@ -63,6 +63,8 @@ export interface SlotPhoto {
   reason: string | null
   /** The API's own sentence: the slot and the fix. */
   message: string | null
+  /** A live camera photo's stamp, "7K4Q · 12 DEC 14:07 · SAMWAB CAMERA" (build E54). */
+  stamp?: string | null
 }
 
 export interface Slot {
@@ -180,6 +182,76 @@ export interface Design {
   name: string
 }
 
+// ---------- the live Samwab camera (backend E54) ----------
+
+/** What her computer shows about the session. */
+export type CameraState = 'none' | 'waiting' | 'connected' | 'asleep' | 'ended' | 'expired'
+
+export interface CameraCheckProgress {
+  number: number
+  status: 'waiting' | 'asked' | 'done' | 'missed'
+}
+
+/** Her computer while she shoots on her phone (S3.2, S4.1, S4.2). */
+export interface CameraMonitor {
+  state: CameraState
+  code: string | null
+  /** Such as iPhone. */
+  device: string | null
+  expires_at: string | null
+  seconds_left: number
+  photos_taken: number
+  slots_done: number
+  slots_total: number
+  latest: { slot: string; name: string; url: string; stamp: string } | null
+  checks: CameraCheckProgress[]
+}
+
+/** A new session: the monitor, the QR code's link and its token (shown once). */
+export interface CameraStarted extends CameraMonitor {
+  pair_url: string
+  pair_token: string
+}
+
+/** A random check to take now, before any other photo. */
+export interface CameraCheck {
+  number: number
+  prompt: string
+  /** Her countdown (8). */
+  seconds: number
+  asked_at: string
+}
+
+/** Her phone's camera screen (S4 mobile). */
+export interface PhoneSession {
+  code: string
+  expires_at: string
+  seconds_left: number
+  submission_id: string
+  /** The code photo's slot, taken first in every session. */
+  first_slot: string
+  code_photo_taken: boolean
+  photos_taken: number
+  check: CameraCheck | null
+  slots: Slot[]
+}
+
+export interface PairedPhone extends PhoneSession {
+  /** Sent as X-Camera-Key from now on. */
+  camera_key: string
+}
+
+/** The live camera: her computer starts and watches; her phone pairs and shoots. */
+export interface CameraService {
+  start(id: string): Promise<CameraStarted>
+  monitor(id: string, signal?: AbortSignal): Promise<CameraMonitor>
+  end(id: string): Promise<CameraMonitor>
+  pair(token: string): Promise<PairedPhone>
+  phone(key: string, signal?: AbortSignal): Promise<PhoneSession>
+  shoot(key: string, slot: string, photo: File): Promise<Slot>
+  check(key: string, photo: File): Promise<PhoneSession>
+}
+
 /** What the sell pages need, from the API or from the placeholder data. */
 export interface SellService {
   /** Her bags, newest first (the desk's "in progress" rows). */
@@ -258,4 +330,34 @@ export const apiSell: SellService = {
       body: request,
       idempotencyKey: crypto.randomUUID(),
     }),
+}
+
+// ---------- the live camera's calls ----------
+
+const PHONE = '/api/v1/sell/camera/'
+const keyed = (key: string) => ({ 'X-Camera-Key': key })
+
+export const apiCamera: CameraService = {
+  start: (id) => apiRequest<CameraStarted>(`${base(id)}camera/`, { method: 'POST' }),
+  monitor: (id, signal) =>
+    apiRequest<CameraMonitor>(`${base(id)}camera/`, signal ? { signal } : {}),
+  end: (id) => apiRequest<CameraMonitor>(`${base(id)}camera/end/`, { method: 'POST' }),
+  pair: (token) => apiRequest<PairedPhone>(`${PHONE}pair/`, { method: 'POST', body: { token } }),
+  phone: (key, signal) =>
+    apiRequest<PhoneSession>(PHONE, { headers: keyed(key), ...(signal ? { signal } : {}) }),
+  shoot: (key, slot, photo) => {
+    const form = new FormData()
+    form.set('slot', slot)
+    form.set('photo', photo)
+    return apiRequest<Slot>(`${PHONE}photos/`, { method: 'POST', body: form, headers: keyed(key) })
+  },
+  check: (key, photo) => {
+    const form = new FormData()
+    form.set('photo', photo)
+    return apiRequest<PhoneSession>(`${PHONE}checks/`, {
+      method: 'POST',
+      body: form,
+      headers: keyed(key),
+    })
+  },
 }

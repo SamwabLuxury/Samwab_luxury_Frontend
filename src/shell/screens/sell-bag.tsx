@@ -2,6 +2,7 @@
 
 import {
   AgreementPage,
+  CameraPage,
   CheckPage,
   DetailsPage,
   HowPage,
@@ -18,6 +19,7 @@ import {
 export const SellNewBagScreen = NewBagPage
 export const SellBagPhotosScreen = PhotosPage
 export const SellBagShotScreen = ShotPage
+export const SellBagCameraScreen = CameraPage
 export const SellBagScreen = ResumePage
 export const SellBagDetailsScreen = DetailsPage
 export const SellBagModelScreen = ModelPage

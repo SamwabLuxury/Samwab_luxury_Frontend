@@ -17,13 +17,23 @@ import {
   countPhotos,
   hasStarted,
   inWords,
-  nextSlot,
   slotAction,
   slotNumber,
   slotStateWords,
   stillNeeded,
 } from '../lib/photos'
+import { looksLikePhone } from '../lib/camera'
 import { useSellDraft } from '../model/useSellDraft'
+
+/** The Figma's three rules of the live camera (S3.1). */
+const CAMERA_RULES = [
+  { title: 'Live camera only', body: 'No gallery, no uploads, on any device.' },
+  {
+    title: 'Your session code',
+    body: 'A one-time code you write on paper and show in the first photo.',
+  },
+  { title: 'Random checks', body: 'Twice, the camera asks for a pose we choose at random.' },
+] as const
 
 const linkStyle =
   'text-[15px] text-ink underline underline-offset-4 hover:text-muted md:text-[14px]'
@@ -48,30 +58,41 @@ export function PhotosPage() {
 }
 
 function Guide({ submission, status }: { submission: Submission; status: SellStatus }) {
-  const first = nextSlot(status, submission)
   const counts = countPhotos(status, submission)
+  const phone = looksLikePhone()
   return (
     <SellBagFrame
       chapter={1}
       wide
       actions={
-        <Link
-          to={
-            first
-              ? paths.sellBagShot(submission.id, first.code)
-              : paths.sellBagPhotos(submission.id)
-          }
-          className={buttonStyles({ className: 'h-12 flex-1 px-6 lg:flex-none' })}
-        >
-          Take the photos
-        </Link>
+        <>
+          <Link
+            to={paths.sellBagCamera(submission.id)}
+            className={buttonStyles({ className: 'h-12 flex-1 px-6 lg:flex-none' })}
+          >
+            {phone ? 'Open the camera' : 'Pair my phone'}
+          </Link>
+          <p className="text-[13px] text-muted max-lg:hidden md:text-[12px]">
+            Your phone is the camera; this screen shows each photo as it’s taken.
+          </p>
+        </>
       }
     >
       <StepHeading
         label={chapterLabel(1)}
         title={`${inWords(status.slots.length)} photos, in daylight.`}
-        intro={`${inWords(counts.needed)} are needed; ${inWords(counts.optional).toLowerCase()} are optional and help it sell. Each has a sample to copy. We check every photo as you go.`}
+        intro={`${inWords(counts.needed)} are needed; ${inWords(counts.optional).toLowerCase()} are optional and help it sell. They’re taken live in the Samwab camera on your phone; there’s no upload, so every photo is of the bag in your hands.`}
       />
+      <ul className="mt-7 grid gap-4 border-y border-line py-5 md:grid-cols-3 md:gap-6">
+        {CAMERA_RULES.map((rule) => (
+          <li key={rule.title}>
+            <span className={cn(monoLabel, 'block text-gold-deep')}>{rule.title}</span>
+            <span className="mt-1.5 block text-[14px] leading-snug text-ink md:text-[13px]">
+              {rule.body}
+            </span>
+          </li>
+        ))}
+      </ul>
       <ul className="mt-7 grid grid-cols-2 gap-x-5 gap-y-4 border border-line bg-paper px-5 py-4 md:grid-cols-4">
         {PHOTO_TIPS.map((tip) => (
           <li key={tip.title}>
@@ -134,6 +155,14 @@ function Checklist({ submission, status }: { submission: Submission; status: Sel
         {counts.neededDone} of {counts.needed} needed · {counts.optionalDone} of {counts.optional}{' '}
         optional
       </p>
+      {status.slots.some((slot) => slot.state === 'missing' || slot.state === 'retake') && (
+        <p className="mt-3 text-[15px] md:text-[14px]">
+          <Link to={paths.sellBagCamera(submission.id)} className={linkStyle}>
+            Open the Samwab camera
+          </Link>{' '}
+          <span className="text-muted">to take the rest.</span>
+        </p>
+      )}
       {needed && status.slots.some((slot) => slot.state !== 'checking' && slot.photo) ? (
         <div className="mt-5">
           <Notice>{needed}</Notice>

@@ -1,6 +1,8 @@
 export { NewBagPage } from './pages/NewBagPage'
 export { PhotosPage } from './pages/PhotosPage'
 export { ShotPage } from './pages/ShotPage'
+export { CameraPage } from './pages/CameraPage'
+export { PhoneCameraPage } from './pages/PhoneCameraPage'
 export { DetailsPage } from './pages/DetailsPage'
 export { ModelPage } from './pages/ModelPage'
 export { CheckPage } from './pages/CheckPage'

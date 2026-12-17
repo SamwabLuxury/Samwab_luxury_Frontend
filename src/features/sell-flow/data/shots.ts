@@ -84,3 +84,24 @@ export function retakeSentence(reason: string | null, slotName: string, apiMessa
   if (figma) return figma.replace('{slot}', slotName.toLowerCase())
   return apiMessage ?? `Your ${slotName.toLowerCase()} needs another try.`
 }
+
+/**
+ * Help for the close-ups, in words (the camera's Help, and the guide). The first live test
+ * (14 Dec) stalled on the date code, stitching and hardware: the sample drawings didn't show
+ * what to photograph. Until there are real sample photos, these say it.
+ */
+export const CLOSE_UP_TIPS: Record<string, string> = {
+  brand_stamp:
+    'The brand name stamped on the leather, inside or on the front. Close enough that every ' +
+    'letter reads, with no glare.',
+  date_code:
+    'Usually inside: a small leather tab, a sticker or a stamp in the lining, often in a ' +
+    'pocket. Hold the phone close and turn the bag so the light falls across it. If there ' +
+    'isn’t one, say so on your computer.',
+  hardware:
+    'The clasp, lock or turn-lock, filling the frame and in focus. Tilt the bag slightly away ' +
+    'from the window so the metal doesn’t shine.',
+  stitching:
+    'One straight seam, such as along a handle or the edge of the flap. About ten stitches, ' +
+    'filling the frame and in focus.',
+}
