@@ -23,6 +23,10 @@ export const routes = {
   sellNew: '/sell/new',
   sellBagPhotos: '/sell/bags/:submissionId/photos',
   sellBagShot: '/sell/bags/:submissionId/photos/:slot',
+  /** Her computer: the QR code, then the monitor while her phone shoots (backend E54). */
+  sellBagCamera: '/sell/bags/:submissionId/camera',
+  /** Her phone: the Samwab camera, opened from the QR code (no sign-in, no desk frame). */
+  sellCamera: '/sell/camera/:token',
   /** Opens a bag where she left it (the desk links here). */
   sellBag: '/sell/bags/:submissionId',
   sellBagDetails: '/sell/bags/:submissionId/details',
@@ -84,6 +88,8 @@ export const paths = {
   sellBagShot: (id: string, slot: string) =>
     `/sell/bags/${encodeURIComponent(id)}/photos/${encodeURIComponent(slot)}`,
   sellBag: (id: string) => `/sell/bags/${encodeURIComponent(id)}`,
+  sellBagCamera: (id: string) => `/sell/bags/${encodeURIComponent(id)}/camera`,
+  sellCamera: (token: string) => `/sell/camera/${encodeURIComponent(token)}`,
   sellBagDetails: (id: string) => `/sell/bags/${encodeURIComponent(id)}/details`,
   sellBagModel: (id: string) => `/sell/bags/${encodeURIComponent(id)}/model`,
   sellBagCheck: (id: string) => `/sell/bags/${encodeURIComponent(id)}/check`,

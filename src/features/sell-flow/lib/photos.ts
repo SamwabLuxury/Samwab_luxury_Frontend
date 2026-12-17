@@ -1,4 +1,4 @@
-import type { SellStatus, Slot, Submission } from '../api/sellApi'
+import type { SellStatus, Slot, Submission, PhoneSession } from '../api/sellApi'
 import { RETAKE_SHORT } from '../data/shots'
 
 const WORDS = [
@@ -140,4 +140,18 @@ function lowerFirst(text: string): string {
 export function fileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** The slot to shoot: the code photo first in a session; then what she picked; then the next
+ * needed or retake, then the optional ones. Null when everything is in. */
+export function currentSlot(session: PhoneSession, picked: string | null): Slot | null {
+  const first = session.slots.find((slot) => slot.code === session.first_slot) ?? null
+  if (!session.code_photo_taken) return first
+  if (picked) return session.slots.find((slot) => slot.code === picked) ?? null
+  const open = (slot: Slot) => slot.state === 'missing' || slot.state === 'retake'
+  return (
+    session.slots.find((slot) => slot.is_required && open(slot)) ??
+    session.slots.find((slot) => !slot.is_required && open(slot)) ??
+    null
+  )
 }
