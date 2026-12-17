@@ -19,7 +19,8 @@ export interface SellDraftResult {
 
 /**
  * One draft: the submission and its status (slots, what's missing, the check's outcome). Read
- * again every two seconds while anything is being checked, so a result appears by itself.
+ * again every two seconds while anything is being checked or her price is being worked out, so a
+ * result appears by itself.
  *
  * Every step changes the draft and then opens the next page, so an answer kept from an earlier
  * visit may already be out of date: the draft is handed over only once this visit has read it.
@@ -41,6 +42,7 @@ export function useSellDraft(id: string): SellDraftResult {
   const reloadStatus = status.retry
   const busy =
     status.data?.status === 'checking' ||
+    status.data?.price?.status === 'pending' ||
     Boolean(status.data?.slots.some((slot) => slot.state === 'checking'))
 
   useEffect(() => {

@@ -22,7 +22,8 @@ export interface PlaceholderScenario {
   /** How many designs the photos look like: 1 (S8.1), several (S8.2) or none (S8.3). */
   candidates: 0 | 1 | 3
   decision: Outcome['decision']
-  price: 'ready' | 'specialist'
+  /** Past sales, eBay asking prices (build E53), a specialist, or still being worked out. */
+  price: 'ready' | 'market' | 'specialist' | 'pending'
   /** Whether the owners have published a consignment agreement. */
   agreementPublished: boolean
 }
@@ -181,7 +182,7 @@ function outcomeOf(draft: Draft): Outcome | null {
           },
           {
             code: 'details_consistent',
-            sentence: 'The details we check are consistent with an authentic piece.',
+            sentence: 'The details we check match what we expect for this model.',
           },
           {
             code: 'date_code_format',
@@ -215,6 +216,18 @@ function outcomeOf(draft: Draft): Outcome | null {
 
 function priceOf(draft: Draft): Price | null {
   if (draft.submission.status !== 'accepted' && draft.submission.status !== 'listed') return null
+  if (placeholderScenario.price === 'pending') {
+    return {
+      status: 'pending',
+      set_by: null,
+      low: null,
+      typical: null,
+      high: null,
+      message: 'We’re working out your price range. It takes a minute or two.',
+      reasons: [],
+      market_asking: null,
+    }
+  }
   if (placeholderScenario.price === 'specialist') {
     return {
       status: 'specialist',
@@ -222,8 +235,29 @@ function priceOf(draft: Draft): Price | null {
       low: null,
       typical: null,
       high: null,
-      message: 'There aren’t enough recent sales of this design for a range yet.',
+      message:
+        'There aren’t enough recent sales of this bag for us to suggest a price. A pricing ' +
+        'specialist will set your range; we’ll show it here.',
       reasons: [],
+      market_asking: null,
+    }
+  }
+  if (placeholderScenario.price === 'market') {
+    return {
+      status: 'ready',
+      set_by: 'market_asking',
+      low: usd(450_000),
+      typical: usd(500_000),
+      high: usd(560_000),
+      message:
+        `Based on what sellers are asking for the ${designName(draft)} in Excellent condition ` +
+        'on eBay right now. These are asking prices, not sales.',
+      reasons: [],
+      market_asking: {
+        low: usd(450_000),
+        high: usd(560_000),
+        label: 'Listed on eBay now (asking prices, not sales)',
+      },
     }
   }
   return {
@@ -237,6 +271,7 @@ function priceOf(draft: Draft): Price | null {
       { code: 'dust_bag', label: 'Dust bag included', direction: 'up' },
       { code: 'authenticity_card', label: 'Authenticity card included', direction: 'up' },
     ],
+    market_asking: null,
   }
 }
 
