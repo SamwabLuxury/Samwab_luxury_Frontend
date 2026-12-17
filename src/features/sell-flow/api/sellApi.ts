@@ -98,14 +98,27 @@ export interface Outcome {
   answer_within_minutes: number | null
 }
 
+/**
+ * Her suggested range (S11). `pending`: the price service is working it out (a minute or two;
+ * the draft is read again until it isn't). `specialist`: a pricing specialist sets it; `message`
+ * says why. `set_by` names the source; `message` always says it in words (build E53).
+ */
 export interface Price {
-  status: 'ready' | 'specialist'
-  set_by: 'recent_sales' | 'specialist' | null
+  status: 'ready' | 'pending' | 'specialist'
+  set_by: 'recent_sales' | 'market_asking' | 'price_model' | 'specialist' | null
   low: Money | null
   typical: Money | null
   high: Money | null
   message: string
   reasons: { code: string; label: string; direction: 'up' | 'down' }[]
+  /** What sellers ask on eBay now, shown only with its own `label`: asking prices, never sales. */
+  market_asking?: MarketAsking | null
+}
+
+export interface MarketAsking {
+  low: Money
+  high: Money
+  label: string
 }
 
 export interface SellStatus {

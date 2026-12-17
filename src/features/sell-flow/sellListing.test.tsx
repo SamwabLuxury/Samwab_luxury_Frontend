@@ -77,9 +77,50 @@ describe('S11 · Your price', () => {
     await heading('Your price.')
 
     expect(await screen.findByText('Specialist pricing')).toBeInTheDocument()
-    expect(screen.getByText(/Too few recent sales of this model/)).toBeInTheDocument()
+    expect(screen.getByText(/aren’t enough recent sales of this bag/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await screen.findByText('Add your asking price.')).toBeInTheDocument()
+  })
+
+  it('says eBay asking prices are asking prices, never sales', async () => {
+    const id = await checkedDraft({ price: 'market' })
+    await openSignedIn(`/sell/bags/${id}/price`)
+    await heading('Your price.')
+
+    expect(await screen.findByText('$5,000')).toBeInTheDocument()
+    expect(screen.getByText('Listed on eBay now (asking prices, not sales)')).toBeInTheDocument()
+    expect(screen.getByText('$4,500 – $5,600')).toBeInTheDocument()
+    expect(screen.getByText(/These are asking prices, not sales\./)).toBeInTheDocument()
+    expect(screen.queryByText(/from recent sales/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/sold for/i)).not.toBeInTheDocument()
+  })
+
+  it('waits while the price is worked out, then fills it in', async () => {
+    const { placeholderScenario } = await import('./api/placeholderSell')
+    const id = await checkedDraft({ price: 'pending' })
+    await openSignedIn(`/sell/bags/${id}/price`)
+    await heading('Your price.')
+
+    expect(await screen.findByText('Working out your price')).toBeInTheDocument()
+    expect(screen.getByText(/It takes a minute or two\./)).toBeInTheDocument()
+    expect(screen.queryByText('Specialist pricing')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Asking price (USD)')).toHaveValue('')
+
+    placeholderScenario.price = 'ready'
+    expect(await screen.findByText('$5,400', {}, { timeout: 4_000 })).toBeInTheDocument()
+    expect(screen.getByLabelText('Asking price (USD)')).toHaveValue('4,800')
+  })
+
+  it('keeps what she typed when the range arrives', async () => {
+    const { placeholderScenario } = await import('./api/placeholderSell')
+    const id = await checkedDraft({ price: 'pending' })
+    await openSignedIn(`/sell/bags/${id}/price`)
+    await screen.findByText('Working out your price')
+
+    await userEvent.type(screen.getByLabelText('Asking price (USD)'), '5200')
+    placeholderScenario.price = 'ready'
+    expect(await screen.findByText('$5,400', {}, { timeout: 4_000 })).toBeInTheDocument()
+    expect(screen.getByLabelText('Asking price (USD)')).toHaveValue('5200')
   })
 })
 
@@ -107,7 +148,7 @@ describe('S14 · The agreement, and S15 · Listed', () => {
 
     expect(await heading('Your bag is live.')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/sell/bags/${id}/listed`)
-    expect(screen.getByText('Checked by Samwab')).toBeInTheDocument()
+    expect(screen.getByText('Authenticated before it ships')).toBeInTheDocument()
     expect(screen.getByText('$4,900 USD')).toBeInTheDocument()
     expect(screen.getByText('Ship within 3 working days')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sell another bag' })).toHaveAttribute(

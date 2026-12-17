@@ -8,7 +8,9 @@ export type ConditionGrade = 'new' | 'excellent' | 'very_good' | 'good' | 'fair'
 export type CustodyStatus = 'with_owner' | 'in_transit' | 'at_intake' | 'in_vault' | 'with_buyer'
 export type ListingStatus = 'draft' | 'live' | 'matched' | 'sold' | 'withdrawn' | 'expired'
 export type Fulfilment = 'from_vault' | 'from_home'
-export type VerificationLabel = 'verified' | 'verification_pending' | 'buyer_authenticates'
+/** `authenticated_before_it_ships`: a seller's bag, authenticated by LegitApp after it sells. */
+export type VerificationLabel =
+  'verified' | 'verification_pending' | 'buyer_authenticates' | 'authenticated_before_it_ships'
 export type AuthenticationBasis = 'samwab_checked' | 'brand_card' | 'buyer_authenticated'
 export type MediaKind = 'listing' | 'condition' | 'flaw'
 

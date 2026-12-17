@@ -68,7 +68,7 @@ export function ListedPage() {
             <span aria-hidden className="block aspect-[5/6] w-full bg-sand" />
           )}
           <div className="mt-3">
-            <StatusPill>Checked by Samwab</StatusPill>
+            <StatusPill>Authenticated before it ships</StatusPill>
           </div>
           <p className="mt-3 font-serif text-[22px] leading-snug text-ink">
             {status.listing_id ? (

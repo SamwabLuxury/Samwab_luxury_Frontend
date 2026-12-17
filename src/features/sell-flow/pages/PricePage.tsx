@@ -27,9 +27,11 @@ function asTyped(cents: number): string {
 }
 
 /**
- * S11 "Your price." (chapter V): the range from recent sales (a suggestion only), or the
- * specialist's when there are too few; her asking price, with what she receives after the fee;
- * and the lowest price she'd accept, never shown to buyers. Both travel to the agreement (S14).
+ * S11 "Your price." (chapter V): the suggested range (a suggestion only), from recent sales, from
+ * what sellers ask on eBay now, or from our pricing model (build E53); while it is worked out, a
+ * short wait; or a specialist's, when there are too few sales or prices disagree. Then her asking
+ * price, with what she receives after the fee, and the lowest price she'd accept, never shown to
+ * buyers. Both travel to the agreement (S14).
  */
 export function PricePage() {
   const found = useAcceptedDraft(4)
@@ -41,7 +43,10 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
   const navigate = useNavigate()
   const price = status.price
   const typical = price?.typical?.amount ?? null
-  const [ask, setAsk] = useState(typical === null ? '' : asTyped(typical))
+  // Her own typing, once she has typed; until then the typical price, when there is one (a range
+  // still being worked out fills the field when it arrives).
+  const [typed, setAsk] = useState<string | null>(null)
+  const ask = typed ?? (typical === null ? '' : asTyped(typical))
   const [floor, setFloor] = useState('')
   const [problems, setProblems] = useState<{ ask?: string; floor?: string }>({})
   // The fee rate, read once from the API; the amounts then follow her typing at once.
@@ -87,10 +92,30 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
         <StepHeading
           label={chapterLabel(4)}
           title="Your price."
-          intro="We suggest a range from recent sales. It’s a suggestion only; you set the price."
+          intro={
+            price?.set_by === 'recent_sales'
+              ? 'We suggest a range from recent sales. It’s a suggestion only; you set the price.'
+              : 'We suggest a range for your bag. It’s a suggestion only; you set the price.'
+          }
         />
         {price?.status === 'ready' && price.low && price.typical && price.high ? (
           <Range price={price} ask={askCents} />
+        ) : price?.status === 'pending' ? (
+          <section
+            aria-label="Working out your price"
+            aria-live="polite"
+            className="mt-7 rounded-[2px] bg-sand px-5 py-5 md:px-6"
+          >
+            <h2 className={cn(monoLabel, 'tracking-[0.08em] text-ink/80')}>
+              Working out your price
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-ink md:text-[14px]">
+              {price.message}
+            </p>
+            <p className="mt-3 text-[14px] text-ink/80 md:text-[13px]">
+              It appears here by itself. You can set your own price now, or wait for it.
+            </p>
+          </section>
         ) : (
           <section
             aria-label="Specialist pricing"
@@ -98,12 +123,13 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
           >
             <h2 className={cn(monoLabel, 'tracking-[0.08em] text-ink/80')}>Specialist pricing</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-ink md:text-[14px]">
-              Too few recent sales of this model to suggest a range. A pricing specialist will
-              suggest one, and we’ll email you.
+              {price?.message ||
+                'A pricing specialist will suggest a range for your bag, and we’ll email you.'}
             </p>
             <p className="mt-3 text-[14px] text-ink/80 md:text-[13px]">
               You can set your own price now, or wait for the suggestion.
             </p>
+            {price?.market_asking && <MarketAsking market={price.market_asking} />}
           </section>
         )}
 
@@ -186,6 +212,7 @@ function Range({ price, ask }: { price: Price; ask: number | null }) {
           />
         )}
       </div>
+      {price.market_asking && <MarketAsking market={price.market_asking} />}
       {reasons.length > 0 && (
         <>
           <h3 className={cn(monoLabel, 'mt-6 tracking-[0.08em] text-ink/80')}>Why this range</h3>
@@ -200,6 +227,21 @@ function Range({ price, ask }: { price: Price; ask: number | null }) {
         </>
       )}
     </section>
+  )
+}
+
+/**
+ * What sellers ask on eBay now, always under the service's own label: asking prices, never sales
+ * (the ML team's rule, build E53).
+ */
+function MarketAsking({ market }: { market: NonNullable<Price['market_asking']> }) {
+  return (
+    <dl className="mt-5 border-t border-ink/15 pt-4">
+      <dt className="text-[14px] text-ink/80 md:text-[13px]">{market.label}</dt>
+      <dd className="mt-1 font-mono text-[15px] text-ink md:text-[14px]">
+        {dollars(market.low.amount)} – {dollars(market.high.amount)}
+      </dd>
+    </dl>
   )
 }
 
