@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { resetProfileService } from '@/features/profile'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createMockAuthService } from '@/features/account'
@@ -768,6 +769,7 @@ describe('Sell with us: Figma S1 "Sell entry"', () => {
 
 describe('becoming a seller and a bidder', () => {
   it('walks the seller onboarding to the stamp', async () => {
+    resetProfileService() // two-step starts off, whatever ran before
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/become-seller')
@@ -777,13 +779,39 @@ describe('becoming a seller and a bidder', () => {
     expect(screen.queryByText('Send it in, insured')).not.toBeInTheDocument()
     expect(screen.queryByText('It joins a drop')).not.toBeInTheDocument()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Start · about 8 minutes' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Start · about 2 minutes' }))
     expect(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument()
+    // F20e: ID and payouts come before the first payout; nothing here pretends otherwise.
+    expect(screen.getByText(/we’ll ask for this when your first sale is ready/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Continue to Stripe ↗' }))
-    await userEvent.type(screen.getByLabelText('Digit 1'), '123456')
-    await userEvent.click(screen.getByRole('button', { name: 'Turn on two-step' }))
-    expect(screen.getByRole('heading', { name: 'You’re a seller, Amara' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Stripe/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    // Her real authenticator: a key from the API, and a wrong code is refused.
+    expect(await screen.findByText(/JBSW/)).toBeInTheDocument()
+    expect(screen.queryByText(/Text message to/)).not.toBeInTheDocument()
+    const typeCode = async (code: string) => {
+      const digits = within(screen.getByRole('group', { name: 'Code from the app' })).getAllByRole(
+        'textbox',
+      )
+      for (const [index, digit] of [...code].entries()) {
+        await userEvent.clear(digits[index] as HTMLElement)
+        await userEvent.type(digits[index] as HTMLElement, digit)
+      }
+    }
+    await typeCode('000000')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    if (await screen.findByLabelText('Your password').catch(() => null)) {
+      await userEvent.type(screen.getByLabelText('Your password'), 'placeholder-pass')
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    }
+    expect(await screen.findByText('That code isn’t right. Please try again.')).toBeInTheDocument()
+    await typeCode('123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(
+      await screen.findByRole('heading', { name: 'You’re a seller, Amara' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('On · authenticator app')).toBeInTheDocument()
     // F20a: this went to /sell/piece, a page F18 removed (a 404 on the live site).
     expect(screen.getByRole('link', { name: 'Sell your first piece' })).toHaveAttribute(
       'href',

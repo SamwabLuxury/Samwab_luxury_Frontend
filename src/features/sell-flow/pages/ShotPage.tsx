@@ -60,7 +60,7 @@ function Shot({ submission, status, slot, reload }: ShotProps) {
     navigate(
       next ? paths.sellBagShot(submission.id, next.code) : paths.sellBagPhotos(submission.id),
     )
-  const toCamera = () => navigate(paths.sellBagCamera(submission.id))
+  const toCamera = () => navigate(paths.sellBagCamera(submission.id, slot.code))
 
   async function noDateCode() {
     setBusy(true)
@@ -154,7 +154,7 @@ function Shot({ submission, status, slot, reload }: ShotProps) {
             {slot.state === 'retake' && (
               <>
                 <Notice tone="problem" title="Another try, please">
-                  {retakeSentence(slot.photo.reason, slot.name, slot.photo.message)}
+                  {retakeSentence(slot.photo.reason, slot.name, slot.photo.message, slot.code)}
                 </Notice>
                 <p className="mt-4 text-[15px] leading-relaxed text-muted md:text-[14px]">
                   We keep your other photos. Only this one needs another try.

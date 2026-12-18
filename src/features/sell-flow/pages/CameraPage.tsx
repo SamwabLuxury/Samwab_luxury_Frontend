@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
-import { Link, notFound, useNavigate, useParams } from '@/shared/router'
+import { Link, notFound, useNavigate, useParams, useSearchParams } from '@/shared/router'
 import { Button, buttonStyles } from '@/shared/ui'
 import type { CameraMonitor, CameraStarted, SellStatus } from '../api/sellApi'
 import {
@@ -39,6 +39,12 @@ export function CameraPage() {
   return <Camera submissionId={draft.submission.id} status={draft.status} reload={draft.reload} />
 }
 
+/** The phone link, opening on the photo she chose to take (F20e). */
+function withSlot(url: string, slot: string | null): string {
+  if (!slot) return url
+  return `${url}${url.includes('?') ? '&' : '?'}slot=${encodeURIComponent(slot)}`
+}
+
 function Camera({
   submissionId,
   status,
@@ -49,6 +55,9 @@ function Camera({
   reload: () => void
 }) {
   const navigate = useNavigate()
+  // F20e: "Retake" on a photo opens the camera on that photo, not on the next one to take.
+  const [params] = useSearchParams()
+  const slot = params.get('slot')
   const [monitor, setMonitor] = useState<CameraMonitor | null>(null)
   const [started, setStarted] = useState<CameraStarted | null>(null)
   const [qr, setQr] = useState<string | null>(null)
@@ -65,9 +74,10 @@ function Camera({
       setMonitor(fresh)
       // Drawn here, in the browser: the one-time link never goes to another service.
       const QRCode = await import('qrcode')
-      const drawn = await QRCode.toDataURL(fresh.pair_url, { margin: 1, width: 240 }).catch(
-        () => null,
-      )
+      const drawn = await QRCode.toDataURL(withSlot(fresh.pair_url, slot), {
+        margin: 1,
+        width: 240,
+      }).catch(() => null)
       setQr(drawn)
     } catch (error) {
       setProblem(
@@ -78,7 +88,7 @@ function Camera({
     } finally {
       setBusy(false)
     }
-  }, [submissionId])
+  }, [submissionId, slot])
 
   // A new phone link for the open session (E54b). On a phone it opens the camera at once:
   // in the first live test her phone left the camera and nothing could bring it back.
@@ -89,13 +99,17 @@ function Camera({
       try {
         const fresh = await cameraService.reconnect(submissionId)
         if (openHere) {
-          navigate(paths.sellCamera(fresh.pair_token))
+          navigate(paths.sellCamera(fresh.pair_token, slot ?? undefined))
           return
         }
         setStarted(fresh)
         setMonitor(fresh)
         const QRCode = await import('qrcode')
-        setQr(await QRCode.toDataURL(fresh.pair_url, { margin: 1, width: 240 }).catch(() => null))
+        setQr(
+          await QRCode.toDataURL(withSlot(fresh.pair_url, slot), { margin: 1, width: 240 }).catch(
+            () => null,
+          ),
+        )
       } catch (error) {
         setProblem(
           isApiError(error)
@@ -106,7 +120,7 @@ function Camera({
         setBusy(false)
       }
     },
-    [submissionId, navigate],
+    [submissionId, navigate, slot],
   )
 
   // The draft's reload changes identity on each render; the watcher keeps the newest.
@@ -166,7 +180,7 @@ function Camera({
   }
 
   function useThisPhone() {
-    if (started) navigate(paths.sellCamera(started.pair_token))
+    if (started) navigate(paths.sellCamera(started.pair_token, slot ?? undefined))
   }
 
   const state = monitor?.state ?? 'none'

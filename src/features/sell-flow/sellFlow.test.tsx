@@ -37,7 +37,13 @@ function draftId(router: { state: { location: { pathname: string } } }) {
 async function liveShots(id: string, ...shots: [string, File][]) {
   const started = await placeholderCamera.start(id)
   const phone = await placeholderCamera.pair(started.pair_token)
-  for (const [slot, file] of shots) await placeholderCamera.shoot(phone.camera_key, slot, file)
+  for (const [slot, file] of shots) {
+    await placeholderCamera.shoot(phone.camera_key, slot, file)
+    // Answer a random check when one comes, as she would.
+    if ((await placeholderCamera.phone(phone.camera_key)).check) {
+      await placeholderCamera.check(phone.camera_key, new File(['y'.repeat(2048)], 'check.jpg'))
+    }
+  }
 }
 
 beforeEach(() => resetPlaceholderSell(0))
@@ -147,6 +153,34 @@ describe('S4 and S5 · one photo', () => {
 })
 
 describe('S6 · the photo checklist', () => {
+  it('never holds her up for an optional photo that needs another try (F20e)', async () => {
+    const router = await startADraft()
+    const needed = ['front', 'back', 'side', 'base', 'inside', 'brand_stamp', 'date_code']
+    await liveShots(
+      draftId(router),
+      ...needed.map((slot, index): [string, File] => [slot, photo(`${slot}-${index}.jpg`)]),
+      ['hardware', photo('hardware.jpg')],
+      ['stitching', photo('stitching.jpg')],
+      ['what_came_with_it', photo('set-dark.jpg')],
+    )
+    void router.navigate(`${router.state.location.pathname}/what_came_with_it`)
+    expect(await screen.findByText(/This isn’t quite|too dark/)).toBeInTheDocument()
+    void router.navigate(router.state.location.pathname.replace(/\/what_came_with_it$/, ''))
+    await screen.findByRole('heading', { level: 1, name: 'Your photos.' })
+
+    expect(
+      await screen.findByText('Optional · find more light or leave it out'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('region', { name: 'Before we can check your bag' }),
+    ).not.toBeInTheDocument()
+    // Ready: Continue is a link to the details, not a greyed-out button.
+    expect(await screen.findByRole('link', { name: 'Continue to details' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/details$/),
+    )
+  })
+
   it('counts what is done and names what is still needed', async () => {
     const router = await startADraft()
     await liveShots(draftId(router), ['front', photo()], ['back', photo('back-dark.jpg')])
@@ -165,9 +199,10 @@ describe('S6 · the photo checklist', () => {
     expect(before).toHaveTextContent(
       'Photo 02 · Back: Your back is too dark. Move nearer a window, without flash.',
     )
+    // F20e: straight to the camera, on the photo to redo.
     expect(within(before).getByRole('link', { name: 'Retake photo 02' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/\/camera$/),
+      expect.stringMatching(/\/camera\?slot=back$/),
     )
     expect(
       screen.getByText(

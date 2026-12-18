@@ -259,6 +259,26 @@ export function ScanSheet({
   onBack: () => void
   onConfirmed: () => void
 }) {
+  return (
+    <Sheet title="Scan and confirm" onClose={onClose}>
+      <TwoStepScan step="Step 2 of 3" onBack={onBack} onConfirmed={onConfirmed} />
+    </Sheet>
+  )
+}
+
+/**
+ * Her real authenticator key, its QR code and the code check (allauth). Shared by the security
+ * page and the seller sign-up (F20e: the sign-up had a picture of this that took any 6 digits).
+ */
+export function TwoStepScan({
+  step,
+  onBack,
+  onConfirmed,
+}: {
+  step?: string
+  onBack: () => void
+  onConfirmed: () => void
+}) {
   const [setup, setSetup] = useState<{ secret: string; url: string; qr: string | null } | null>(
     null,
   )
@@ -301,86 +321,82 @@ export function ScanSheet({
       .finally(() => setBusy(false))
   }
 
-  return (
-    <Sheet title="Scan and confirm" onClose={onClose}>
-      {guarded.needsPassword ? (
-        <PasswordAgain onConfirmed={guarded.needsPassword} />
+  return guarded.needsPassword ? (
+    <PasswordAgain onConfirmed={guarded.needsPassword} />
+  ) : (
+    <form onSubmit={confirm}>
+      {step && <p>{step}</p>}
+      {loadError ? (
+        <p role="alert" className="mt-4 text-danger">
+          {loadError}
+        </p>
+      ) : !setup ? (
+        <p aria-busy="true" className="mt-4">
+          Making your key…
+        </p>
       ) : (
-        <form onSubmit={confirm}>
-          <p>Step 2 of 3</p>
-          {loadError ? (
-            <p role="alert" className="mt-4 text-danger">
-              {loadError}
-            </p>
-          ) : !setup ? (
-            <p aria-busy="true" className="mt-4">
-              Making your key…
-            </p>
-          ) : (
-            <>
-              {setup.qr && (
-                <img
-                  src={setup.qr}
-                  alt="QR code for your authenticator app"
-                  width={192}
-                  height={192}
-                  className="mt-4 size-48 border border-line-gold bg-white p-2"
-                />
-              )}
-              <p className="mt-4 text-ink">Open your authenticator app and scan this.</p>
-              {/* On a phone, scanning its own screen is impossible: open the app directly. */}
-              <a
-                href={setup.url}
-                className={buttonStyles({
-                  variant: 'outline',
-                  size: 'lg',
-                  className: 'mt-3 w-full md:hidden',
-                })}
-              >
-                Add to the authenticator app on this phone
-              </a>
-              <p className="mt-3">Can’t scan? Enter this key:</p>
-              <p className="mt-1 flex flex-wrap items-center gap-3">
-                <code className="font-mono text-[15px] tracking-wide text-ink md:text-xs">
-                  {groupKey(setup.secret)}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(setup.secret).then(() => setCopied(true))
-                  }}
-                  className="min-h-11 text-ink underline underline-offset-4 md:min-h-0"
-                >
-                  {copied ? 'Copied' : 'Copy key'}
-                </button>
-              </p>
-              <p className="mt-5 text-ink">Type the 6-digit code it shows</p>
-              <div className="mt-3">
-                <CodeInput
-                  value={code}
-                  onChange={setCode}
-                  label="Code from the app"
-                  invalid={Boolean(error)}
-                />
-              </div>
-              {error && (
-                <p role="alert" className="mt-3 text-danger">
-                  {error}
-                </p>
-              )}
-            </>
+        <>
+          {setup.qr && (
+            <img
+              src={setup.qr}
+              alt="QR code for your authenticator app"
+              width={192}
+              height={192}
+              className="mt-4 size-48 border border-line-gold bg-white p-2"
+            />
           )}
-          <Actions>
-            <button type="button" onClick={onBack} className={secondary}>
-              Back
+          <p className="mt-4 text-ink">Open your authenticator app and scan this.</p>
+          {/* On a phone, scanning its own screen is impossible: open the app directly. */}
+          <a
+            href={setup.url}
+            className={buttonStyles({
+              variant: 'outline',
+              size: 'lg',
+              className: 'mt-3 w-full md:hidden',
+            })}
+          >
+            Add to the authenticator app on this phone
+          </a>
+          <p className="mt-3">Can’t scan? Enter this key:</p>
+          <p className="mt-1 flex flex-wrap items-center gap-3">
+            <code className="font-mono text-[15px] tracking-wide text-ink md:text-xs">
+              {groupKey(setup.secret)}
+            </code>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(setup.secret).then(() => setCopied(true))
+              }}
+              className="min-h-11 text-ink underline underline-offset-4 md:min-h-0"
+            >
+              {copied ? 'Copied' : 'Copy key'}
             </button>
-            <Button type="submit" size="lg" disabled={busy || !setup} className={primary}>
-              {busy ? 'Checking…' : 'Confirm'}
-            </Button>
-          </Actions>
-        </form>
+          </p>
+          <p className="mt-5 text-ink">Type the 6-digit code it shows</p>
+          <div className="mt-3">
+            <CodeInput
+              value={code}
+              onChange={setCode}
+              label="Code from the app"
+              invalid={Boolean(error)}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="mt-3 text-danger">
+              {error}
+            </p>
+          )}
+        </>
       )}
-    </Sheet>
+      <Actions>
+        <button type="button" onClick={onBack} className={secondary}>
+          Back
+        </button>
+        <Button type="submit" size="lg" disabled={busy || !setup} className={primary}>
+          {busy ? 'Checking…' : 'Confirm'}
+        </Button>
+      </Actions>
+    </form>
   )
 }
 

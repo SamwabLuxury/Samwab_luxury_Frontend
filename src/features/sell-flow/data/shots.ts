@@ -60,10 +60,37 @@ export const RETAKE_SENTENCES: Record<string, string> = {
   too_dark: 'Your {slot} is too dark. Move nearer a window, without flash.',
   too_bright: 'Your {slot} is too bright. Step out of direct sun.',
   glare: 'There’s glare on your {slot}. Tilt the bag slightly away from the light.',
-  wrong_angle: 'Your {slot} is at an angle. Copy the sample, straight on.',
+  // F20e: to the photo service this means "doesn't show what this shot needs", not "tilted":
+  // the words for each photo are in WRONG_SHOT; this is for a photo with none.
+  wrong_angle: 'This isn’t quite the {slot} shot. Follow the sample for this photo.',
   too_small: 'The bag is too small in your {slot}. Move closer so it fills the outline.',
   not_a_bag: 'We can’t see a bag in this photo. Try your {slot} again.',
   reused_photo: 'This photo appears elsewhere online. Please take your own photo of the bag.',
+  // E54c: the session code on paper in the first live photo.
+  code_not_visible:
+    'We can’t see your session code. Put the paper with the code next to the bag, in the picture, and take it again.',
+  code_wrong:
+    'The code on your paper isn’t this session’s code. Write the code on your camera screen, then take it again.',
+}
+
+/**
+ * What each photo needs, for "this isn't quite the shot" (`wrong_angle`, and `not_a_bag` on
+ * "What came with it", which may have no bag in it). The live test of 18 Dec: "shoot it
+ * straight on" told her to fix the wrong thing, again and again.
+ */
+export const WRONG_SHOT: Record<string, string> = {
+  front: 'Show the whole front of the bag, like the sample.',
+  back: 'Show the whole back of the bag, like the sample.',
+  side: 'Show one end of the bag, top to bottom, like the sample.',
+  base: 'Show the bottom of the bag, flat on the table, from above.',
+  inside: 'Open the bag and show the lining and pockets.',
+  brand_stamp: 'Show the brand stamp close up, so every letter reads.',
+  date_code: 'Show the date code close up, in focus.',
+  hardware: 'Show the clasp or lock close up.',
+  stitching: 'Show one seam close up, so the stitches are clear.',
+  corners_wear: 'Show the corners and any wear, close up.',
+  what_came_with_it:
+    'Lay out everything that came with the bag (dust bag, box, cards, strap) and take it from above.',
 }
 
 /**
@@ -76,14 +103,31 @@ export const RETAKE_SHORT: Record<string, string> = {
   too_dark: 'find more light',
   too_bright: 'out of direct sun',
   glare: 'tilt away from the light',
-  wrong_angle: 'shoot it straight on',
+  wrong_angle: 'follow the sample',
   too_small: 'move closer',
   not_a_bag: 'show the bag',
   reused_photo: 'take your own photo',
+  code_not_visible: 'show your code',
+  code_wrong: 'use this session’s code',
 }
 
-/** What she reads for a retake: the Figma's sentence, else the API's, else a plain one. */
-export function retakeSentence(reason: string | null, slotName: string, apiMessage: string | null) {
+/**
+ * What she reads for a retake: for "not the right shot", what this photo needs; else the
+ * Figma's sentence, else the API's, else a plain one.
+ */
+export function retakeSentence(
+  reason: string | null,
+  slotName: string,
+  apiMessage: string | null,
+  slotCode?: string,
+) {
+  const needs = slotCode ? WRONG_SHOT[slotCode] : undefined
+  if (
+    needs &&
+    (reason === 'wrong_angle' || (reason === 'not_a_bag' && slotCode === 'what_came_with_it'))
+  ) {
+    return `This isn’t quite the ${slotName.toLowerCase()} shot. ${needs}`
+  }
   const figma = reason ? RETAKE_SENTENCES[reason] : undefined
   if (figma) return figma.replace('{slot}', slotName.toLowerCase())
   return apiMessage ?? `Your ${slotName.toLowerCase()} needs another try.`

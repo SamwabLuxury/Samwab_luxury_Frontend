@@ -2,7 +2,7 @@
  * Build F20: the live Samwab camera (backend E54; the Figma's S3.2, S4.1, S4.2, S4 mobile).
  * The browser camera is a stand-in here: jsdom has no camera, video frames or canvas.
  */
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/renderApp'
@@ -163,11 +163,59 @@ describe('reconnecting (E54b, F20d)', () => {
 
 // ---------- her phone ----------
 
-async function openPhone(id: string) {
+async function openPhone(id: string, slot?: string) {
   const started = await placeholderCamera.start(id)
-  const router = renderAt(`/sell/camera/${started.pair_token}`)
+  const router = renderAt(`/sell/camera/${started.pair_token}${slot ? `?slot=${slot}` : ''}`)
   return { router, token: started.pair_token }
 }
+
+describe('choosing the photo, and the code photo (F20e)', () => {
+  it('asks before the first photo is sent, and sends nothing on "No"', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'No, take it again' }))
+
+    expect(placeholderSession(id)!.photosTaken).toBe(0)
+    expect(await screen.findByRole('button', { name: 'Take the front photo' })).toBeEnabled()
+  })
+
+  it('opens on the photo she chose to retake, once the code photo is in', async () => {
+    const id = await newDraft()
+    await openPhone(id, 'side')
+    // A new session: the code photo first, whatever she chose.
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+
+    expect(await screen.findByText('3 of 11 · Side')).toBeInTheDocument()
+  })
+
+  it('lets her choose any photo from the label at the top', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    expect(screen.queryByRole('button', { name: /^Choose a photo/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Choose a photo. Now: 2 of 11 · Back' }),
+    )
+    const sheet = screen.getByRole('dialog', { name: 'Choose a photo' })
+    expect(within(sheet).getByRole('button', { name: /01 · Front/ })).toHaveTextContent(
+      /Done|Checking/,
+    )
+    expect(within(sheet).getByRole('button', { name: /02 · Back/ })).toHaveTextContent('Now')
+    expect(within(sheet).getByRole('button', { name: /11 · What came with it/ })).toHaveTextContent(
+      'Optional',
+    )
+    await userEvent.click(within(sheet).getByRole('button', { name: /08 · Hardware/ }))
+
+    expect(await screen.findByText('8 of 11 · Hardware')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Take the hardware photo' })).toBeEnabled()
+  })
+})
 
 describe('her phone (S4 mobile)', () => {
   it('starts with the code photo, then stamps each photo and moves on', async () => {
@@ -182,6 +230,11 @@ describe('her phone (S4 mobile)', () => {
     expect(document.querySelector('input[type="file"]')).toBeNull() // no gallery
 
     await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+    // F20e: the first photo waits for her yes that the code is in it.
+    expect(
+      await screen.findByRole('region', { name: 'Check your code is in the photo' }),
+    ).toHaveTextContent('Can you see 7K4Q on your paper in this photo?')
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
 
     const taken = await screen.findByRole('region', { name: 'Photo taken' })
     expect(taken).toHaveTextContent(/Front: sent\./)
@@ -195,6 +248,7 @@ describe('her phone (S4 mobile)', () => {
     const id = await newDraft()
     await openPhone(id)
     await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
 
@@ -219,6 +273,7 @@ describe('her phone (S4 mobile)', () => {
     const id = await newDraft()
     await openPhone(id)
     await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
     const check = await screen.findByRole('region', { name: 'Random check' })
@@ -250,6 +305,7 @@ describe('her phone (S4 mobile)', () => {
     // Two check-ins (every 3 seconds) and two photos later: no camera opened again.
     await new Promise((resolve) => setTimeout(resolve, 6_500))
     await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
     await screen.findByRole('region', { name: 'Random check' })
@@ -270,6 +326,7 @@ describe('her phone (S4 mobile)', () => {
     const id = await newDraft()
     await openPhone(id)
     await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Take it again' }))
     await userEvent.click(screen.getByRole('button', { name: 'Help' }))
 
@@ -287,6 +344,7 @@ describe('her phone (S4 mobile)', () => {
     expect(screen.getByRole('button', { name: 'Hide sample' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
 
     expect(await screen.findByRole('button', { name: 'Sample' })).toBeInTheDocument()
