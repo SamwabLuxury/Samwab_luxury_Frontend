@@ -1,0 +1,251 @@
+/**
+ * Build F20: the live Samwab camera (backend E54; the Figma's S3.2, S4.1, S4.2, S4 mobile).
+ * The browser camera is a stand-in here: jsdom has no camera, video frames or canvas.
+ */
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderAt } from '@/test/renderApp'
+import {
+  PLACEHOLDER_POSES,
+  placeholderCamera,
+  placeholderSell,
+  placeholderSession,
+  resetPlaceholderSell,
+} from './api/placeholderSell'
+import { CameraUnavailable } from './lib/camera'
+import { openSignedIn, photo } from './sellTestkit'
+
+const fake = vi.hoisted(() => ({
+  level: 120 as number | null,
+  open: null as null | (() => Promise<MediaStream>),
+}))
+
+vi.mock('./lib/camera', async (actual) => {
+  const real = await actual<typeof import('./lib/camera')>()
+  return {
+    ...real,
+    openCamera: () =>
+      fake.open ? fake.open() : Promise.resolve({ getTracks: () => [] } as unknown as MediaStream),
+    stopCamera: () => undefined,
+    takeFrame: (_video: HTMLVideoElement, name: string) =>
+      Promise.resolve(new File(['x'.repeat(2048)], name, { type: 'image/jpeg' })),
+    brightness: () => fake.level,
+    looksLikePhone: () => false,
+  }
+})
+
+beforeEach(() => {
+  resetPlaceholderSell(0)
+  sessionStorage.clear()
+  fake.level = 120
+  fake.open = null
+  Object.defineProperty(HTMLMediaElement.prototype, 'play', {
+    configurable: true,
+    value: () => Promise.resolve(),
+  })
+})
+
+afterEach(() => vi.useRealTimers())
+
+async function newDraft() {
+  return (await placeholderSell.start('bags', 'chanel')).id
+}
+
+// ---------- her computer ----------
+
+describe('her computer (S3.2, S4.1, S4.2)', () => {
+  it('shows the QR code until her phone opens the camera, then the monitor', async () => {
+    const id = await newDraft()
+    await openSignedIn(`/sell/bags/${id}/camera`)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your phone is the camera.' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Waiting for your phone · 0 of 11 photos')).toBeInTheDocument()
+    expect(screen.getByText(/only on the first phone that opens it/)).toBeInTheDocument()
+    expect(screen.getByText(/No smartphone\? The concierge can arrange/)).toBeInTheDocument()
+
+    const session = placeholderSession(id)!
+    const phone = await placeholderCamera.pair(session.token)
+    await placeholderCamera.shoot(phone.camera_key, 'front', photo())
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'Shooting on your phone.' },
+        { timeout: 4_000 },
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('iPhone connected')).toBeInTheDocument()
+    expect(screen.getByText(/^Session 7K4Q · \d+ [A-Z]{3} · \d+ min left$/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Latest photo: Front' })).toBeInTheDocument()
+    expect(screen.getByText(/SAMWAB CAMERA$/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Now shooting 02 · Back on your phone/, {}, { timeout: 4_000 }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Continue to the checklist' })).toBeInTheDocument()
+  })
+
+  it('says when her phone went to sleep, and lets her end the session', async () => {
+    const id = await newDraft()
+    await placeholderCamera.start(id)
+    const session = placeholderSession(id)!
+    await placeholderCamera.pair(session.token)
+    session.lastSeen = Date.now() - 31_000
+    await openSignedIn(`/sell/bags/${id}/camera`)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your phone went to sleep.' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Phone not connected')).toBeInTheDocument()
+    expect(screen.getByText(/Wake your phone and reopen the camera/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'End the session' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'The session has ended.' }),
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Start a new session' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your phone is the camera.' }),
+    ).toBeInTheDocument()
+  })
+})
+
+// ---------- her phone ----------
+
+async function openPhone(id: string) {
+  const started = await placeholderCamera.start(id)
+  const router = renderAt(`/sell/camera/${started.pair_token}`)
+  return { router, token: started.pair_token }
+}
+
+describe('her phone (S4 mobile)', () => {
+  it('starts with the code photo, then stamps each photo and moves on', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+
+    expect(await screen.findByLabelText('Your session code')).toHaveTextContent('7K4Q')
+    expect(screen.getByText('1 of 11 · Front + code')).toBeInTheDocument()
+    expect(screen.getByText(/Write it and today’s date on paper/)).toBeInTheDocument()
+    expect(screen.getByText(/Live/)).toBeInTheDocument()
+    expect(screen.getByText(/^\d+:\d\d left$/)).toBeInTheDocument()
+    expect(document.querySelector('input[type="file"]')).toBeNull() // no gallery
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+
+    const taken = await screen.findByRole('region', { name: 'Photo taken' })
+    expect(taken).toHaveTextContent(/Front: taken/)
+    expect(taken).toHaveTextContent(/7K4Q · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA/)
+    await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
+    expect(await screen.findByText('2 of 11 · Back')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Your session code')).not.toBeInTheDocument()
+  })
+
+  it('asks for a random check with its countdown, before the next photo', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
+
+    const check = await screen.findByRole('region', { name: 'Random check' })
+    expect(check).toHaveTextContent('Random check · 1 of 2')
+    expect(check).toHaveTextContent(PLACEHOLDER_POSES[0]!)
+    expect(check).toHaveTextContent(/0:0[78]/)
+    expect(check).toHaveTextContent(/photos can’t be prepared in advance/)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take the random check' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Random check' })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByText('3 of 11 · Side')).toBeInTheDocument()
+    expect(placeholderSession(id)!.checks[0]!.done).toBe(true)
+  })
+
+  it('says when it is too dark', async () => {
+    fake.level = 20
+    await openPhone(await newDraft())
+    await screen.findByLabelText('Your session code')
+
+    expect(
+      await screen.findByText('Too dark. Move nearer a window.', {}, { timeout: 2_000 }),
+    ).toBeInTheDocument()
+  })
+
+  it('gives help for the close-ups', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Take it again' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Help' }))
+
+    const help = screen.getByRole('dialog', { name: 'Help' })
+    expect(help).toHaveTextContent('Front')
+    expect(help).toHaveTextContent('Daylight')
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the camera' }))
+    expect(screen.queryByRole('dialog', { name: 'Help' })).not.toBeInTheDocument()
+  })
+
+  it('keeps working after a reload, with the key kept for the tab', async () => {
+    const id = await newDraft()
+    const { token } = await openPhone(id)
+    await screen.findByLabelText('Your session code')
+    document.body.innerHTML = ''
+
+    renderAt(`/sell/camera/${token}`) // the token works once; the kept key opens it again
+
+    expect(await screen.findByLabelText('Your session code')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['blocked', 'Allow the camera.'],
+    ['none', 'We can’t find a camera.'],
+    ['insecure', 'This page can’t use the camera.'],
+  ] as const)('says what to do when the camera is %s', async (problem, title) => {
+    fake.open = () => Promise.reject(new CameraUnavailable(problem))
+    await openPhone(await newDraft())
+
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
+  })
+
+  it('refuses a link another phone already uses', async () => {
+    const id = await newDraft()
+    const started = await placeholderCamera.start(id)
+    await placeholderCamera.pair(started.pair_token)
+
+    renderAt(`/sell/camera/${started.pair_token}`)
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Another phone is the camera.' }),
+    ).toBeInTheDocument()
+  })
+
+  it('says when the session has ended', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await screen.findByLabelText('Your session code')
+
+    await act(async () => {
+      await placeholderCamera.end(id)
+    })
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'This camera session has ended.' },
+        { timeout: 5_000 },
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('refuses a link that isn’t valid', async () => {
+    renderAt('/sell/camera/not-a-real-token')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'This camera link isn’t valid.' }),
+    ).toBeInTheDocument()
+  })
+})

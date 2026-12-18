@@ -8,6 +8,7 @@
 import { ApiError } from '@/shared/api/errors'
 import { BAG_SHOTS } from '../data/shots'
 import type {
+  CameraService,
   Candidate,
   DetailsChange,
   Outcome,
@@ -528,6 +529,244 @@ export const placeholderSell: SellService = {
   },
 }
 
+// ---------- the live camera (placeholder of backend E54) ----------
+
+interface PlaceholderSession {
+  submissionId: string
+  code: string
+  token: string
+  key: string | null
+  device: string | null
+  startedAt: number
+  lastSeen: number
+  endedAt: number | null
+  photosTaken: number
+  codePhotoTaken: boolean
+  checks: { number: number; prompt: string; after: number; asked: number | null; done: boolean }[]
+}
+
+const SESSION_MS = 30 * 60_000
+const ASLEEP_MS = 30_000
+const sessions = new Map<string, PlaceholderSession>()
+
+/** In the placeholder, the two random checks come after the 2nd and 5th photos. */
+export const PLACEHOLDER_POSES = [
+  'Turn the bag to show its base, then take the photo.',
+  'Hold the bag up by its handle with one hand, then take the photo.',
+]
+
+function cameraError(status: number, code: string, detail: string): never {
+  throw new ApiError({ status, code, detail })
+}
+
+function sessionState(session: PlaceholderSession | undefined, now = Date.now()) {
+  if (!session) return 'none' as const
+  if (session.endedAt !== null) return 'ended' as const
+  if (now >= session.startedAt + SESSION_MS) return 'expired' as const
+  if (session.key === null) return 'waiting' as const
+  return now - session.lastSeen > ASLEEP_MS ? ('asleep' as const) : ('connected' as const)
+}
+
+function secondsLeft(session: PlaceholderSession) {
+  if (session.endedAt !== null) return 0
+  return Math.max(0, Math.floor((session.startedAt + SESSION_MS - Date.now()) / 1000))
+}
+
+function stampOf(code: string, at = new Date()) {
+  const month = at.toLocaleString('en-US', { month: 'short' }).toUpperCase()
+  const time = at.toTimeString().slice(0, 5)
+  return `${code} · ${at.getDate()} ${month} ${time} · SAMWAB CAMERA`
+}
+
+function monitorOf(id: string) {
+  const draft = draftOf(id)
+  settle(draft)
+  const session = sessions.get(id)
+  const latest = [...draft.slots].reverse().find((slot) => slot.photo?.stamp)
+  return {
+    state: sessionState(session),
+    code: session?.code ?? null,
+    device: session?.device ?? null,
+    expires_at: session ? new Date(session.startedAt + SESSION_MS).toISOString() : null,
+    seconds_left: session ? secondsLeft(session) : 0,
+    photos_taken: session?.photosTaken ?? 0,
+    slots_done: draft.slots.filter((slot) => slot.photo).length,
+    slots_total: draft.slots.length,
+    latest:
+      latest?.photo && session
+        ? {
+            slot: latest.code,
+            name: latest.name,
+            url: latest.photo.url,
+            stamp: latest.photo.stamp ?? '',
+          }
+        : null,
+    checks: (session?.checks ?? []).map((check) => ({
+      number: check.number,
+      status: check.done ? 'done' : check.asked !== null ? 'asked' : 'waiting',
+    })) as { number: number; status: 'waiting' | 'asked' | 'done' }[],
+  }
+}
+
+function byKey(key: string): PlaceholderSession {
+  const session = [...sessions.values()].find((each) => each.key !== null && each.key === key)
+  if (!session) {
+    cameraError(
+      403,
+      'camera_key_invalid',
+      'This phone isn’t the camera for a session any more. Scan the code again.',
+    )
+  }
+  const state = sessionState(session)
+  if (state === 'ended' || state === 'expired') {
+    cameraError(
+      410,
+      'camera_session_over',
+      'This camera session has ended. Start a new one on your computer.',
+    )
+  }
+  session.lastSeen = Date.now()
+  return session
+}
+
+function dueCheck(session: PlaceholderSession) {
+  return session.checks.find((check) => !check.done && check.after <= session.photosTaken) ?? null
+}
+
+function phoneOf(session: PlaceholderSession) {
+  const draft = draftOf(session.submissionId)
+  settle(draft)
+  const check = dueCheck(session)
+  if (check && check.asked === null) check.asked = Date.now()
+  return {
+    code: session.code,
+    expires_at: new Date(session.startedAt + SESSION_MS).toISOString(),
+    seconds_left: secondsLeft(session),
+    submission_id: session.submissionId,
+    first_slot: draft.slots[0]?.code ?? '',
+    code_photo_taken: session.codePhotoTaken,
+    photos_taken: session.photosTaken,
+    check:
+      check && check.asked !== null
+        ? {
+            number: check.number,
+            prompt: check.prompt,
+            seconds: 8,
+            asked_at: new Date(check.asked).toISOString(),
+          }
+        : null,
+    slots: draft.slots.map((slot) => ({ ...slot })),
+  }
+}
+
+export const placeholderCamera: CameraService = {
+  async start(id) {
+    draftOf(id)
+    const old = sessions.get(id)
+    if (old && old.endedAt === null) old.endedAt = Date.now()
+    const token = `token-${crypto.randomUUID()}`
+    sessions.set(id, {
+      submissionId: id,
+      code: '7K4Q',
+      token,
+      key: null,
+      device: null,
+      startedAt: Date.now(),
+      lastSeen: Date.now(),
+      endedAt: null,
+      photosTaken: 0,
+      codePhotoTaken: false,
+      checks: PLACEHOLDER_POSES.map((prompt, index) => ({
+        number: index + 1,
+        prompt,
+        after: index === 0 ? 2 : 5,
+        asked: null,
+        done: false,
+      })),
+    })
+    return {
+      ...monitorOf(id),
+      pair_url: `${typeof window === 'undefined' ? '' : window.location.origin}/sell/camera/${token}`,
+      pair_token: token,
+    }
+  },
+  async monitor(id) {
+    return monitorOf(id)
+  },
+  async end(id) {
+    const session = sessions.get(id)
+    if (session && session.endedAt === null) session.endedAt = Date.now()
+    return monitorOf(id)
+  },
+  async pair(token) {
+    const session = [...sessions.values()].find((each) => each.token === token)
+    if (!session) {
+      cameraError(
+        404,
+        'camera_link_invalid',
+        'This camera link isn’t valid. Scan the code on your computer again.',
+      )
+    }
+    const state = sessionState(session)
+    if (state === 'ended' || state === 'expired') {
+      cameraError(
+        410,
+        'camera_session_over',
+        'This camera session has ended. Start a new one on your computer.',
+      )
+    }
+    if (session.key !== null) {
+      cameraError(
+        409,
+        'camera_already_paired',
+        'Another phone is already the camera for this session. To use this phone, end the session on your computer and start a new one.',
+      )
+    }
+    session.key = `key-${crypto.randomUUID()}`
+    session.device = 'iPhone'
+    session.lastSeen = Date.now()
+    return { ...phoneOf(session), camera_key: session.key }
+  },
+  async phone(key) {
+    return phoneOf(byKey(key))
+  },
+  async shoot(key, code, photo) {
+    const session = byKey(key)
+    if (dueCheck(session)) {
+      cameraError(409, 'pose_check_due', 'Take the random check first. It’s on your screen now.')
+    }
+    const first = draftOf(session.submissionId).slots[0]?.code
+    if (!session.codePhotoTaken && code !== first) {
+      cameraError(
+        409,
+        'code_photo_first',
+        'Start with the first photo: the bag with your session code written on paper next to it.',
+      )
+    }
+    const slot = await placeholderSell.upload(session.submissionId, code, photo)
+    const draft = draftOf(session.submissionId)
+    const kept = draft.slots.find((each) => each.code === code)
+    if (kept?.photo) kept.photo = { ...kept.photo, stamp: stampOf(session.code) }
+    session.photosTaken += 1
+    session.codePhotoTaken = true
+    return { ...slot, photo: kept?.photo ?? slot.photo }
+  },
+  async check(key) {
+    const session = byKey(key)
+    const check = dueCheck(session)
+    if (!check || check.asked === null) {
+      cameraError(409, 'pose_check_not_asked', 'There’s no random check to take right now.')
+    }
+    check.done = true
+    return phoneOf(session)
+  },
+}
+
+/** For tests: the placeholder camera session of a bag, to change its clock. */
+export function placeholderSession(id: string) {
+  return sessions.get(id)
+}
+
 /** For tests: how long the next checks take (photos, identification, decision). */
 export function setPlaceholderDelay(ms: number) {
   checkMs = ms
@@ -536,6 +775,7 @@ export function setPlaceholderDelay(ms: number) {
 /** For tests: forget every placeholder draft, how long checks take, and the scenario. */
 export function resetPlaceholderSell(checkingMs = 1_200) {
   drafts.clear()
+  sessions.clear()
   checkMs = checkingMs
   Object.assign(placeholderScenario, DEFAULT_SCENARIO)
 }

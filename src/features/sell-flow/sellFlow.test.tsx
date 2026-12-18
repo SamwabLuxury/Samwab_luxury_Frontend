@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderAt } from '@/test/renderApp'
-import { resetPlaceholderSell } from './api/placeholderSell'
+import { placeholderCamera, resetPlaceholderSell } from './api/placeholderSell'
 
 /** Opens `path` signed in as the placeholder member (she sells already). */
 async function openSignedIn(path: string) {
@@ -28,9 +28,16 @@ async function startADraft() {
   return router
 }
 
-async function sendPhoto(file: File) {
-  await userEvent.upload(screen.getByLabelText('Choose a photo'), file)
-  await userEvent.click(screen.getByRole('button', { name: 'Use this photo' }))
+/** The draft's id, from the address she's on. */
+function draftId(router: { state: { location: { pathname: string } } }) {
+  return router.state.location.pathname.split('/')[3]!
+}
+
+/** Photos taken with the (placeholder) live camera, as her phone would. */
+async function liveShots(id: string, ...shots: [string, File][]) {
+  const started = await placeholderCamera.start(id)
+  const phone = await placeholderCamera.pair(started.pair_token)
+  for (const [slot, file] of shots) await placeholderCamera.shoot(phone.camera_key, slot, file)
 }
 
 beforeEach(() => resetPlaceholderSell(0))
@@ -73,38 +80,44 @@ describe('S3 · the photo guide', () => {
 })
 
 describe('S4 and S5 · one photo', () => {
-  it('takes the front, checks it and says it looks good, then moves to the back', async () => {
+  it('opens the Samwab camera from the guide (no uploads)', async () => {
     await startADraft()
-    await userEvent.click(screen.getByRole('link', { name: 'Take the photos' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Front.' })).toBeInTheDocument()
-    expect(screen.getByText('II · Photos · 1 of 11')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Use this photo' })).toBeDisabled()
+    expect(screen.getByText('Live camera only')).toBeInTheDocument()
+    expect(screen.getByText('Your session code')).toBeInTheDocument()
+    expect(screen.getByText('Random checks')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Pair my phone' }))
 
-    await sendPhoto(photo())
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your phone is the camera.' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Waiting for your phone · 0 of 11 photos')).toBeInTheDocument()
+  })
+
+  it('says a live photo looks good, with its stamp, then moves to the back', async () => {
+    const router = await startADraft()
+    await liveShots(draftId(router), ['front', photo()])
+    void router.navigate(`${router.state.location.pathname}/front`)
 
     expect(await screen.findByText('Looks good')).toBeInTheDocument()
+    expect(screen.getByText(/^7K4Q · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA$/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Back.' })).toBeInTheDocument()
   })
 
   it('shows "Checking the photo…" while it is checked', async () => {
     resetPlaceholderSell(60_000)
-    await startADraft()
-    await userEvent.click(screen.getByRole('link', { name: 'Take the photos' }))
-    await screen.findByRole('heading', { level: 1, name: 'Front.' })
-
-    await sendPhoto(photo())
+    const router = await startADraft()
+    await liveShots(draftId(router), ['front', photo()])
+    void router.navigate(`${router.state.location.pathname}/front`)
 
     expect(await screen.findByText('Checking the photo…')).toBeInTheDocument()
   })
 
-  it('asks for a retake in words, never a score', async () => {
-    await startADraft()
-    await userEvent.click(screen.getByRole('link', { name: 'Take the photos' }))
-    await screen.findByRole('heading', { level: 1, name: 'Front.' })
-
-    await sendPhoto(photo('front-blurry.jpg'))
+  it('asks for a retake in words, never a score, with the camera', async () => {
+    const router = await startADraft()
+    await liveShots(draftId(router), ['front', photo('front-blurry.jpg')])
+    void router.navigate(`${router.state.location.pathname}/front`)
 
     expect(
       await screen.findByText('Your front is blurry. Hold still and tap to focus.'),
@@ -113,36 +126,31 @@ describe('S4 and S5 · one photo', () => {
       screen.getByText('We keep your other photos. Only this one needs another try.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/%/)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Retake' }))
-    expect(screen.getByText(/Drop a photo here/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Retake with the camera' }))
+    // Her phone is still the camera: the monitor, not a new code.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Shooting on your phone.' }),
+    ).toBeInTheDocument()
   })
 
-  it('refuses a file that isn’t a photo', async () => {
-    await startADraft()
-    await userEvent.click(screen.getByRole('link', { name: 'Take the photos' }))
-    await screen.findByRole('heading', { level: 1, name: 'Front.' })
+  it('has no way to upload a photo', async () => {
+    const router = await startADraft()
+    void router.navigate(`${router.state.location.pathname}/hardware`)
+    await screen.findByRole('heading', { level: 1, name: 'Hardware.' })
 
-    await userEvent.upload(
-      screen.getByLabelText('Choose a photo'),
-      new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' }),
-      { applyAccept: false },
-    )
-
-    expect(await screen.findByText(/That isn’t a photo/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Use this photo' })).toBeDisabled()
+    expect(screen.getByText(/there’s no upload/)).toBeInTheDocument()
+    expect(screen.getByText(/The clasp, lock or turn-lock/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open the camera' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Choose a photo')).not.toBeInTheDocument()
+    expect(document.querySelector('input[type="file"]')).toBeNull()
   })
 })
 
 describe('S6 · the photo checklist', () => {
   it('counts what is done and names what is still needed', async () => {
     const router = await startADraft()
-    await userEvent.click(screen.getByRole('link', { name: 'Take the photos' }))
-    await screen.findByRole('heading', { level: 1, name: 'Front.' })
-    await sendPhoto(photo())
-    await screen.findByText('Looks good')
-    await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
-    await screen.findByRole('heading', { level: 1, name: 'Back.' })
-    await sendPhoto(photo('back-dark.jpg'))
+    await liveShots(draftId(router), ['front', photo()], ['back', photo('back-dark.jpg')])
+    void router.navigate(`${router.state.location.pathname}/back`)
     await screen.findByText(/Your back is too dark/)
 
     void router.navigate(router.state.location.pathname.replace(/\/back$/, ''))
@@ -157,6 +165,10 @@ describe('S6 · the photo checklist', () => {
         'Eight photos still needed: side, base, inside, brand stamp, date code, hardware, stitching, and a retake of the back.',
       ),
     ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the Samwab camera' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/camera$/),
+    )
     expect(screen.getByRole('button', { name: 'Continue to details' })).toBeDisabled()
     expect(screen.getByRole('link', { name: 'Save and finish later' })).toHaveAttribute(
       'href',
