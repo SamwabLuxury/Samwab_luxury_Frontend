@@ -102,7 +102,7 @@ function Agreement({ submission, ask, floor }: Props) {
             <Button type="submit" className="h-12 flex-1 px-6 lg:flex-none" disabled={!ready}>
               {busy ? 'Listing your bag…' : 'Agree and list it'}
             </Button>
-            <Link to={paths.sellBagPrice(submission.id)} className={linkStyle}>
+            <Link to={paths.sellBagAuthenticate(submission.id, ask, floor)} className={linkStyle}>
               Back
             </Link>
           </>

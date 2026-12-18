@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetPlaceholderSell } from './api/placeholderSell'
 import { checkedDraft, openSignedIn } from './sellTestkit'
 
@@ -59,6 +59,11 @@ describe('S11 · Your price', () => {
 
     await userEvent.clear(screen.getByLabelText('Lowest price you’ll accept (USD)'))
     await userEvent.type(screen.getByLabelText('Lowest price you’ll accept (USD)'), '5800')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    // F21: S12 comes between her price and the agreement, carrying both prices.
+    expect(await heading('How should it be authenticated?')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=650000&floor=580000')
+    await userEvent.click(screen.getByRole('radio', { name: /Authenticated before it ships/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
     expect(await heading('The agreement.')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?ask=650000&floor=580000')
@@ -121,6 +126,96 @@ describe('S11 · Your price', () => {
     placeholderScenario.price = 'ready'
     expect(await screen.findByText('$5,400', {}, { timeout: 4_000 })).toBeInTheDocument()
     expect(screen.getByLabelText('Asking price (USD)')).toHaveValue('5200')
+  })
+})
+
+describe('S10.5 and S12 · authenticated first (E55, F21)', () => {
+  it('offers both ways, with nothing chosen for her', async () => {
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/authenticate?ask=490000`)
+    expect(await heading('How should it be authenticated?')).toBeInTheDocument()
+    expect(screen.getAllByText('VI · List it').length).toBeGreaterThan(0)
+
+    const first = screen.getByRole('radio', { name: /Authenticate first/ })
+    const later = screen.getByRole('radio', { name: /Authenticated before it ships/ })
+    expect(first).toBeEnabled()
+    expect(later).toBeEnabled()
+    expect(first).not.toBeChecked()
+    expect(later).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    expect(screen.getByText('Never listed, no buyer involved')).toBeInTheDocument()
+    expect(screen.getByText('After it sells, before it ships')).toBeInTheDocument()
+
+    await userEvent.click(first)
+    expect(screen.getByRole('button', { name: 'Send it to LegitApp' })).toBeEnabled()
+  })
+
+  it('says when authenticating first isn’t available for this model', async () => {
+    const id = await checkedDraft({ authenticateFirst: 'unavailable' })
+    await openSignedIn(`/sell/bags/${id}/authenticate?ask=490000`)
+    await heading('How should it be authenticated?')
+
+    expect(screen.getByRole('radio', { name: /Authenticate first/ })).toBeDisabled()
+    expect(screen.getByText(/Not available for this model yet\./)).toBeInTheDocument()
+  })
+
+  it('sends a bag that must go first to LegitApp, then lists it as authenticated', async () => {
+    const id = await checkedDraft({ authenticateFirst: 'required' })
+    const router = await openSignedIn(`/sell/bags/${id}/check`)
+
+    // S10.5
+    expect(await heading('It passed. Next, LegitApp.')).toBeInTheDocument()
+    expect(screen.getByText('Needs authentication first')).toBeInTheDocument()
+    expect(
+      screen.getByText(/is among the most copied bags, so we always have it authenticated first/),
+    ).toBeInTheDocument()
+
+    // S12: only the first way, already chosen.
+    void router.navigate(`/sell/bags/${id}/authenticate?ask=490000`)
+    await heading('How should it be authenticated?')
+    expect(screen.getByRole('radio', { name: /Authenticated before it ships/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Authenticate first/ })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Send it to LegitApp' }))
+
+    expect(await heading('LegitApp is checking your bag.')).toBeInTheDocument()
+    expect(screen.getByText('With LegitApp')).toBeInTheDocument()
+    expect(
+      screen.getByText('We’re sending your bag’s photos to LegitApp. We’ll email you the result.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to your desk' })).toHaveAttribute('href', '/sell')
+
+    // Coming back from the desk opens it here; LegitApp's pass has arrived meanwhile.
+    const later = Date.now() + 5_000
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
+    void router.navigate(`/sell/bags/${id}`)
+    expect(await heading('It passed. You can list it.')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(`/sell/bags/${id}/authenticate`)
+    expect(screen.getByText('LA-2612-0417')).toBeInTheDocument()
+    clock.mockRestore()
+
+    void router.navigate(`/sell/bags/${id}/agreement?ask=490000`)
+    await heading('The agreement.')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    vi.spyOn(Date, 'now').mockReturnValue(later)
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+
+    expect(await heading('Live, and authenticated.')).toBeInTheDocument()
+    expect(screen.getByText('Authenticated by LegitApp')).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+
+  it('won’t list a bag that must go first before LegitApp passes it', async () => {
+    const id = await checkedDraft({ authenticateFirst: 'required' })
+    await openSignedIn(`/sell/bags/${id}/agreement?ask=490000`)
+    await heading('The agreement.')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+
+    expect(
+      await screen.findByText('Your bag is with LegitApp. We’ll list it as soon as it passes.'),
+    ).toBeInTheDocument()
   })
 })
 
