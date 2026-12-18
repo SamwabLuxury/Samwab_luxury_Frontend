@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/cn'
 import { Link, Navigate, notFound, useParams } from '@/shared/router'
 import { buttonStyles } from '@/shared/ui'
 import type { SellStatus, Submission } from '../api/sellApi'
-import { SellBagFrame, StepHeading, chapterLabel } from '../components/SellBagFrame'
+import { SellBagFrame, StepHeading, chapterLabel, monoLabel } from '../components/SellBagFrame'
 import {
   BagStrip,
   Findings,
@@ -149,6 +149,8 @@ function InReview({ submission, status }: Props) {
 
 function Passed({ submission, status }: Props) {
   const outcome = status.outcome
+  // S10.5 (E55, F21): the most copied designs go to LegitApp before they're listed.
+  const first = status.authentication?.required ? status.authentication : null
   return (
     <SellBagFrame
       chapter={3}
@@ -164,12 +166,44 @@ function Passed({ submission, status }: Props) {
       }
     >
       <StepHeading
-        badge={outcome?.confidence_label && <StatusPill>{outcome.confidence_label}</StatusPill>}
+        badge={
+          first ? (
+            <StatusPill>Needs authentication first</StatusPill>
+          ) : (
+            outcome?.confidence_label && <StatusPill>{outcome.confidence_label}</StatusPill>
+          )
+        }
         label={chapterLabel(3)}
-        title="Your bag passed our check."
-        intro="Next, choose how you’d like to sell it."
+        title={first ? 'It passed. Next, LegitApp.' : 'Your bag passed our check.'}
+        intro={
+          first
+            ? 'This bag needs to be authenticated by LegitApp before we can list it.'
+            : 'Next, choose how you’d like to sell it.'
+        }
       />
       <BagStrip submission={submission} status={status} />
+      {first && (
+        <section aria-labelledby="why-first" className="mt-6">
+          <h2
+            id="why-first"
+            className={cn(monoLabel, 'border-b border-ink/30 pb-1.5 tracking-[0.08em] text-ink/80')}
+          >
+            Why
+          </h2>
+          {first.why && <p className="mt-3 text-[15px] text-ink">{first.why}</p>}
+          <p className="mt-2 text-[15px] text-ink/80">
+            Send it to LegitApp through us. Once it passes, your listing goes live showing
+            “Authenticated by LegitApp”.
+          </p>
+          <p className="mt-2 text-[14px] text-ink/70">
+            Questions? The{' '}
+            <Link to={routes.concierge} className="underline underline-offset-4">
+              concierge
+            </Link>{' '}
+            can talk it through with you.
+          </p>
+        </section>
+      )}
       {outcome && outcome.reasons.length > 0 && (
         <Findings items={outcome.reasons.map((reason) => reason.sentence)} />
       )}

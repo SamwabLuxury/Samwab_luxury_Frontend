@@ -17,8 +17,12 @@ export function stepFor(submission: Submission, status: SellStatus): string {
       return status.identification === null || status.identification.needs_confirmation
         ? paths.sellBagModel(id)
         : paths.sellBagCheck(id)
-    case 'in_review':
     case 'accepted':
+      // F21: a bag with LegitApp opens where she follows it (S12).
+      return status.authentication?.first_check
+        ? paths.sellBagAuthenticate(id)
+        : paths.sellBagCheck(id)
+    case 'in_review':
     case 'declined':
       return paths.sellBagCheck(id)
     case 'listed':

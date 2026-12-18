@@ -63,7 +63,7 @@ export interface SlotPhoto {
   reason: string | null
   /** The API's own sentence: the slot and the fix. */
   message: string | null
-  /** A live camera photo's stamp, "7K4Q · 12 DEC 14:07 · SAMWAB CAMERA" (build E54). */
+  /** A live camera photo's stamp, "7K4R · 12 DEC 14:07 · SAMWAB CAMERA" (build E54). */
   stamp?: string | null
 }
 
@@ -123,6 +123,25 @@ export interface MarketAsking {
   label: string
 }
 
+export type AuthenticationRoute = 'authenticate_first' | 'before_shipping'
+
+/** How her bag is authenticated (E55; S10.5, S12, S15). Null before it is accepted. */
+export interface Authentication {
+  /** It must pass LegitApp before it is listed (S10.5). */
+  required: boolean
+  /** S10.5's "Why", when required. */
+  why: string | null
+  /** She may choose "Authenticate first"; false: not available for this model yet. */
+  offered: boolean
+  /** Her choice (S12); empty until she chooses. */
+  route: '' | AuthenticationRoute
+  first_check: {
+    status: 'requested' | 'with_legitapp' | 'passed' | 'failed'
+    message: string
+    reference: string | null
+  } | null
+}
+
 export interface SellStatus {
   id: string
   status: SubmissionStatus
@@ -132,6 +151,8 @@ export interface SellStatus {
   identification: Identification | null
   outcome: Outcome | null
   price: Price | null
+  /** E55; missing from a server before E55. */
+  authentication?: Authentication | null
   listing_id: string | null
 }
 
@@ -273,6 +294,8 @@ export interface SellService {
   /** Null while the owners haven't published a consignment agreement. */
   agreement(signal?: AbortSignal): Promise<Agreement | null>
   list(id: string, request: ListRequest): Promise<SellStatus>
+  /** S12: how she wants it authenticated (E55). */
+  authenticate(id: string, route: AuthenticationRoute): Promise<SellStatus>
 }
 
 const base = (id: string) => `/api/v1/sell/submissions/${encodeURIComponent(id)}/`
@@ -332,6 +355,8 @@ export const apiSell: SellService = {
       body: request,
       idempotencyKey: crypto.randomUUID(),
     }),
+  authenticate: (id, route) =>
+    apiRequest<SellStatus>(`${base(id)}authentication/`, { method: 'POST', body: { route } }),
 }
 
 // ---------- the live camera's calls ----------

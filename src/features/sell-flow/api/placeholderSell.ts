@@ -8,6 +8,8 @@
 import { ApiError } from '@/shared/api/errors'
 import { BAG_SHOTS } from '../data/shots'
 import type {
+  Authentication,
+  AuthenticationRoute,
   CameraService,
   Candidate,
   DetailsChange,
@@ -27,6 +29,8 @@ export interface PlaceholderScenario {
   price: 'ready' | 'market' | 'specialist' | 'pending'
   /** Whether the owners have published a consignment agreement. */
   agreementPublished: boolean
+  /** E55: her design must go to LegitApp first, may, or can't yet (S10.5, S12). */
+  authenticateFirst: 'required' | 'offered' | 'unavailable'
 }
 
 const DEFAULT_SCENARIO: PlaceholderScenario = {
@@ -34,6 +38,7 @@ const DEFAULT_SCENARIO: PlaceholderScenario = {
   decision: 'accepted',
   price: 'ready',
   agreementPublished: true,
+  authenticateFirst: 'offered',
 }
 
 export const placeholderScenario: PlaceholderScenario = { ...DEFAULT_SCENARIO }
@@ -48,6 +53,44 @@ interface Draft {
   decidedAt: number | null
   requested: string[]
   listingId: string | null
+  /** E55: her S12 choice, and when LegitApp's pass arrives (a few seconds, in development). */
+  route: '' | AuthenticationRoute
+  firstCheckPassesAt: number | null
+}
+
+/** In development LegitApp answers this fast, so every S12 and S15 state can be seen. */
+const LEGITAPP_MS = 4_000
+
+const FIRST_CHECK_WORDS = {
+  requested: 'We’re sending your bag’s photos to LegitApp. We’ll email you the result.',
+  passed: 'LegitApp authenticated your bag. Your listing shows “Authenticated by LegitApp”.',
+} as const
+
+function authenticationOf(draft: Draft): Authentication | null {
+  const sub = draft.submission
+  if (sub.status !== 'accepted' && sub.status !== 'listed') return null
+  const rule = placeholderScenario.authenticateFirst
+  const name = [sub.confirmed_brand?.name, sub.confirmed_product_model?.name]
+    .filter(Boolean)
+    .join(' ')
+  const passed = draft.firstCheckPassesAt !== null && draft.firstCheckPassesAt <= Date.now()
+  const status = draft.route === 'authenticate_first' ? (passed ? 'passed' : 'requested') : null
+  return {
+    required: rule === 'required',
+    why:
+      rule === 'required'
+        ? `It passed our checks. The ${name || 'bag'} is among the most copied bags, so we always have it authenticated first.`
+        : null,
+    offered: rule !== 'unavailable',
+    route: draft.route,
+    first_check: status
+      ? {
+          status,
+          message: FIRST_CHECK_WORDS[status],
+          reference: status === 'passed' ? 'LA-2612-0417' : null,
+        }
+      : null,
+  }
 }
 
 const drafts = new Map<string, Draft>()
@@ -315,6 +358,7 @@ function statusOf(draft: Draft): SellStatus {
       : null,
     outcome: outcomeOf(draft),
     price: priceOf(draft),
+    authentication: authenticationOf(draft),
     listing_id: draft.listingId,
   }
 }
@@ -397,6 +441,8 @@ export const placeholderSell: SellService = {
       decidedAt: null,
       requested: [],
       listingId: null,
+      route: '',
+      firstCheckPassesAt: null,
     })
     return { ...submission }
   },
@@ -529,8 +575,55 @@ export const placeholderSell: SellService = {
         detail: 'Your lowest price can’t be above your asking price.',
       })
     }
+    // As our server (E55): an authenticate-first bag needs LegitApp's pass to be listed.
+    const authentication = authenticationOf(draft)
+    if (
+      (authentication?.required || draft.route === 'authenticate_first') &&
+      authentication?.first_check?.status !== 'passed'
+    ) {
+      throw new ApiError({
+        status: 409,
+        code: 'authentication_first_pending',
+        detail: 'Your bag is with LegitApp. We’ll list it as soon as it passes.',
+      })
+    }
     draft.submission.status = 'listed'
     draft.listingId = crypto.randomUUID()
+    return statusOf(draft)
+  },
+  async authenticate(id, route) {
+    const draft = draftOf(id)
+    const rule = placeholderScenario.authenticateFirst
+    if (draft.submission.status !== 'accepted') {
+      throw new ApiError({
+        status: 409,
+        code: 'not_ready_to_list',
+        detail: 'This bag can’t be listed yet.',
+      })
+    }
+    if (draft.firstCheckPassesAt !== null && draft.firstCheckPassesAt <= Date.now()) {
+      throw new ApiError({
+        status: 409,
+        code: 'authentication_route_locked',
+        detail: 'LegitApp already has your bag, so this can’t change now.',
+      })
+    }
+    if (route === 'before_shipping' && rule === 'required') {
+      throw new ApiError({
+        status: 409,
+        code: 'authenticate_first_required',
+        detail: 'This bag needs to be authenticated by LegitApp before we can list it.',
+      })
+    }
+    if (route === 'authenticate_first' && rule === 'unavailable') {
+      throw new ApiError({
+        status: 409,
+        code: 'authenticate_first_unavailable',
+        detail: 'Authenticating first isn’t available for this model yet.',
+      })
+    }
+    draft.route = route
+    draft.firstCheckPassesAt = route === 'authenticate_first' ? Date.now() + LEGITAPP_MS : null
     return statusOf(draft)
   },
 }
@@ -684,7 +777,8 @@ export const placeholderCamera: CameraService = {
     const token = `token-${crypto.randomUUID()}`
     sessions.set(id, {
       submissionId: id,
-      code: '7K4Q',
+      // A code our server could give: only ACDEFHJKMNPRTUVWXY3479 (no Q, O, 0, I, 1…).
+      code: '7K4R',
       token,
       key: null,
       device: null,

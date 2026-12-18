@@ -87,7 +87,7 @@ describe('her computer (S3.2, S4.1, S4.2)', () => {
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('iPhone connected')).toBeInTheDocument()
-    expect(screen.getByText(/^Session 7K4Q · \d+ [A-Z]{3} · \d+ min left$/)).toBeInTheDocument()
+    expect(screen.getByText(/^Session 7K4R · \d+ [A-Z]{3} · \d+ min left$/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Latest photo: Front' })).toBeInTheDocument()
     expect(screen.getByText(/SAMWAB CAMERA$/)).toBeInTheDocument()
     expect(
@@ -169,6 +169,15 @@ async function openPhone(id: string, slot?: string) {
   return { router, token: started.pair_token }
 }
 
+describe('the session code (F22)', () => {
+  it('uses only the characters our server’s codes use', async () => {
+    const id = await newDraft()
+    await placeholderCamera.start(id)
+    // The ML team, 18 Dec: the design's example "7K4Q" has a Q, which our codes never do.
+    expect(placeholderSession(id)!.code).toMatch(/^[ACDEFHJKMNPRTUVWXY3479]{4}$/)
+  })
+})
+
 describe('choosing the photo, and the code photo (F20e)', () => {
   it('asks before the first photo is sent, and sends nothing on "No"', async () => {
     const id = await newDraft()
@@ -222,7 +231,7 @@ describe('her phone (S4 mobile)', () => {
     const id = await newDraft()
     await openPhone(id)
 
-    expect(await screen.findByLabelText('Your session code')).toHaveTextContent('7K4Q')
+    expect(await screen.findByLabelText('Your session code')).toHaveTextContent('7K4R')
     expect(screen.getByText('1 of 11 · Front + code')).toBeInTheDocument()
     expect(screen.getByText(/Write it and today’s date on paper/)).toBeInTheDocument()
     expect(screen.getByText(/Live/)).toBeInTheDocument()
@@ -233,12 +242,12 @@ describe('her phone (S4 mobile)', () => {
     // F20e: the first photo waits for her yes that the code is in it.
     expect(
       await screen.findByRole('region', { name: 'Check your code is in the photo' }),
-    ).toHaveTextContent('Can you see 7K4Q on your paper in this photo?')
+    ).toHaveTextContent('Can you see 7K4R on your paper in this photo?')
     await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
 
     const taken = await screen.findByRole('region', { name: 'Photo taken' })
     expect(taken).toHaveTextContent(/Front: sent\./)
-    expect(taken).toHaveTextContent(/7K4Q · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA/)
+    expect(taken).toHaveTextContent(/7K4R · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA/)
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
     expect(await screen.findByText('2 of 11 · Back')).toBeInTheDocument()
     expect(screen.queryByLabelText('Your session code')).not.toBeInTheDocument()

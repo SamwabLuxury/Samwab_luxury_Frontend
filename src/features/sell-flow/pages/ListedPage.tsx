@@ -20,7 +20,8 @@ const NEXT = [
 ] as const
 
 /**
- * S15 "Your bag is live." Her listing as buyers see it (checked by Samwab), and what happens
+ * S15 "Your bag is live." (or "Live, and authenticated." once LegitApp passed it first, F21).
+ * Her listing as buyers see it, and what happens
  * next. The bag tag and "authenticate now" in the Figma wait for their own builds.
  */
 export function ListedPage() {
@@ -34,6 +35,8 @@ export function ListedPage() {
   const { submission, status } = draft
   if (status.status !== 'listed') return <Navigate to={stepFor(submission, status)} replace />
   const ask = Number(search.get('ask'))
+  // S15.2 (E55, F21): LegitApp passed it before it went live.
+  const authenticated = status.authentication?.first_check?.status === 'passed'
   const photo = frontPhoto(status)
   const title = bagName(submission)
 
@@ -57,7 +60,7 @@ export function ListedPage() {
     >
       <StepHeading
         label="Listed · today"
-        title="Your bag is live."
+        title={authenticated ? 'Live, and authenticated.' : 'Your bag is live.'}
         intro="This is how buyers see it."
       />
       <div className="mt-7 grid gap-7 md:grid-cols-[280px_minmax(0,1fr)] md:gap-8">
@@ -68,7 +71,9 @@ export function ListedPage() {
             <span aria-hidden className="block aspect-[5/6] w-full bg-sand" />
           )}
           <div className="mt-3">
-            <StatusPill>Authenticated before it ships</StatusPill>
+            <StatusPill>
+              {authenticated ? 'Authenticated by LegitApp' : 'Authenticated before it ships'}
+            </StatusPill>
           </div>
           <p className="mt-3 font-serif text-[22px] leading-snug text-ink">
             {status.listing_id ? (

@@ -6,6 +6,8 @@ import { sellService } from './service'
 
 /** How often a draft is read again while a photo or the bag is being checked. */
 export const POLL_MS = 2_000
+/** While LegitApp has her bag (authenticate first, F21). */
+export const LEGITAPP_POLL_MS = 15_000
 
 /** Counts visits to sell pages, so each visit reads the draft under its own key. */
 let visits = 0
@@ -45,14 +47,19 @@ export function useSellDraft(id: string): SellDraftResult {
     status.data?.price?.status === 'pending' ||
     Boolean(status.data?.slots.some((slot) => slot.state === 'checking'))
 
+  // F21: LegitApp takes hours, not seconds; while it has the bag, look now and then.
+  const firstCheck = status.data?.authentication?.first_check?.status
+  const withLegitApp = firstCheck === 'requested' || firstCheck === 'with_legitapp'
+  const every = busy ? POLL_MS : withLegitApp ? LEGITAPP_POLL_MS : null
+
   useEffect(() => {
-    if (!busy) return undefined
+    if (every === null) return undefined
     const timer = window.setInterval(() => {
       reloadStatus()
       reloadSubmission()
-    }, POLL_MS)
+    }, every)
     return () => window.clearInterval(timer)
-  }, [busy, reloadStatus, reloadSubmission])
+  }, [every, reloadStatus, reloadSubmission])
 
   const reload = () => {
     reloadSubmission()
