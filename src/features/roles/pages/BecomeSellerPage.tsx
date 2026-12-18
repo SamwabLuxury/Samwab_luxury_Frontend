@@ -98,7 +98,7 @@ export function BecomeSellerPage() {
         ]}
         actions={
           <>
-            <Link to={`${routes.sell}/piece`} className={buttonStyles({ className: 'h-10 px-5' })}>
+            <Link to={routes.sellNew} className={buttonStyles({ className: 'h-10 px-5' })}>
               Sell your first piece
             </Link>
             <Link
