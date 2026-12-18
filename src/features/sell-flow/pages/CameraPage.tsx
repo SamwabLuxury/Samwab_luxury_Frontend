@@ -80,6 +80,35 @@ function Camera({
     }
   }, [submissionId])
 
+  // A new phone link for the open session (E54b). On a phone it opens the camera at once:
+  // in the first live test her phone left the camera and nothing could bring it back.
+  const reconnectSession = useCallback(
+    async (openHere: boolean) => {
+      setBusy(true)
+      setProblem(null)
+      try {
+        const fresh = await cameraService.reconnect(submissionId)
+        if (openHere) {
+          navigate(paths.sellCamera(fresh.pair_token))
+          return
+        }
+        setStarted(fresh)
+        setMonitor(fresh)
+        const QRCode = await import('qrcode')
+        setQr(await QRCode.toDataURL(fresh.pair_url, { margin: 1, width: 240 }).catch(() => null))
+      } catch (error) {
+        setProblem(
+          isApiError(error)
+            ? error.message
+            : 'We couldn’t reconnect the camera. Check your connection and try again.',
+        )
+      } finally {
+        setBusy(false)
+      }
+    },
+    [submissionId, navigate],
+  )
+
   // The draft's reload changes identity on each render; the watcher keeps the newest.
   const reloadDraft = useRef(reload)
   useEffect(() => {
@@ -97,7 +126,11 @@ function Camera({
         const now = await cameraService.monitor(submissionId)
         if (!active) return
         const linked = now.state === 'connected' || now.state === 'asleep'
-        if (!opened.current && !linked) {
+        if (!opened.current && linked && looksLikePhone()) {
+          // On her phone, an open session means "take me back to the camera".
+          opened.current = true
+          await reconnectSession(true) // leaves this page; on a failure the monitor shows why
+        } else if (!opened.current && !linked) {
           // A waiting session's link was shown once, so she gets a new one.
           opened.current = true
           await startSession()
@@ -119,7 +152,7 @@ function Camera({
       active = false
       if (timer) clearTimeout(timer)
     }
-  }, [submissionId, startSession])
+  }, [submissionId, startSession, reconnectSession])
 
   async function endSession() {
     setBusy(true)
@@ -142,9 +175,21 @@ function Camera({
 
   const actions = linked ? (
     <>
+      {state === 'asleep' && (
+        <Button
+          className="h-12 flex-1 px-6 lg:flex-none"
+          onClick={() => void reconnectSession(false)}
+          disabled={busy}
+        >
+          Reconnect my phone
+        </Button>
+      )}
       <Link
         to={paths.sellBagPhotos(submissionId)}
-        className={buttonStyles({ className: 'h-12 flex-1 px-6 lg:flex-none' })}
+        className={buttonStyles({
+          variant: state === 'asleep' ? 'outline' : undefined,
+          className: 'h-12 flex-1 px-6 lg:flex-none',
+        })}
       >
         Continue to the checklist
       </Link>
@@ -244,7 +289,7 @@ function Pairing({
           </p>
           <p role="status" className={cn(monoLabel, 'mt-4 flex items-center gap-2 text-ink/80')}>
             <span aria-hidden className="size-1.5 rounded-full bg-gold" />
-            Waiting for your phone · 0 of {total} photos
+            Waiting for your phone · {started?.slots_done ?? 0} of {total} photos
           </p>
           {!phone && started && (
             <button
@@ -322,7 +367,7 @@ function Monitor({ monitor, status }: { monitor: CameraMonitor; status: SellStat
           )}
           <p className="mt-3 text-[15px] leading-relaxed text-ink md:text-[14px]">
             {asleep
-              ? 'Wake your phone and reopen the camera; your code stays the same until the session ends.'
+              ? 'If the camera is still open on your phone, wake it and carry on. If you closed it, tap “Reconnect my phone” and scan the new code. Your code and photos stay the same.'
               : nextLabel
                 ? `Now shooting ${nextLabel} on your phone. Each photo lands here the moment it’s taken, then we check it.`
                 : 'Every photo is in. Continue to the checklist when you’re ready.'}

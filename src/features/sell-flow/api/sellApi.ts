@@ -246,6 +246,8 @@ export interface CameraService {
   start(id: string): Promise<CameraStarted>
   monitor(id: string, signal?: AbortSignal): Promise<CameraMonitor>
   end(id: string): Promise<CameraMonitor>
+  /** A new phone link for the open session (E54b): code, time and photos stay. */
+  reconnect(id: string): Promise<CameraStarted>
   pair(token: string): Promise<PairedPhone>
   phone(key: string, signal?: AbortSignal): Promise<PhoneSession>
   shoot(key: string, slot: string, photo: File): Promise<Slot>
@@ -342,6 +344,7 @@ export const apiCamera: CameraService = {
   monitor: (id, signal) =>
     apiRequest<CameraMonitor>(`${base(id)}camera/`, signal ? { signal } : {}),
   end: (id) => apiRequest<CameraMonitor>(`${base(id)}camera/end/`, { method: 'POST' }),
+  reconnect: (id) => apiRequest<CameraStarted>(`${base(id)}camera/reconnect/`, { method: 'POST' }),
   pair: (token) => apiRequest<PairedPhone>(`${PHONE}pair/`, { method: 'POST', body: { token } }),
   phone: (key, signal) =>
     apiRequest<PhoneSession>(PHONE, { headers: keyed(key), ...(signal ? { signal } : {}) }),

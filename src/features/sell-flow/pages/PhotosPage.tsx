@@ -12,11 +12,12 @@ import {
   monoLabel,
 } from '../components/SellBagFrame'
 import { SlotSample } from '../components/SlotSample'
-import { PHOTO_TIPS } from '../data/shots'
+import { PHOTO_TIPS, retakeSentence } from '../data/shots'
 import {
   countPhotos,
   hasStarted,
   inWords,
+  retakesNeeded,
   slotAction,
   slotNumber,
   slotStateWords,
@@ -126,6 +127,8 @@ function Guide({ submission, status }: { submission: Submission; status: SellSta
 function Checklist({ submission, status }: { submission: Submission; status: SellStatus }) {
   const counts = countPhotos(status, submission)
   const needed = stillNeeded(status, submission)
+  const retakes = retakesNeeded(status, submission)
+  const checking = status.slots.filter((slot) => slot.state === 'checking').length
   const optionalLeft = status.slots.filter((slot) => !slot.is_required && slot.state !== 'ok')
   return (
     <SellBagFrame
@@ -163,9 +166,47 @@ function Checklist({ submission, status }: { submission: Submission; status: Sel
           <span className="text-muted">to take the rest.</span>
         </p>
       )}
-      {needed && status.slots.some((slot) => slot.state !== 'checking' && slot.photo) ? (
+      {retakes.length > 0 ? (
+        // F20d: what is holding her up, why, and the way to fix it, in one place.
+        <section aria-label="Before we can check your bag" className="mt-5">
+          <Notice title="Before we can check your bag">
+            <ul className="space-y-1.5">
+              {retakes.map((slot) => (
+                <li key={slot.code}>
+                  <span className="text-ink">
+                    Photo {slotNumber(status.slots, slot.code)} · {slot.name}:
+                  </span>{' '}
+                  {retakeSentence(
+                    slot.photo?.reason ?? null,
+                    slot.name,
+                    slot.photo?.message ?? null,
+                  )}
+                </li>
+              ))}
+            </ul>
+            {needed &&
+              status.slots.some((slot) => slot.is_required && slot.state === 'missing') && (
+                <p className="mt-2">{needed}</p>
+              )}
+            <Link
+              to={paths.sellBagCamera(submission.id)}
+              className={buttonStyles({ className: 'mt-4 h-11 px-5' })}
+            >
+              {retakes.length === 1
+                ? `Retake photo ${slotNumber(status.slots, retakes[0]!.code)}`
+                : 'Retake them in the Samwab camera'}
+            </Link>
+          </Notice>
+        </section>
+      ) : needed && status.slots.some((slot) => slot.state !== 'checking' && slot.photo) ? (
         <div className="mt-5">
           <Notice>{needed}</Notice>
+        </div>
+      ) : !needed && checking > 0 && !status.ready_to_check ? (
+        <div className="mt-5">
+          <Notice title="Checking your photos">
+            {`We’re checking ${inWords(checking).toLowerCase()} ${checking === 1 ? 'photo' : 'photos'}. It takes a few seconds; Continue opens as soon as they pass.`}
+          </Notice>
         </div>
       ) : !needed && optionalLeft.length > 0 ? (
         <div className="mt-5">
