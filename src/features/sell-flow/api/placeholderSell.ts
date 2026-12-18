@@ -777,7 +777,8 @@ export const placeholderCamera: CameraService = {
     const token = `token-${crypto.randomUUID()}`
     sessions.set(id, {
       submissionId: id,
-      code: '7K4Q',
+      // A code our server could give: only ACDEFHJKMNPRTUVWXY3479 (no Q, O, 0, I, 1…).
+      code: '7K4R',
       token,
       key: null,
       device: null,

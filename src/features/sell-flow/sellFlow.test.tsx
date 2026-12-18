@@ -106,7 +106,7 @@ describe('S4 and S5 · one photo', () => {
     void router.navigate(`${router.state.location.pathname}/front`)
 
     expect(await screen.findByText('Looks good')).toBeInTheDocument()
-    expect(screen.getByText(/^7K4Q · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA$/)).toBeInTheDocument()
+    expect(screen.getByText(/^7K4R · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA$/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Back.' })).toBeInTheDocument()
   })

@@ -63,7 +63,7 @@ export interface SlotPhoto {
   reason: string | null
   /** The API's own sentence: the slot and the fix. */
   message: string | null
-  /** A live camera photo's stamp, "7K4Q · 12 DEC 14:07 · SAMWAB CAMERA" (build E54). */
+  /** A live camera photo's stamp, "7K4R · 12 DEC 14:07 · SAMWAB CAMERA" (build E54). */
   stamp?: string | null
 }
 

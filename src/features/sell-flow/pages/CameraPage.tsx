@@ -330,7 +330,7 @@ function Pairing({
 function Monitor({ monitor, status }: { monitor: CameraMonitor; status: SellStatus }) {
   const asleep = monitor.state === 'asleep'
   const minutes = Math.ceil(monitor.seconds_left / 60)
-  // "7K4Q · 12 DEC 14:09 · SAMWAB CAMERA" → "12 DEC" (the Figma's session bar).
+  // "7K4R · 12 DEC 14:09 · SAMWAB CAMERA" → "12 DEC" (the Figma's session bar).
   const day = (monitor.latest?.stamp.split(' · ')[1] ?? '').split(' ').slice(0, 2).join(' ')
   const next = status.slots.find((slot) => slot.state === 'missing' || slot.state === 'retake')
   const nextLabel = next ? `${slotNumber(status.slots, next.code)} · ${next.name}` : null
@@ -438,7 +438,7 @@ function Monitor({ monitor, status }: { monitor: CameraMonitor; status: SellStat
   )
 }
 
-/** "7K4Q · 12 DEC 14:09 · SAMWAB CAMERA" over a live photo. */
+/** "7K4R · 12 DEC 14:09 · SAMWAB CAMERA" over a live photo. */
 export function Stamp({ text, className }: { text: string; className?: string }) {
   return (
     <figcaption
