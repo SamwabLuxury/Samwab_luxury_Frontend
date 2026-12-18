@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import type { Redirect } from 'next/dist/lib/load-custom-routes'
 
 // Variables from the Vite days do nothing in Next.js. Say so, instead of silently ignoring them.
 const viteLeftovers = Object.keys(process.env).filter((name) => name.startsWith('VITE_'))
@@ -27,6 +28,42 @@ const cameraPolicy = {
   key: 'Permissions-Policy',
   value: 'camera=(self), microphone=(), geolocation=()',
 }
+
+/**
+ * F23: one address for the site, https://samwabluxury.com. Sign-ups from
+ * http://www.samwabluxury.com were refused by the API as an untrusted origin (18 Dec), so
+ * "www" and plain "http" visits move there first, keeping the page and its query string.
+ * Cloudflare says how she came in `x-forwarded-proto` (and `cf-visitor`); "Always Use HTTPS"
+ * in Cloudflare does the same for http, and this covers it while that is off.
+ */
+const SITE = 'https://samwabluxury.com'
+const OUR_HOSTS = '(?:www\\.)?samwabluxury\\.com'
+const CANONICAL: Redirect[] = [
+  {
+    source: '/:path*',
+    has: [{ type: 'host', value: 'www\\.samwabluxury\\.com' }],
+    destination: `${SITE}/:path*`,
+    permanent: true,
+  },
+  {
+    source: '/:path*',
+    has: [
+      { type: 'host', value: OUR_HOSTS },
+      { type: 'header', key: 'x-forwarded-proto', value: 'http' },
+    ],
+    destination: `${SITE}/:path*`,
+    permanent: true,
+  },
+  {
+    source: '/:path*',
+    has: [
+      { type: 'host', value: OUR_HOSTS },
+      { type: 'header', key: 'cf-visitor', value: '.*"scheme":"http".*' },
+    ],
+    destination: `${SITE}/:path*`,
+    permanent: true,
+  },
+]
 
 /** The sell flow before F18 had these addresses; old links and bookmarks still reach them. */
 const OLD_SELL_ADDRESSES: Array<[string, string]> = [
@@ -57,11 +94,14 @@ const nextConfig: NextConfig = {
     ]
   },
   async redirects() {
-    return OLD_SELL_ADDRESSES.map(([source, destination]) => ({
-      source,
-      destination,
-      permanent: false,
-    }))
+    return [
+      ...CANONICAL,
+      ...OLD_SELL_ADDRESSES.map(([source, destination]) => ({
+        source,
+        destination,
+        permanent: false,
+      })),
+    ]
   },
 }
 

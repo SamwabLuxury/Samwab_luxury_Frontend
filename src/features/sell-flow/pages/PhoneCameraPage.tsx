@@ -297,8 +297,8 @@ function Viewfinder({
     }
   }
 
-  async function send(slot: Slot, file: File) {
-    const kept = await cameraService.shoot(cameraKey, slot.code, file)
+  async function send(target: Slot, file: File) {
+    const kept = await cameraService.shoot(cameraKey, target.code, file)
     const fresh = await cameraService.phone(cameraKey)
     // A random check due now comes straight away; otherwise she sees the stamped photo.
     setCaptured(
@@ -310,7 +310,7 @@ function Viewfinder({
           },
     )
     // The photo she came to take stays chosen through the code photo, then the camera moves on.
-    setPicked((chosen) => (chosen && chosen !== slot.code ? chosen : null))
+    setPicked((chosen) => (chosen && chosen !== target.code ? chosen : null))
     setSample(false) // the next photo starts with the camera clear
     onSession(fresh)
   }
