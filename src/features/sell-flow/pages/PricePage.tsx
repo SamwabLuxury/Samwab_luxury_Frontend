@@ -71,7 +71,8 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
     }
     setProblems(found)
     if (Object.keys(found).length > 0 || askCents === null) return
-    navigate(paths.sellBagAgreement(submission.id, askCents, floorCents))
+    // S12 (F21) comes between her price and the agreement.
+    navigate(paths.sellBagAuthenticate(submission.id, askCents, floorCents))
   }
 
   return (

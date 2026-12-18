@@ -34,6 +34,7 @@ export const routes = {
   sellBagCheck: '/sell/bags/:submissionId/check',
   sellBagHow: '/sell/bags/:submissionId/how',
   sellBagPrice: '/sell/bags/:submissionId/price',
+  sellBagAuthenticate: '/sell/bags/:submissionId/authenticate',
   sellBagAgreement: '/sell/bags/:submissionId/agreement',
   sellBagListed: '/sell/bags/:submissionId/listed',
   becomeBidder: '/become-bidder',
@@ -99,6 +100,15 @@ export const paths = {
   sellBagHow: (id: string) => `/sell/bags/${encodeURIComponent(id)}/how`,
   /** Her asking price (and lowest) travel in the address, in cents, from S11 to S15. */
   sellBagPrice: (id: string) => `/sell/bags/${encodeURIComponent(id)}/price`,
+  /** S12 (E55, F21): how it's authenticated, between her price and the agreement. */
+  sellBagAuthenticate: (id: string, ask?: number, floor?: number | null) =>
+    `/sell/bags/${encodeURIComponent(id)}/authenticate${
+      ask
+        ? `?${new URLSearchParams(
+            floor == null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
+          ).toString()}`
+        : ''
+    }`,
   sellBagAgreement: (id: string, ask: number, floor: number | null) =>
     `/sell/bags/${encodeURIComponent(id)}/agreement?${new URLSearchParams(
       floor === null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
