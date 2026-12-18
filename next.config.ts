@@ -18,6 +18,26 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
 ]
 
+/**
+ * The Samwab camera (F20) is the one page allowed to use the camera, and only for this site.
+ * Next applies every matching rule in order, so this later rule replaces the header above.
+ */
+const CAMERA_PAGES = '/sell/camera/:token'
+const cameraPolicy = {
+  key: 'Permissions-Policy',
+  value: 'camera=(self), microphone=(), geolocation=()',
+}
+
+/** The sell flow before F18 had these addresses; old links and bookmarks still reach them. */
+const OLD_SELL_ADDRESSES: Array<[string, string]> = [
+  ['/sell/piece', '/sell/new'],
+  ['/sell/photographs', '/sell/new'],
+  ['/sell/condition', '/sell/new'],
+  ['/sell/declare', '/sell/new'],
+  ['/sell/price', '/sell/new'],
+  ['/sell/listed', '/sell'],
+]
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -31,7 +51,17 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: CAMERA_PAGES, headers: [cameraPolicy] },
+    ]
+  },
+  async redirects() {
+    return OLD_SELL_ADDRESSES.map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: false,
+    }))
   },
 }
 
