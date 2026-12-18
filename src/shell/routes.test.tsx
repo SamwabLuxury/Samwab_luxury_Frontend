@@ -784,6 +784,11 @@ describe('becoming a seller and a bidder', () => {
     await userEvent.type(screen.getByLabelText('Digit 1'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Turn on two-step' }))
     expect(screen.getByRole('heading', { name: 'You’re a seller, Amara' })).toBeInTheDocument()
+    // F20a: this went to /sell/piece, a page F18 removed (a 404 on the live site).
+    expect(screen.getByRole('link', { name: 'Sell your first piece' })).toHaveAttribute(
+      'href',
+      '/sell/new',
+    )
   })
 
   it('sends members without bidding to set it up, then opens the bid room', async () => {
