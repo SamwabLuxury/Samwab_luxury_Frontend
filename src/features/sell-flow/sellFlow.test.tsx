@@ -159,7 +159,16 @@ describe('S6 · the photo checklist', () => {
       await screen.findByRole('heading', { level: 1, name: 'Your photos.' }),
     ).toBeInTheDocument()
     expect(screen.getByText('1 of 9 needed · 0 of 2 optional')).toBeInTheDocument()
-    expect(screen.getByText('Retake · too dark')).toBeInTheDocument()
+    expect(screen.getByText('Retake · find more light')).toBeInTheDocument()
+    // F20d: what holds her up, why, and the way to fix it.
+    const before = screen.getByRole('region', { name: 'Before we can check your bag' })
+    expect(before).toHaveTextContent(
+      'Photo 02 · Back: Your back is too dark. Move nearer a window, without flash.',
+    )
+    expect(within(before).getByRole('link', { name: 'Retake photo 02' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/camera$/),
+    )
     expect(
       screen.getByText(
         'Eight photos still needed: side, base, inside, brand stamp, date code, hardware, stitching, and a retake of the back.',
