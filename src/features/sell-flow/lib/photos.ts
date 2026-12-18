@@ -78,6 +78,11 @@ export function nextSlot(
   )
 }
 
+/** The needed photos to take again before the check, in order (F20d: named, with why). */
+export function retakesNeeded(status: SellStatus, submission: Submission): Slot[] {
+  return status.slots.filter((slot) => slot.state === 'retake' && isNeeded(slot, submission))
+}
+
 /** The words under a slot in the checklist (S6). */
 export function slotStateWords(slot: Slot, status: SellStatus, submission: Submission): string {
   if (slot.state === 'ok') return 'Done'

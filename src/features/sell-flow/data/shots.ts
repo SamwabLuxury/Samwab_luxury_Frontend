@@ -66,16 +66,20 @@ export const RETAKE_SENTENCES: Record<string, string> = {
   reused_photo: 'This photo appears elsewhere online. Please take your own photo of the bag.',
 }
 
-/** Short words for a retake in the checklist (S6): "Retake · blurry". */
+/**
+ * Short words for a retake in the checklist (S6): what to do, not only what was wrong
+ * ("Retake · shoot it straight on"). F20d: "Retake · at an angle" left the first tester
+ * asking what it meant.
+ */
 export const RETAKE_SHORT: Record<string, string> = {
-  too_blurry: 'blurry',
-  too_dark: 'too dark',
-  too_bright: 'too bright',
-  glare: 'glare',
-  wrong_angle: 'at an angle',
-  too_small: 'too small',
-  not_a_bag: 'no bag seen',
-  reused_photo: 'used elsewhere',
+  too_blurry: 'hold still',
+  too_dark: 'find more light',
+  too_bright: 'out of direct sun',
+  glare: 'tilt away from the light',
+  wrong_angle: 'shoot it straight on',
+  too_small: 'move closer',
+  not_a_bag: 'show the bag',
+  reused_photo: 'take your own photo',
 }
 
 /** What she reads for a retake: the Figma's sentence, else the API's, else a plain one. */

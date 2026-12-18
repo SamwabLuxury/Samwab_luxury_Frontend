@@ -21,6 +21,7 @@ const fake = vi.hoisted(() => ({
   level: 120 as number | null,
   open: null as null | (() => Promise<MediaStream>),
   opened: 0,
+  phone: false,
 }))
 
 vi.mock('./lib/camera', async (actual) => {
@@ -37,7 +38,7 @@ vi.mock('./lib/camera', async (actual) => {
     takeFrame: (_video: HTMLVideoElement, name: string) =>
       Promise.resolve(new File(['x'.repeat(2048)], name, { type: 'image/jpeg' })),
     brightness: () => fake.level,
-    looksLikePhone: () => false,
+    looksLikePhone: () => fake.phone,
   }
 })
 
@@ -47,6 +48,7 @@ beforeEach(() => {
   fake.level = 120
   fake.open = null
   fake.opened = 0
+  fake.phone = false
   Object.defineProperty(HTMLMediaElement.prototype, 'play', {
     configurable: true,
     value: () => Promise.resolve(),
@@ -106,7 +108,8 @@ describe('her computer (S3.2, S4.1, S4.2)', () => {
       await screen.findByRole('heading', { level: 1, name: 'Your phone went to sleep.' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Phone not connected')).toBeInTheDocument()
-    expect(screen.getByText(/Wake your phone and reopen the camera/)).toBeInTheDocument()
+    expect(screen.getByText(/tap “Reconnect my phone” and scan the new code/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reconnect my phone' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'End the session' }))
 
@@ -117,6 +120,44 @@ describe('her computer (S3.2, S4.1, S4.2)', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Your phone is the camera.' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('reconnecting (E54b, F20d)', () => {
+  it('gives her computer a new code for the same session when the phone went to sleep', async () => {
+    const id = await newDraft()
+    await placeholderCamera.start(id)
+    const session = placeholderSession(id)!
+    const oldToken = session.token
+    const { camera_key: oldKey } = await placeholderCamera.pair(oldToken)
+    session.lastSeen = Date.now() - 31_000
+    await openSignedIn(`/sell/bags/${id}/camera`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Reconnect my phone' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your phone is the camera.' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByAltText(/QR code/)).toBeInTheDocument()
+    expect(placeholderSession(id)!.token).not.toBe(oldToken)
+    expect(placeholderSession(id)!.code).toBe(session.code) // the same session goes on
+    await expect(placeholderCamera.phone(oldKey)).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('takes her phone straight back into the camera when a session is open', async () => {
+    fake.phone = true
+    const id = await newDraft()
+    await placeholderCamera.start(id)
+    const session = placeholderSession(id)!
+    await placeholderCamera.pair(session.token)
+    session.lastSeen = Date.now() - 31_000
+    const router = await openSignedIn(`/sell/bags/${id}/camera`)
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/sell\/camera\//), {
+      timeout: 5_000,
+    })
+    expect(await screen.findByLabelText('Camera view')).toBeInTheDocument()
+    expect(screen.queryByText('Your phone went to sleep.')).not.toBeInTheDocument()
+    await waitFor(() => expect(placeholderSession(id)!.key).not.toBeNull()) // the camera again
   })
 })
 
@@ -143,7 +184,7 @@ describe('her phone (S4 mobile)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
 
     const taken = await screen.findByRole('region', { name: 'Photo taken' })
-    expect(taken).toHaveTextContent(/Front: taken/)
+    expect(taken).toHaveTextContent(/Front: sent\./)
     expect(taken).toHaveTextContent(/7K4Q · \d+ [A-Z]{3} \d\d:\d\d · SAMWAB CAMERA/)
     await userEvent.click(screen.getByRole('button', { name: 'Next photo' }))
     expect(await screen.findByText('2 of 11 · Back')).toBeInTheDocument()
@@ -170,6 +211,8 @@ describe('her phone (S4 mobile)', () => {
     )
     expect(screen.getByText('3 of 11 · Side')).toBeInTheDocument()
     expect(placeholderSession(id)!.checks[0]!.done).toBe(true)
+    // F20d: she is told it went through.
+    expect(screen.getByText('Random check 1 sent. Carry on with your photos.')).toBeInTheDocument()
   })
 
   it('says when the time is up, then gives a new pose with a fresh countdown (E54a)', async () => {

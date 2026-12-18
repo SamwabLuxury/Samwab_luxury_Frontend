@@ -19,6 +19,7 @@ import {
   takeFrame,
 } from '../lib/camera'
 import { currentSlot, slotNumber } from '../lib/photos'
+import { flash, shutterFeedback } from '../lib/shutter'
 import { cameraService } from '../model/service'
 import { Stamp } from './CameraPage'
 
@@ -171,6 +172,18 @@ function Viewfinder({
   const [helping, setHelping] = useState(false)
   const [sample, setSample] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  // What she hears and sees the moment the picture is taken, then while it is sent (F20d).
+  const flashed = useRef<HTMLDivElement>(null)
+  const [sent, setSent] = useState<string | null>(null)
+  const taken = () => {
+    shutterFeedback()
+    flash(flashed.current)
+  }
+  useEffect(() => {
+    if (!sent) return
+    const timer = setTimeout(() => setSent(null), 4_000)
+    return () => clearTimeout(timer)
+  }, [sent])
 
   // The camera itself.
   useEffect(() => {
@@ -231,12 +244,16 @@ function Viewfinder({
     if (!video.current || busy) return
     setBusy(true)
     setProblem(null)
+    setSent(null)
     try {
       if (check) {
         const file = await takeFrame(video.current, `check-${check.number}.jpg`)
+        taken()
         onSession(await cameraService.check(cameraKey, file))
+        setSent(`Random check ${check.number} sent. Carry on with your photos.`)
       } else if (slot) {
         const file = await takeFrame(video.current, `${slot.code}.jpg`)
+        taken()
         const kept = await cameraService.shoot(cameraKey, slot.code, file)
         const fresh = await cameraService.phone(cameraKey)
         // A random check due now comes straight away; otherwise she sees the stamped photo.
@@ -289,6 +306,11 @@ function Viewfinder({
         autoPlay
         aria-label="Camera view"
         className="absolute inset-0 size-full object-cover"
+      />
+      <div
+        ref={flashed}
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-20 bg-white opacity-0"
       />
       {/* top bar */}
       <div className="relative z-10 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)]">
@@ -367,17 +389,24 @@ function Viewfinder({
             {(light || slot.state === 'retake') && (
               <p
                 role="status"
-                className="rounded-full bg-black/60 px-4 py-2 text-center text-[14px] text-paper"
+                className="max-w-[340px] rounded-[18px] bg-black/60 px-4 py-2 text-center text-[14px] text-paper"
               >
-                {light === 'dark'
-                  ? 'Too dark. Move nearer a window.'
-                  : light === 'bright'
-                    ? 'Too bright. Step out of direct sun.'
-                    : retakeSentence(
-                        slot.photo?.reason ?? null,
-                        slot.name,
-                        slot.photo?.message ?? null,
-                      )}
+                {light === 'dark' ? (
+                  'Too dark. Move nearer a window.'
+                ) : light === 'bright' ? (
+                  'Too bright. Step out of direct sun.'
+                ) : (
+                  <>
+                    <strong className="block font-medium">
+                      Photo {slotNumber(session.slots, slot.code)} needs another try.
+                    </strong>
+                    {retakeSentence(
+                      slot.photo?.reason ?? null,
+                      slot.name,
+                      slot.photo?.message ?? null,
+                    )}
+                  </>
+                )}
               </p>
             )}
             <p className="max-w-[320px] text-center text-[14px] text-paper drop-shadow">
@@ -416,6 +445,21 @@ function Viewfinder({
           </p>
         )}
       </div>
+
+      {(busy || sent) && (
+        <p
+          role="status"
+          className="relative z-10 mx-auto mb-1 flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-[14px] text-paper"
+        >
+          {busy && (
+            <span
+              aria-hidden
+              className="size-3.5 animate-spin rounded-full border-2 border-paper/40 border-t-paper motion-reduce:animate-none"
+            />
+          )}
+          {busy ? 'Sending your photo…' : sent}
+        </p>
+      )}
 
       {/* bottom: sample, shutter, live and time */}
       <div className="relative z-10 grid grid-cols-3 items-center px-6 pt-4 pb-[max(env(safe-area-inset-bottom),20px)]">
@@ -483,8 +527,9 @@ function Captured({
         {stamp && <Stamp text={stamp} />}
       </figure>
       <p className="mt-3 text-[14px]">
-        {captured.slot.name}: taken. We’re checking it’s sharp, well lit and the right part of the
-        bag.
+        <strong className="font-medium">{captured.slot.name}: sent.</strong> We’re checking it’s
+        sharp, well lit and the right part of the bag. If it needs another try, we’ll say why on
+        your checklist.
       </p>
       <div className="mt-3 flex items-center gap-5">
         <Button className="h-11 px-5" onClick={onNext}>

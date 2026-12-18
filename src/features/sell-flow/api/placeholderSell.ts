@@ -619,7 +619,7 @@ function byKey(key: string): PlaceholderSession {
     cameraError(
       403,
       'camera_key_invalid',
-      'This phone isn’t the camera for a session any more. Scan the code again.',
+      'This phone isn’t the camera any more: the session was reconnected or ended. Open the camera again from your bag’s photos page.',
     )
   }
   const state = sessionState(session)
@@ -709,6 +709,28 @@ export const placeholderCamera: CameraService = {
     if (session && session.endedAt === null) session.endedAt = Date.now()
     return monitorOf(id)
   },
+  async reconnect(id) {
+    const session = sessions.get(id)
+    const state = session ? sessionState(session) : 'none'
+    if (!session || state === 'ended' || state === 'expired' || state === 'none') {
+      cameraError(
+        409,
+        'camera_session_not_open',
+        'There’s no camera session open for this bag. Start a new one.',
+      )
+    }
+    // As our server: a new link, and the phone that was the camera stops being it.
+    const token = `token-${crypto.randomUUID()}`
+    session.token = token
+    session.key = null
+    session.device = null
+    session.lastSeen = Date.now()
+    return {
+      ...monitorOf(id),
+      pair_url: `${typeof window === 'undefined' ? '' : window.location.origin}/sell/camera/${token}`,
+      pair_token: token,
+    }
+  },
   async pair(token) {
     const session = [...sessions.values()].find((each) => each.token === token)
     if (!session) {
@@ -730,7 +752,7 @@ export const placeholderCamera: CameraService = {
       cameraError(
         409,
         'camera_already_paired',
-        'Another phone is already the camera for this session. To use this phone, end the session on your computer and start a new one.',
+        'This link has already been used. Open the camera again from your bag’s photos page, or tap “Reconnect my phone” on your computer.',
       )
     }
     session.key = `key-${crypto.randomUUID()}`
