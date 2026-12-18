@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/renderApp'
 import {
+  PLACEHOLDER_NEW_POSE,
   PLACEHOLDER_POSES,
   placeholderCamera,
   placeholderSell,
@@ -153,7 +154,7 @@ describe('her phone (S4 mobile)', () => {
     const check = await screen.findByRole('region', { name: 'Random check' })
     expect(check).toHaveTextContent('Random check · 1 of 2')
     expect(check).toHaveTextContent(PLACEHOLDER_POSES[0]!)
-    expect(check).toHaveTextContent(/0:0[78]/)
+    expect(check).toHaveTextContent(/0:(20|19)/)
     expect(check).toHaveTextContent(/photos can’t be prepared in advance/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Take the random check' }))
@@ -163,6 +164,32 @@ describe('her phone (S4 mobile)', () => {
     )
     expect(screen.getByText('3 of 11 · Side')).toBeInTheDocument()
     expect(placeholderSession(id)!.checks[0]!.done).toBe(true)
+  })
+
+  it('says when the time is up, then gives a new pose with a fresh countdown (E54a)', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
+    const check = await screen.findByRole('region', { name: 'Random check' })
+    expect(check).toHaveTextContent(PLACEHOLDER_POSES[0]!)
+
+    const start = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start + 21_000)
+    await waitFor(() => expect(check).toHaveTextContent('Time’s up.'), { timeout: 2_000 })
+    expect(check).toHaveTextContent('0:00')
+    expect(check).not.toHaveTextContent(PLACEHOLDER_POSES[0]!)
+    expect(screen.getByRole('button', { name: 'Take the random check' })).toBeDisabled()
+
+    // Past our server's 30 seconds, the phone's next call brings a new pose.
+    clock.mockReturnValue(start + 31_000)
+    const fresh = await screen.findByText(PLACEHOLDER_NEW_POSE, {}, { timeout: 5_000 })
+    const card = fresh.closest('section')!
+    expect(card).toHaveTextContent(/0:(20|19)/)
+    expect(card).not.toHaveTextContent('Time’s up.')
+    expect(screen.getByRole('button', { name: 'Take the random check' })).toBeEnabled()
+    clock.mockRestore()
   })
 
   it('says when it is too dark', async () => {

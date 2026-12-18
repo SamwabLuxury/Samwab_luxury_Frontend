@@ -46,7 +46,8 @@ export function PhoneCameraPage() {
   const take = useCallback((fresh: PhoneSession) => {
     const now = Date.now()
     setLive((before) => {
-      const check = fresh.check ? `${fresh.check.number}:${fresh.check.prompt}` : null
+      // A check asked again (its time ran out) has a new asked_at: its countdown starts again.
+      const check = fresh.check ? `${fresh.check.number}:${fresh.check.asked_at}` : null
       const same = before && check !== null && before.checkId === check
       return {
         session: fresh,
@@ -218,6 +219,9 @@ function Viewfinder({
 
   const slot = currentSlot(session, picked)
   const check = session.check
+  // Her countdown is over: our server still takes a photo already on its way, and gives a
+  // new pose on one of the next calls (every 3 seconds).
+  const timeUp = check !== null && checkLeft === 0
   const total = session.slots.length
   const position = slot ? Number(slotNumber(session.slots, slot.code)) : total
   const codeShot = slot !== null && !session.code_photo_taken && slot.code === session.first_slot
@@ -314,10 +318,22 @@ function Viewfinder({
               <span>Random check · {check.number} of 2</span>
               <span>0:{String(checkLeft ?? check.seconds).padStart(2, '0')}</span>
             </p>
-            <p className="mt-3 font-serif text-[22px] leading-snug">{check.prompt}</p>
-            <p className="mt-3 text-[13px] text-paper/75">
-              We choose this at random during your session, so photos can’t be prepared in advance.
-            </p>
+            {timeUp ? (
+              <>
+                <p className="mt-3 font-serif text-[22px] leading-snug">Time’s up.</p>
+                <p className="mt-3 text-[13px] text-paper/75">
+                  We’ll give you a new pose in a few seconds. Have the bag ready.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-3 font-serif text-[22px] leading-snug">{check.prompt}</p>
+                <p className="mt-3 text-[13px] text-paper/75">
+                  We choose this at random during your session, so photos can’t be prepared in
+                  advance.
+                </p>
+              </>
+            )}
           </section>
         ) : captured ? (
           <Captured
@@ -412,7 +428,7 @@ function Viewfinder({
         <button
           type="button"
           onClick={() => void shoot()}
-          disabled={!streaming || busy || Boolean(captured) || (!slot && !check)}
+          disabled={!streaming || busy || Boolean(captured) || timeUp || (!slot && !check)}
           aria-label={
             check
               ? 'Take the random check'
