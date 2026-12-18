@@ -554,6 +554,11 @@ export const PLACEHOLDER_POSES = [
   'Turn the bag to show its base, then take the photo.',
   'Hold the bag up by its handle with one hand, then take the photo.',
 ]
+/** Asked when a check's time runs out (our server picks one of its six poses). */
+export const PLACEHOLDER_NEW_POSE = 'Put your open hand flat next to the bag, then take the photo.'
+/** As our server (E54a): her phone counts down 20 seconds; the server allows 30. */
+export const POSE_SECONDS = 20
+const POSE_GRACE_MS = 30_000
 
 function cameraError(status: number, code: string, detail: string): never {
   throw new ApiError({ status, code, detail })
@@ -637,6 +642,12 @@ function phoneOf(session: PlaceholderSession) {
   const draft = draftOf(session.submissionId)
   settle(draft)
   const check = dueCheck(session)
+  if (check && check.asked !== null && Date.now() - check.asked > POSE_GRACE_MS) {
+    // Time ran out: a new pose, asked now (as our server does on the phone's next call).
+    check.prompt =
+      check.prompt === PLACEHOLDER_NEW_POSE ? PLACEHOLDER_POSES[0]! : PLACEHOLDER_NEW_POSE
+    check.asked = null
+  }
   if (check && check.asked === null) check.asked = Date.now()
   return {
     code: session.code,
@@ -651,7 +662,7 @@ function phoneOf(session: PlaceholderSession) {
         ? {
             number: check.number,
             prompt: check.prompt,
-            seconds: 8,
+            seconds: POSE_SECONDS,
             asked_at: new Date(check.asked).toISOString(),
           }
         : null,
