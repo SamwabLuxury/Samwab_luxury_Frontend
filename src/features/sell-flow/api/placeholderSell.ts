@@ -120,7 +120,10 @@ function settle(draft: Draft, now = Date.now()) {
   }
   const sub = draft.submission
   if (sub.status === 'draft' || sub.status === 'retake_needed') {
-    sub.status = draft.slots.some((slot) => slot.state === 'retake') ? 'retake_needed' : 'draft'
+    // As our server (E54c): only a needed photo makes it "retake needed".
+    sub.status = draft.slots.some((slot) => slot.state === 'retake' && slot.is_required)
+      ? 'retake_needed'
+      : 'draft'
     sub.can_change = true
   }
   if (sub.status === 'checking' && draft.decidedAt !== null && draft.decidedAt <= now) {
@@ -287,7 +290,10 @@ function statusOf(draft: Draft): SellStatus {
   const missingSlots = draft.slots
     .filter((slot) => needed(slot) && (slot.state === 'missing' || slot.state === 'retake'))
     .map((slot) => slot.code)
-  const busy = draft.slots.some((slot) => slot.state === 'checking' || slot.state === 'retake')
+  // As our server (E54c): a retake on an optional photo doesn't hold up the check.
+  const busy = draft.slots.some(
+    (slot) => slot.state === 'checking' || (slot.state === 'retake' && slot.is_required),
+  )
   const identified = draft.identifiedAt !== null && draft.identifiedAt <= Date.now()
   const count = placeholderScenario.candidates
   return {

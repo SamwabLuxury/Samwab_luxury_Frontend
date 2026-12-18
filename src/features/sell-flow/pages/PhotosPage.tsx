@@ -180,6 +180,7 @@ function Checklist({ submission, status }: { submission: Submission; status: Sel
                     slot.photo?.reason ?? null,
                     slot.name,
                     slot.photo?.message ?? null,
+                    slot.code,
                   )}
                 </li>
               ))}
@@ -189,7 +190,7 @@ function Checklist({ submission, status }: { submission: Submission; status: Sel
                 <p className="mt-2">{needed}</p>
               )}
             <Link
-              to={paths.sellBagCamera(submission.id)}
+              to={paths.sellBagCamera(submission.id, retakes[0]?.code)}
               className={buttonStyles({ className: 'mt-4 h-11 px-5' })}
             >
               {retakes.length === 1

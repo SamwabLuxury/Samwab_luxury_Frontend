@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
-import { Link, useParams } from '@/shared/router'
+import { Link, useParams, useSearchParams } from '@/shared/router'
 import { Button } from '@/shared/ui'
 import type { PhoneSession, Slot } from '../api/sellApi'
 import { monoLabel } from '../components/SellBagFrame'
@@ -37,6 +37,9 @@ type Over = 'session_over' | 'link_invalid' | 'already_paired' | CameraProblem
  */
 export function PhoneCameraPage() {
   const { token = '' } = useParams()
+  // F20e: the photo she chose to take or retake ("Retake" on the checklist), if any.
+  const [params] = useSearchParams()
+  const startSlot = params.get('slot')
   const [key, setKey] = useState<string | null>(() => readKey(token))
   const [live, setLive] = useState<Live | null>(null)
   const [over, setOver] = useState<Over | null>(null)
@@ -138,7 +141,9 @@ export function PhoneCameraPage() {
       </Screen>
     )
   }
-  return <Viewfinder cameraKey={key} live={live} onSession={take} onOver={end} />
+  return (
+    <Viewfinder cameraKey={key} live={live} startSlot={startSlot} onSession={take} onOver={end} />
+  )
 }
 
 interface Live {
@@ -153,11 +158,13 @@ interface Live {
 function Viewfinder({
   cameraKey,
   live,
+  startSlot,
   onSession,
   onOver,
 }: {
   cameraKey: string
   live: Live
+  startSlot: string | null
   onSession: (session: PhoneSession) => void
   onOver: (reason: Over) => void
 }) {
@@ -165,7 +172,11 @@ function Viewfinder({
   const video = useRef<HTMLVideoElement>(null)
   const [streaming, setStreaming] = useState(false)
   const [light, setLight] = useState<'dark' | 'bright' | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(startSlot)
+  // F20e: she can choose any photo to take or redo, from the label at the top.
+  const [choosing, setChoosing] = useState(false)
+  // F20e: the code photo waits for her "yes, the code is in it" before it is sent.
+  const [confirming, setConfirming] = useState<{ file: File; preview: string | null } | null>(null)
   const [captured, setCaptured] = useState<{ slot: Slot; preview: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -254,37 +265,68 @@ function Viewfinder({
       } else if (slot) {
         const file = await takeFrame(video.current, `${slot.code}.jpg`)
         taken()
-        const kept = await cameraService.shoot(cameraKey, slot.code, file)
-        const fresh = await cameraService.phone(cameraKey)
-        // A random check due now comes straight away; otherwise she sees the stamped photo.
-        setCaptured(
-          fresh.check
-            ? null
-            : {
-                slot: kept,
-                preview:
-                  typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
-              },
-        )
-        setPicked(null)
-        setSample(false) // the next photo starts with the camera clear
-        onSession(fresh)
+        if (codeShot) {
+          // The live test: a first photo without the code on paper went through.
+          setConfirming({
+            file,
+            preview: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
+          })
+          return
+        }
+        await send(slot, file)
       }
     } catch (error) {
-      if (isApiError(error) && error.status === 410) return onOver('session_over')
-      if (isApiError(error) && error.status === 403) return onOver('session_over')
-      setProblem(
-        isApiError(error)
-          ? error.message
-          : error instanceof CameraUnavailable
-            ? 'The camera didn’t give us a picture. Try again.'
-            : 'We couldn’t send the photo. Check your connection and try again.',
-      )
-      if (isApiError(error) && error.status === 409) {
-        onSession(await cameraService.phone(cameraKey).catch(() => session))
-      }
+      await failed(error)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function sendCodePhoto() {
+    if (!confirming || !slot) return
+    const { file } = confirming
+    setConfirming(null)
+    setBusy(true)
+    setProblem(null)
+    try {
+      await send(slot, file)
+    } catch (error) {
+      await failed(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function send(slot: Slot, file: File) {
+    const kept = await cameraService.shoot(cameraKey, slot.code, file)
+    const fresh = await cameraService.phone(cameraKey)
+    // A random check due now comes straight away; otherwise she sees the stamped photo.
+    setCaptured(
+      fresh.check
+        ? null
+        : {
+            slot: kept,
+            preview: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : null,
+          },
+    )
+    // The photo she came to take stays chosen through the code photo, then the camera moves on.
+    setPicked((chosen) => (chosen && chosen !== slot.code ? chosen : null))
+    setSample(false) // the next photo starts with the camera clear
+    onSession(fresh)
+  }
+
+  async function failed(error: unknown) {
+    if (isApiError(error) && error.status === 410) return onOver('session_over')
+    if (isApiError(error) && error.status === 403) return onOver('session_over')
+    setProblem(
+      isApiError(error)
+        ? error.message
+        : error instanceof CameraUnavailable
+          ? 'The camera didn’t give us a picture. Try again.'
+          : 'We couldn’t send the photo. Check your connection and try again.',
+    )
+    if (isApiError(error) && error.status === 409) {
+      onSession(await cameraService.phone(cameraKey).catch(() => session))
     }
   }
 
@@ -320,7 +362,24 @@ function Viewfinder({
         >
           Close
         </Link>
-        <p className={cn(monoLabel, 'rounded-full bg-black/45 px-3 py-2 text-paper')}>{top}</p>
+        {session.code_photo_taken && !check && !confirming ? (
+          <button
+            type="button"
+            onClick={() => setChoosing(true)}
+            aria-label={`Choose a photo. Now: ${top}`}
+            className={cn(
+              monoLabel,
+              'flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-2 text-paper',
+            )}
+          >
+            {top}
+            <svg aria-hidden viewBox="0 0 10 6" className="size-2.5 fill-none stroke-current">
+              <path d="M1 1l4 4 4-4" strokeWidth="1.5" />
+            </svg>
+          </button>
+        ) : (
+          <p className={cn(monoLabel, 'rounded-full bg-black/45 px-3 py-2 text-paper')}>{top}</p>
+        )}
         <button
           type="button"
           onClick={() => setHelping(true)}
@@ -359,6 +418,14 @@ function Viewfinder({
               </>
             )}
           </section>
+        ) : confirming ? (
+          <CodeConfirm
+            code={session.code}
+            preview={confirming.preview}
+            busy={busy}
+            onYes={() => void sendCodePhoto()}
+            onNo={() => setConfirming(null)}
+          />
         ) : captured ? (
           <Captured
             captured={captured}
@@ -404,6 +471,7 @@ function Viewfinder({
                       slot.photo?.reason ?? null,
                       slot.name,
                       slot.photo?.message ?? null,
+                      slot.code,
                     )}
                   </>
                 )}
@@ -499,6 +567,18 @@ function Viewfinder({
       </div>
 
       {helping && <Help slot={slot} onClose={() => setHelping(false)} />}
+      {choosing && (
+        <ChooseSlot
+          slots={session.slots}
+          current={slot?.code ?? null}
+          onChoose={(code) => {
+            setPicked(code)
+            setCaptured(null)
+            setChoosing(false)
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </Screen>
   )
 }
@@ -544,6 +624,114 @@ function Captured({
         </button>
       </div>
     </section>
+  )
+}
+
+/** F20e: before the first photo is sent, she checks her code is in it. */
+function CodeConfirm({
+  code,
+  preview,
+  busy,
+  onYes,
+  onNo,
+}: {
+  code: string
+  preview: string | null
+  busy: boolean
+  onYes: () => void
+  onNo: () => void
+}) {
+  return (
+    <section
+      aria-label="Check your code is in the photo"
+      className="w-full max-w-[340px] bg-paper p-3 text-ink"
+    >
+      <figure className="relative aspect-[4/3] overflow-hidden bg-sand">
+        {preview && <img src={preview} alt="Your first photo" className="size-full object-cover" />}
+      </figure>
+      <p className="mt-3 font-serif text-[20px] leading-snug">
+        Can you see <span className="font-mono tracking-[0.12em]">{code}</span> on your paper in
+        this photo?
+      </p>
+      <p className="mt-1 text-[14px] text-muted">
+        The code shows the photos are taken now, of the bag you have.
+      </p>
+      <div className="mt-3 flex items-center gap-5">
+        <Button className="h-11 px-5" onClick={onYes} disabled={busy}>
+          Yes, send it
+        </Button>
+        <button type="button" onClick={onNo} className="text-[14px] underline underline-offset-4">
+          No, take it again
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** F20e: any photo, to take or redo (the live test: "Retake" opened on the next one instead). */
+function ChooseSlot({
+  slots,
+  current,
+  onChoose,
+  onClose,
+}: {
+  slots: Slot[]
+  current: string | null
+  onChoose: (code: string) => void
+  onClose: () => void
+}) {
+  const words = (slot: Slot) =>
+    slot.state === 'ok'
+      ? 'Done'
+      : slot.state === 'checking'
+        ? 'Checking'
+        : slot.state === 'retake'
+          ? slot.is_required
+            ? 'Needs another try'
+            : 'Optional · needs another try'
+          : slot.is_required
+            ? 'To take'
+            : 'Optional'
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose a photo"
+      className="absolute inset-0 z-20 flex items-end bg-black/50"
+    >
+      <div className="max-h-[80%] w-full overflow-y-auto bg-paper px-6 pt-6 pb-[max(env(safe-area-inset-bottom),24px)] text-ink">
+        <h2 className="font-serif text-[24px]">Choose a photo</h2>
+        <p className="mt-1 text-[14px] text-muted">Take one you haven’t yet, or redo one.</p>
+        <ul className="mt-4 divide-y divide-line border-y border-line">
+          {slots.map((slot) => (
+            <li key={slot.code}>
+              <button
+                type="button"
+                onClick={() => onChoose(slot.code)}
+                aria-current={slot.code === current ? 'true' : undefined}
+                className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left text-[15px]"
+              >
+                <span>
+                  {slotNumber(slots, slot.code)} · {slot.name}
+                </span>
+                <span
+                  className={cn(
+                    'text-[13px]',
+                    slot.state === 'retake' ? 'text-danger' : 'text-muted',
+                    slot.code === current && 'font-medium text-ink',
+                  )}
+                >
+                  {slot.code === current ? 'Now' : words(slot)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button variant="outline" className="mt-5 h-11 w-full" onClick={onClose}>
+          Back to the camera
+        </Button>
+      </div>
+    </div>
   )
 }
 
