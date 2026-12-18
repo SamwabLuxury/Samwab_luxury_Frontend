@@ -20,14 +20,19 @@ import { openSignedIn, photo } from './sellTestkit'
 const fake = vi.hoisted(() => ({
   level: 120 as number | null,
   open: null as null | (() => Promise<MediaStream>),
+  opened: 0,
 }))
 
 vi.mock('./lib/camera', async (actual) => {
   const real = await actual<typeof import('./lib/camera')>()
   return {
     ...real,
-    openCamera: () =>
-      fake.open ? fake.open() : Promise.resolve({ getTracks: () => [] } as unknown as MediaStream),
+    openCamera: () => {
+      fake.opened += 1
+      return fake.open
+        ? fake.open()
+        : Promise.resolve({ getTracks: () => [] } as unknown as MediaStream)
+    },
     stopCamera: () => undefined,
     takeFrame: (_video: HTMLVideoElement, name: string) =>
       Promise.resolve(new File(['x'.repeat(2048)], name, { type: 'image/jpeg' })),
@@ -41,6 +46,7 @@ beforeEach(() => {
   sessionStorage.clear()
   fake.level = 120
   fake.open = null
+  fake.opened = 0
   Object.defineProperty(HTMLMediaElement.prototype, 'play', {
     configurable: true,
     value: () => Promise.resolve(),
@@ -192,6 +198,21 @@ describe('her phone (S4 mobile)', () => {
     clock.mockRestore()
   })
 
+  it('opens the camera once, however often the phone hears from us (F20b)', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await screen.findByRole('button', { name: 'Take the front photo' })
+    const atStart = fake.opened // React's development check mounts twice; the site once
+
+    // Two check-ins (every 3 seconds) and two photos later: no camera opened again.
+    await new Promise((resolve) => setTimeout(resolve, 6_500))
+    await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
+    await screen.findByRole('region', { name: 'Random check' })
+    expect(fake.opened).toBe(atStart)
+  }, 15_000)
+
   it('says when it is too dark', async () => {
     fake.level = 20
     await openPhone(await newDraft())
@@ -214,6 +235,19 @@ describe('her phone (S4 mobile)', () => {
     expect(help).toHaveTextContent('Daylight')
     await userEvent.click(screen.getByRole('button', { name: 'Back to the camera' }))
     expect(screen.queryByRole('dialog', { name: 'Help' })).not.toBeInTheDocument()
+  })
+
+  it('closes the sample after each photo, so the camera is clear (F20b)', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Sample' }))
+    expect(screen.getByRole('button', { name: 'Hide sample' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+
+    expect(await screen.findByRole('button', { name: 'Sample' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hide sample' })).not.toBeInTheDocument()
   })
 
   it('keeps working after a reload, with the key kept for the tab', async () => {
