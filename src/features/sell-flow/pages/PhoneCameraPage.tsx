@@ -58,6 +58,17 @@ export function PhoneCameraPage() {
     })
   }, [])
 
+  // Stable, so the camera opens once per visit: the Viewfinder opens it in an effect that
+  // depends on this (a new function on every answer reopened it every 3 seconds, and the
+  // iPhone's picture went black: the first live test, 18 Dec).
+  const end = useCallback(
+    (reason: Over) => {
+      forgetKey(token)
+      setOver(reason)
+    },
+    [token],
+  )
+
   const refresh = useCallback(
     async (useKey: string) => {
       try {
@@ -126,17 +137,7 @@ export function PhoneCameraPage() {
       </Screen>
     )
   }
-  return (
-    <Viewfinder
-      cameraKey={key}
-      live={live}
-      onSession={take}
-      onOver={(reason) => {
-        forgetKey(token)
-        setOver(reason)
-      }}
-    />
-  )
+  return <Viewfinder cameraKey={key} live={live} onSession={take} onOver={end} />
 }
 
 interface Live {
@@ -249,6 +250,7 @@ function Viewfinder({
               },
         )
         setPicked(null)
+        setSample(false) // the next photo starts with the camera clear
         onSession(fresh)
       }
     } catch (error) {
