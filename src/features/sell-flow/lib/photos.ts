@@ -89,6 +89,8 @@ export function slotStateWords(slot: Slot, status: SellStatus, submission: Submi
   if (slot.state === 'checking') return 'Checking…'
   if (slot.state === 'retake') {
     const short = slot.photo?.reason ? RETAKE_SHORT[slot.photo.reason] : undefined
+    // E54c: an optional photo that failed doesn't hold up the check; it is left out.
+    if (!slot.is_required) return `Optional · ${short ?? 'retake it'} or leave it out`
     return short ? `Retake · ${short}` : 'Retake'
   }
   if (slot.code === DATE_CODE && submission.serial_not_found) return 'Not on this bag'

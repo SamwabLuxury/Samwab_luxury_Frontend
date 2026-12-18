@@ -88,8 +88,11 @@ export const paths = {
   sellBagShot: (id: string, slot: string) =>
     `/sell/bags/${encodeURIComponent(id)}/photos/${encodeURIComponent(slot)}`,
   sellBag: (id: string) => `/sell/bags/${encodeURIComponent(id)}`,
-  sellBagCamera: (id: string) => `/sell/bags/${encodeURIComponent(id)}/camera`,
-  sellCamera: (token: string) => `/sell/camera/${encodeURIComponent(token)}`,
+  /** `slot`: open the camera on that photo (F20e: a retake opened on the next photo instead). */
+  sellBagCamera: (id: string, slot?: string) =>
+    `/sell/bags/${encodeURIComponent(id)}/camera${slot ? `?slot=${encodeURIComponent(slot)}` : ''}`,
+  sellCamera: (token: string, slot?: string) =>
+    `/sell/camera/${encodeURIComponent(token)}${slot ? `?slot=${encodeURIComponent(slot)}` : ''}`,
   sellBagDetails: (id: string) => `/sell/bags/${encodeURIComponent(id)}/details`,
   sellBagModel: (id: string) => `/sell/bags/${encodeURIComponent(id)}/model`,
   sellBagCheck: (id: string) => `/sell/bags/${encodeURIComponent(id)}/check`,

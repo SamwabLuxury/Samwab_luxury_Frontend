@@ -1,15 +1,13 @@
 import { withName } from '@/shared/lib/text'
-import { useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
+import { profileService, TwoStepScan } from '@/features/profile'
 import { routes } from '@/shared/config'
-import { formatShortDate } from '@/shared/lib/date'
 import {
   Button,
   buttonStyles,
-  CodeInput,
   DescriptionList,
-  RadioCard,
   TextButton,
   TextLink,
   type ProgressStep,
@@ -24,15 +22,28 @@ const ORDER: readonly Stage[] = ['identity', 'payouts', 'two-step', 'done']
 export function BecomeSellerPage() {
   const { user, enableRole, setMode } = useSession()
   const [stage, setStage] = useState<Stage>('intro')
-  const [idType, setIdType] = useState('passport')
-  const [factor, setFactor] = useState('app')
-  const [code, setCode] = useState('')
-  const [today] = useState(() => formatShortDate(new Date()).replace(/^\w+ /, ''))
+  // F20e: two-step is her real authenticator (allauth), not a picture of one.
+  const [twoStep, setTwoStep] = useState<'loading' | 'on' | 'off' | 'failed'>('loading')
   const [stampedOn] = useState(() =>
     new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
   )
-  const idName = useId()
-  const factorName = useId()
+  useEffect(() => {
+    if (stage !== 'two-step') return
+    let active = true
+    profileService()
+      .getTwoStep()
+      .then((found) => active && setTwoStep(found.on ? 'on' : 'off'))
+      .catch(() => active && setTwoStep('failed'))
+    return () => {
+      active = false
+    }
+  }, [stage])
+
+  const finish = () => {
+    enableRole('selling', 'Desk open · no listings yet')
+    setMode('Selling')
+    setStage('done')
+  }
 
   const rail = (current: Stage): ProgressStep[] => {
     const at = ORDER.indexOf(current)
@@ -42,13 +53,13 @@ export function BecomeSellerPage() {
       {
         id: 'identity',
         label: 'Confirm it’s you',
-        caption: at > 0 ? `Done · checked ${today}` : at === 0 ? 'Now' : 'To come',
+        caption: at > 0 ? 'Before your first payout' : at === 0 ? 'Now' : 'To come',
         state: state(0),
       },
       {
         id: 'payouts',
         label: 'Where we pay you',
-        caption: at > 1 ? 'Done · bank ··· 0912' : at === 1 ? 'Now' : 'To come',
+        caption: at > 1 ? 'Before your first payout' : at === 1 ? 'Now' : 'To come',
         state: state(1),
       },
       {
@@ -70,11 +81,11 @@ export function BecomeSellerPage() {
         points={SELLING_STEPS}
         cardTitle="Before your first piece goes live"
         requirements={[
-          { title: 'Confirm it’s you', body: 'ID photo and a selfie · about 3 min' },
-          { title: 'Where we pay you', body: 'On Stripe’s secure page · about 4 min' },
-          { title: 'Two-step sign-in', body: 'Required for sellers · about 1 min' },
+          { title: 'Confirm it’s you', body: 'ID photo and a selfie · before your first payout' },
+          { title: 'Where we pay you', body: 'On Stripe’s secure page · before your first payout' },
+          { title: 'Two-step sign-in', body: 'Required for sellers · about 1 min, now' },
         ]}
-        startLabel="Start · about 8 minutes"
+        startLabel="Start · about 2 minutes"
         onStart={() => setStage('identity')}
         footnote={`${SELLING_FEE_NOTE} You can stop and come back; we keep your place.`}
       />
@@ -89,12 +100,9 @@ export function BecomeSellerPage() {
         title={withName('You’re a seller', user?.firstName)}
         intro="Same account, a new desk. Switch between Buying and Selling from your name, any time."
         summary={[
-          { label: 'Identity', value: `Checked ${today}` },
-          { label: 'Payouts', value: 'Bank ··· 0912 · via Stripe' },
-          {
-            label: 'Two-step',
-            value: factor === 'app' ? 'On · authenticator app' : 'On · text message',
-          },
+          { label: 'Identity', value: 'We’ll ask before your first payout' },
+          { label: 'Payouts', value: 'Set up on Stripe before your first payout' },
+          { label: 'Two-step', value: 'On · authenticator app' },
         ]}
         actions={
           <>
@@ -122,29 +130,11 @@ export function BecomeSellerPage() {
         {...frame}
         step="Step 1 of 3"
         title="Confirm it’s you"
-        intro="A photo of an ID, then a quick selfie. The check is done by Stripe Identity; we keep only the result, never the images."
+        intro="Before your first payout we’ll ask for a photo of your ID and a quick selfie. Stripe Identity checks them; we keep only the result, never the images."
       >
-        <p className="text-xs font-medium text-ink">Which ID will you use?</p>
-        <div className="mt-2 divide-y divide-line">
-          {[
-            ['passport', 'Passport'],
-            ['licence', 'Driving licence'],
-            ['national', 'National ID card'],
-          ].map(([value = '', label = '']) => (
-            <RadioCard
-              key={value}
-              variant="row"
-              name={idName}
-              value={value}
-              checked={idType === value}
-              onChange={() => setIdType(value)}
-              title={label}
-            />
-          ))}
-        </div>
-        <p className="mt-4 flex flex-wrap items-center gap-3 rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
-          On a laptop? We’ll text you a link to take the photos on your phone.
-          <TextButton>Text me a link</TextButton>
+        <p className="rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
+          Nothing to do now. You can list your first bag straight away; we’ll ask for this when your
+          first sale is ready to pay out.
         </p>
         <div className="mt-6 flex items-center gap-5">
           <Button className="h-10 px-5" onClick={() => setStage('payouts')}>
@@ -162,7 +152,7 @@ export function BecomeSellerPage() {
         {...frame}
         step="Step 2 of 3"
         title="Where we pay you"
-        intro="Payouts are set up on Stripe’s secure page, then you come straight back here. Samwab never sees your full bank details."
+        intro="Before your first payout you’ll set up payouts on Stripe’s secure page. Samwab never sees your full bank details."
       >
         <DescriptionList
           className="border border-line bg-white px-4"
@@ -173,15 +163,15 @@ export function BecomeSellerPage() {
             { label: 'What Stripe asks', value: 'Legal name, date of birth, bank account' },
           ]}
         />
+        <p className="mt-4 rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
+          Nothing to do now. We’ll send you to Stripe when your first sale is ready to pay out.
+        </p>
         <div className="mt-6 flex items-center gap-5">
           <Button className="h-10 px-5" onClick={() => setStage('two-step')}>
-            Continue to Stripe ↗
+            Continue
           </Button>
           <TextButton onClick={() => setStage('identity')}>Back</TextButton>
         </div>
-        <p className="mt-3 text-[10px] text-muted">
-          Opens stripe.com in this tab. Takes about 4 minutes.
-        </p>
       </OnboardingFrame>
     )
   }
@@ -191,53 +181,55 @@ export function BecomeSellerPage() {
       {...frame}
       step="Step 3 of 3"
       title="Two-step sign-in"
-      intro="Sellers have money moving through their account, so a second step is required when you sign in somewhere new or change payout details."
+      intro="Sellers have money moving through their account, so a second step is required when you sign in somewhere new or change payout details. You’ll need an authenticator app, such as Google Authenticator or 1Password."
     >
-      <div className="divide-y divide-line">
-        <RadioCard
-          variant="row"
-          name={factorName}
-          value="app"
-          checked={factor === 'app'}
-          onChange={() => setFactor('app')}
-          title="Authenticator app (recommended)"
-        />
-        <RadioCard
-          variant="row"
-          name={factorName}
-          value="sms"
-          checked={factor === 'sms'}
-          onChange={() => setFactor('sms')}
-          title="Text message to ··· 4471"
-        />
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-5 rounded-[2px] bg-sand/80 p-4">
-        {factor === 'app' && (
-          <span aria-hidden className="size-24 border border-dashed border-ink/40 bg-white" />
-        )}
-        <div>
-          <p className="mb-2 text-[11px] text-ink">
-            {factor === 'app'
-              ? 'Scan with your app, then type the 6-digit code'
-              : 'Type the 6-digit code we texted you'}
+      {twoStep === 'loading' ? (
+        <p aria-busy="true">Checking your account…</p>
+      ) : twoStep === 'on' ? (
+        <>
+          <p className="rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
+            Two-step sign-in is already on for your account. Nothing more to do here.
           </p>
-          <CodeInput value={code} onChange={setCode} label="Two-step code" />
-        </div>
-      </div>
-      <div className="mt-6 flex items-center gap-5">
-        <Button
-          className="h-10 px-5"
-          disabled={code.length < 6}
-          onClick={() => {
-            enableRole('selling', 'Desk open · no listings yet')
-            setMode('Selling')
-            setStage('done')
-          }}
-        >
-          Turn on two-step
-        </Button>
-        <TextButton onClick={() => setStage('payouts')}>Back</TextButton>
-      </div>
+          <div className="mt-6 flex items-center gap-5">
+            <Button className="h-10 px-5" onClick={finish}>
+              Finish
+            </Button>
+            <TextButton onClick={() => setStage('payouts')}>Back</TextButton>
+          </div>
+        </>
+      ) : twoStep === 'failed' ? (
+        <>
+          <p role="alert" className="text-danger">
+            We couldn’t check your sign-in settings. Check your connection and try again.
+          </p>
+          <div className="mt-6 flex items-center gap-5">
+            <Button
+              className="h-10 px-5"
+              onClick={() => {
+                setTwoStep('loading')
+                profileService()
+                  .getTwoStep()
+                  .then((found) => setTwoStep(found.on ? 'on' : 'off'))
+                  .catch(() => setTwoStep('failed'))
+              }}
+            >
+              Try again
+            </Button>
+            <TextButton onClick={() => setStage('payouts')}>Back</TextButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <TwoStepScan onBack={() => setStage('payouts')} onConfirmed={finish} />
+          <p className="mt-4 text-[11px] text-muted">
+            Afterwards, save your recovery codes in{' '}
+            <Link to={routes.profileSecurity} className="underline underline-offset-4">
+              Sign-in and security
+            </Link>{' '}
+            in case you lose your phone.
+          </p>
+        </>
+      )}
     </OnboardingFrame>
   )
 }
