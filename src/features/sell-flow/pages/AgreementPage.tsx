@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { isApiError, useQuery } from '@/shared/api'
-import { paths } from '@/shared/config'
+import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Link, Navigate, useNavigate, useSearchParams } from '@/shared/router'
 import { Button, Field, TextInput } from '@/shared/ui'
@@ -53,6 +53,7 @@ function Agreement({ submission, ask, floor }: Props) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [needsId, setNeedsId] = useState(false)
 
   const list = points.data ?? []
   const published = agreement.data ?? null
@@ -65,6 +66,7 @@ function Agreement({ submission, ask, floor }: Props) {
     if (!ready || !published) return
     setBusy(true)
     setFailure(null)
+    setNeedsId(false)
     try {
       await sellService.list(submission.id, {
         ask_minor: ask,
@@ -79,6 +81,11 @@ function Agreement({ submission, ask, floor }: Props) {
       if (isApiError(error, 'payouts_not_set_up')) {
         // E58: payouts are required and not finished: back to S13, her ticks don't matter yet.
         navigate(paths.sellBagPayouts(submission.id, ask, floor))
+        return
+      }
+      if (isApiError(error, 'identity_not_verified')) {
+        // E59: her ID is required and not confirmed yet: the step lives in seller sign-up.
+        setNeedsId(true)
         return
       }
       if (isApiError(error, 'legal_document_not_current')) {
@@ -203,6 +210,20 @@ function Agreement({ submission, ask, floor }: Props) {
         {failure && (
           <div className="mt-6">
             <Notice tone="problem">{failure}</Notice>
+          </div>
+        )}
+        {needsId && (
+          <div className="mt-6">
+            <Notice tone="problem">
+              Confirm it’s you to list it: a photo of your ID and a selfie, on Stripe’s page. Then
+              come back to this page.{' '}
+              <Link
+                to={`${routes.becomeSeller}?step=identity`}
+                className="underline underline-offset-4"
+              >
+                Confirm it’s you
+              </Link>
+            </Notice>
           </div>
         )}
       </SellBagFrame>

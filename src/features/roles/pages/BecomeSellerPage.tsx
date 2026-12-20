@@ -1,7 +1,12 @@
 import { withName } from '@/shared/lib/text'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from '@/shared/router'
-import { payoutService, type PayoutSetup } from '@/features/sell-flow'
+import {
+  identityService,
+  payoutService,
+  type IdentityCheck,
+  type PayoutSetup,
+} from '@/features/sell-flow'
 import { useSession } from '@/features/account'
 import { profileService, TwoStepScan } from '@/features/profile'
 import { routes } from '@/shared/config'
@@ -23,8 +28,11 @@ const ORDER: readonly Stage[] = ['identity', 'payouts', 'two-step', 'done']
 export function BecomeSellerPage() {
   const { user, enableRole, setMode } = useSession()
   const [search] = useSearchParams()
-  // F24: Stripe sends her back to step 2 (?step=payouts) after its form.
-  const [stage, setStage] = useState<Stage>(search.get('step') === 'payouts' ? 'payouts' : 'intro')
+  // F24/F25: Stripe sends her back to step 1 (?step=identity) or 2 (?step=payouts).
+  const [stage, setStage] = useState<Stage>(() => {
+    const step = search.get('step')
+    return step === 'payouts' || step === 'identity' ? step : 'intro'
+  })
   // F20e: two-step is her real authenticator (allauth), not a picture of one.
   const [twoStep, setTwoStep] = useState<'loading' | 'on' | 'off' | 'failed'>('loading')
   const [stampedOn] = useState(() =>
@@ -56,13 +64,13 @@ export function BecomeSellerPage() {
       {
         id: 'identity',
         label: 'Confirm it’s you',
-        caption: at > 0 ? 'Before your first payout' : at === 0 ? 'Now' : 'To come',
+        caption: at > 0 ? 'Now or before you list' : at === 0 ? 'Now' : 'To come',
         state: state(0),
       },
       {
         id: 'payouts',
         label: 'Where we pay you',
-        caption: at > 1 ? 'Before your first payout' : at === 1 ? 'Now' : 'To come',
+        caption: at > 1 ? 'Now or before you list' : at === 1 ? 'Now' : 'To come',
         state: state(1),
       },
       {
@@ -84,8 +92,8 @@ export function BecomeSellerPage() {
         points={SELLING_STEPS}
         cardTitle="Before your first piece goes live"
         requirements={[
-          { title: 'Confirm it’s you', body: 'ID photo and a selfie · before your first payout' },
-          { title: 'Where we pay you', body: 'On Stripe’s secure page · before your first payout' },
+          { title: 'Confirm it’s you', body: 'ID photo and a selfie · now or before you list' },
+          { title: 'Where we pay you', body: 'On Stripe’s secure page · now or before you list' },
           { title: 'Two-step sign-in', body: 'Required for sellers · about 1 min, now' },
         ]}
         startLabel="Start · about 2 minutes"
@@ -103,8 +111,8 @@ export function BecomeSellerPage() {
         title={withName('You’re a seller', user?.firstName)}
         intro="Same account, a new desk. Switch between Buying and Selling from your name, any time."
         summary={[
-          { label: 'Identity', value: 'We’ll ask before your first payout' },
-          { label: 'Payouts', value: 'Set up on Stripe before your first payout' },
+          { label: 'Identity', value: 'On Stripe · now or before you list' },
+          { label: 'Payouts', value: 'On Stripe · now or before you list' },
           { label: 'Two-step', value: 'On · authenticator app' },
         ]}
         actions={
@@ -133,12 +141,9 @@ export function BecomeSellerPage() {
         {...frame}
         step="Step 1 of 3"
         title="Confirm it’s you"
-        intro="Before your first payout we’ll ask for a photo of your ID and a quick selfie. Stripe Identity checks them; we keep only the result, never the images."
+        intro="A photo of your ID and a quick selfie, on Stripe’s secure page. Stripe Identity checks them; we keep only the result, never the images."
       >
-        <p className="rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
-          Nothing to do now. You can list your first bag straight away; we’ll ask for this when your
-          first sale is ready to pay out.
-        </p>
+        <IdentityNow />
         <div className="mt-6 flex items-center gap-5">
           <Button className="h-10 px-5" onClick={() => setStage('payouts')}>
             Continue
@@ -306,6 +311,76 @@ function PayoutAccountNow() {
               : account.started
                 ? 'Continue on Stripe'
                 : 'Set up with Stripe'}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Step 1's ID check, from the API (E59): on Stripe's page now, or later. */
+function IdentityNow() {
+  const navigate = useNavigate()
+  const [check, setCheck] = useState<IdentityCheck | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [opening, setOpening] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    identityService.get(controller.signal).then(setCheck, () => {
+      if (!controller.signal.aborted) setFailed(true)
+    })
+    return () => controller.abort()
+  }, [])
+
+  async function open() {
+    setOpening(true)
+    setFailed(false)
+    try {
+      const url = await identityService.start(`${routes.becomeSeller}?step=identity`)
+      if (url.startsWith('/')) {
+        navigate(url, { replace: true })
+        setCheck(await identityService.get())
+        setOpening(false)
+      } else {
+        window.location.assign(url)
+      }
+    } catch {
+      setOpening(false)
+      setFailed(true)
+    }
+  }
+
+  return (
+    <div className="rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink" aria-live="polite">
+      {failed ? (
+        <p role="alert" className="text-danger">
+          We couldn’t reach Stripe just now. You can confirm it’s you later, before you list.
+        </p>
+      ) : !check ? (
+        <p>Checking…</p>
+      ) : check.state === 'verified' ? (
+        <p>Confirmed. Stripe has checked your ID.</p>
+      ) : check.state === 'processing' ? (
+        <p>Stripe is checking your ID. This usually takes a few minutes; you can carry on.</p>
+      ) : (
+        <>
+          <p className={check.state === 'try_again' ? 'text-danger' : undefined}>
+            {check.state === 'try_again'
+              ? check.problem
+              : 'About 2 minutes. Have your driver’s license, passport or state ID with you.'}
+          </p>
+          <Button
+            variant="outline"
+            className="mt-3 h-10 px-5"
+            disabled={opening}
+            onClick={() => void open()}
+          >
+            {opening
+              ? 'Opening Stripe…'
+              : check.state === 'try_again'
+                ? 'Try again on Stripe'
+                : 'Confirm it’s you with Stripe'}
           </Button>
         </>
       )}

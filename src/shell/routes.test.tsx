@@ -783,8 +783,15 @@ describe('becoming a seller and a bidder', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start · about 2 minutes' }))
     expect(screen.getByRole('heading', { name: 'Confirm it’s you' })).toBeInTheDocument()
-    // F20e: ID and payouts come before the first payout; nothing here pretends otherwise.
-    expect(screen.getByText(/we’ll ask for this when your first sale is ready/)).toBeInTheDocument()
+    // F25: step 1 is her real ID check (E59), on Stripe's page now, or later.
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Confirm it’s you with Stripe' }),
+    )
+    expect(
+      await screen.findByText(
+        'Stripe is checking your ID. This usually takes a few minutes; you can carry on.',
+      ),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
     // F24: step 2 is her real payout account (E58): Stripe now, or later when she lists.
     expect(screen.getByRole('heading', { name: 'Where we pay you' })).toBeInTheDocument()
