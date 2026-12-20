@@ -1,12 +1,19 @@
 import {
   apiCamera,
+  apiIdentity,
   apiPayouts,
   apiSell,
   type CameraService,
+  type IdentityService,
   type PayoutService,
   type SellService,
 } from '../api/sellApi'
-import { placeholderCamera, placeholderPayouts, placeholderSell } from '../api/placeholderSell'
+import {
+  placeholderCamera,
+  placeholderIdentity,
+  placeholderPayouts,
+  placeholderSell,
+} from '../api/placeholderSell'
 
 const live = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
 
@@ -18,3 +25,6 @@ export const cameraService: CameraService = live ? apiCamera : placeholderCamera
 
 /** S13: her payout account and card on file (backend E58), from the API or the placeholder. */
 export const payoutService: PayoutService = live ? apiPayouts : placeholderPayouts
+
+/** S1.3: her ID check with Stripe Identity (backend E59), from the API or the placeholder. */
+export const identityService: IdentityService = live ? apiIdentity : placeholderIdentity

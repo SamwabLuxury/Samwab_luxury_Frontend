@@ -13,6 +13,8 @@ import type {
   CameraService,
   Candidate,
   DetailsChange,
+  IdentityCheck,
+  IdentityService,
   Outcome,
   PayoutService,
   PayoutSetup,
@@ -589,6 +591,14 @@ export const placeholderSell: SellService = {
         detail: 'Your bag is with LegitApp. We’ll list it as soon as it passes.',
       })
     }
+    // As our server (E59), when her ID is required: Stripe confirmed it first.
+    if (identity.required && identityCheck().state !== 'verified') {
+      throw new ApiError({
+        status: 409,
+        code: 'identity_not_verified',
+        detail: 'Confirm it’s you to list it: a photo of your ID and a selfie, on Stripe’s page.',
+      })
+    }
     // As our server (E58), when payouts are required: both S13 rows done first.
     if (payouts.required && !payoutSetup().ready_to_list) {
       throw new ApiError({
@@ -977,6 +987,41 @@ export const placeholderPayouts: PayoutService = {
   },
 }
 
+// ---------- S1.3 ID check (placeholder of backend E59) ----------
+
+const identity = { sentAt: null as number | null, required: false, checkMs: 3_000 }
+
+function identityCheck(): IdentityCheck {
+  const sent = identity.sentAt
+  return {
+    state:
+      sent === null
+        ? 'not_started'
+        : Date.now() - sent < identity.checkMs
+          ? 'processing'
+          : 'verified',
+    problem: '',
+    required_to_list: identity.required,
+  }
+}
+
+/** No Stripe in development: its page comes straight back, as if she had sent her ID. */
+export const placeholderIdentity: IdentityService = {
+  async get() {
+    return identityCheck()
+  },
+  async start(returnTo) {
+    identity.sentAt ??= Date.now()
+    return `${returnTo}${returnTo.includes('?') ? '&' : '?'}identity=back`
+  },
+}
+
+/** For tests: ID required to list, and how long Stripe takes to check it. */
+export function setPlaceholderIdentity(change: { required?: boolean; checkMs?: number }) {
+  if (change.required !== undefined) identity.required = change.required
+  if (change.checkMs !== undefined) identity.checkMs = change.checkMs
+}
+
 /** For tests: payouts required to list, and how long the bank check takes. */
 export function setPlaceholderPayouts(change: {
   required?: boolean
@@ -996,6 +1041,7 @@ export function resetPlaceholderSell(checkingMs = 1_200) {
   drafts.clear()
   sessions.clear()
   Object.assign(payouts, { submittedAt: null, cardSaved: false, required: false })
+  Object.assign(identity, { sentAt: null, required: false, checkMs: 3_000 })
   payoutCheckMs = 3_000
   checkMs = checkingMs
   Object.assign(placeholderScenario, DEFAULT_SCENARIO)
