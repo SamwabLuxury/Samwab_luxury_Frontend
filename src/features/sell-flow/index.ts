@@ -14,6 +14,10 @@ export { PayoutsPage } from './pages/PayoutsPage'
 export { ListedPage } from './pages/ListedPage'
 export { ResumePage } from './pages/ResumePage'
 export { BagsInProgress } from './components/BagsInProgress'
-export { resetPlaceholderSell, setPlaceholderPayouts } from './api/placeholderSell'
-export { payoutService } from './model/service'
-export type { PayoutSetup } from './api/sellApi'
+export {
+  resetPlaceholderSell,
+  setPlaceholderIdentity,
+  setPlaceholderPayouts,
+} from './api/placeholderSell'
+export { identityService, payoutService } from './model/service'
+export type { IdentityCheck, PayoutSetup } from './api/sellApi'

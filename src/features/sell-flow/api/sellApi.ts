@@ -333,6 +333,35 @@ export interface PayoutService {
 
 const PAYOUTS = '/api/v1/sell/payouts/'
 
+// ---------- S1.3: confirm it's her, with Stripe Identity (E59) ----------
+
+export interface IdentityCheck {
+  /** `try_again`: Stripe refused; `problem` says what to do differently. */
+  state: 'not_started' | 'processing' | 'verified' | 'try_again'
+  problem: string
+  /** The server refuses to list until `verified` (409 `identity_not_verified`). */
+  required_to_list: boolean
+}
+
+export interface IdentityService {
+  get(signal?: AbortSignal): Promise<IdentityCheck>
+  /** Stripe's page for her ID and a selfie (works once); she comes back to `returnTo`. */
+  start(returnTo: string): Promise<string>
+}
+
+const IDENTITY = '/api/v1/sell/identity/'
+
+export const apiIdentity: IdentityService = {
+  get: (signal) => apiRequest<IdentityCheck>(IDENTITY, signal ? { signal } : {}),
+  start: async (returnTo) =>
+    (
+      await apiRequest<{ url: string }>(`${IDENTITY}start/`, {
+        method: 'POST',
+        body: { return_to: returnTo },
+      })
+    ).url,
+}
+
 export const apiPayouts: PayoutService = {
   cards: 'stripe',
   get: (signal) => apiRequest<PayoutSetup>(PAYOUTS, signal ? { signal } : {}),

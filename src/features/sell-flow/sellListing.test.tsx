@@ -1,7 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetPlaceholderSell, setPlaceholderPayouts } from './api/placeholderSell'
+import {
+  resetPlaceholderSell,
+  setPlaceholderIdentity,
+  setPlaceholderPayouts,
+} from './api/placeholderSell'
 import { checkedDraft, openSignedIn } from './sellTestkit'
 
 beforeEach(() => resetPlaceholderSell(0))
@@ -393,5 +397,37 @@ describe('S13 · Set up payouts', () => {
     const id = await checkedDraft()
     await openSignedIn(`/sell/bags/${id}/payouts`)
     expect(await heading('Your price.')).toBeInTheDocument()
+  })
+})
+
+describe('S1.3 · Confirm it’s you, before listing', () => {
+  it('says why the bag isn’t listed and links to the ID check', async () => {
+    setPlaceholderIdentity({ required: true })
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/agreement?ask=490000`)
+    await heading('The agreement.')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+    expect(
+      await screen.findByText(/Confirm it’s you to list it: a photo of your ID and a selfie/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Confirm it’s you' })).toHaveAttribute(
+      'href',
+      '/become-seller?step=identity',
+    )
+  })
+
+  it('lists once Stripe has confirmed it', async () => {
+    setPlaceholderIdentity({ required: true, checkMs: 0 })
+    const { placeholderIdentity } = await import('./api/placeholderSell')
+    await placeholderIdentity.start('/become-seller?step=identity')
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/agreement?ask=490000`)
+    await heading('The agreement.')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+    expect(await heading('Your bag is live.')).toBeInTheDocument()
   })
 })
