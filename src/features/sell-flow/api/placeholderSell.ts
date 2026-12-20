@@ -14,6 +14,8 @@ import type {
   Candidate,
   DetailsChange,
   Outcome,
+  PayoutService,
+  PayoutSetup,
   Price,
   SellService,
   SellStatus,
@@ -587,6 +589,14 @@ export const placeholderSell: SellService = {
         detail: 'Your bag is with LegitApp. We’ll list it as soon as it passes.',
       })
     }
+    // As our server (E58), when payouts are required: both S13 rows done first.
+    if (payouts.required && !payoutSetup().ready_to_list) {
+      throw new ApiError({
+        status: 409,
+        code: 'payouts_not_set_up',
+        detail: 'Set up payouts to list it. Your earlier steps are saved.',
+      })
+    }
     draft.submission.status = 'listed'
     draft.listingId = crypto.randomUUID()
     return statusOf(draft)
@@ -905,10 +915,88 @@ export function setPlaceholderDelay(ms: number) {
   checkMs = ms
 }
 
+// ---------- S13 payouts (placeholder of backend E58) ----------
+
+/** How long Stripe "checks" her bank in development, after she comes back from its form. */
+let payoutCheckMs = 3_000
+
+interface PlaceholderPayouts {
+  /** When she "finished" Stripe's form; null before. */
+  submittedAt: number | null
+  cardSaved: boolean
+  /** The test asks for a server that refuses to list without payouts. */
+  required: boolean
+}
+
+const payouts: PlaceholderPayouts = { submittedAt: null, cardSaved: false, required: false }
+
+function payoutSetup(): PayoutSetup {
+  const submitted = payouts.submittedAt
+  const state: PayoutSetup['payout_account']['state'] =
+    submitted === null
+      ? 'not_set_up'
+      : Date.now() - submitted < payoutCheckMs
+        ? 'checking'
+        : 'set_up'
+  const card = payouts.cardSaved
+  return {
+    payout_account: {
+      state,
+      started: submitted !== null,
+      bank_name: submitted === null ? '' : 'STRIPE TEST BANK',
+      bank_last4: submitted === null ? '' : '0912',
+      currency: state === 'set_up' ? 'USD' : '',
+    },
+    card: card
+      ? { state: 'saved', brand: 'Visa', last4: '4417' }
+      : { state: 'not_set_up', brand: '', last4: '' },
+    ready_to_list: state === 'set_up' && card,
+    required_to_list: payouts.required,
+  }
+}
+
+/** No Stripe in development: "Set up with Stripe" comes straight back, as if she had filled it in. */
+export const placeholderPayouts: PayoutService = {
+  cards: 'placeholder',
+  async get() {
+    return payoutSetup()
+  },
+  async accountLink(returnTo) {
+    payouts.submittedAt ??= Date.now()
+    return `${returnTo}${returnTo.includes('?') ? '&' : '?'}payouts=back`
+  },
+  async startCard() {
+    return 'seti_placeholder_secret_placeholder'
+  },
+  async cardDone(setupIntentId) {
+    if (setupIntentId !== 'seti_placeholder') {
+      throw new ApiError({ status: 404, code: 'not_found', detail: 'We couldn’t find that card.' })
+    }
+    payouts.cardSaved = true
+    return payoutSetup()
+  },
+}
+
+/** For tests: payouts required to list, and how long the bank check takes. */
+export function setPlaceholderPayouts(change: {
+  required?: boolean
+  checkMs?: number
+  done?: boolean
+}) {
+  if (change.required !== undefined) payouts.required = change.required
+  if (change.checkMs !== undefined) payoutCheckMs = change.checkMs
+  if (change.done) {
+    payouts.submittedAt = 0
+    payouts.cardSaved = true
+  }
+}
+
 /** For tests: forget every placeholder draft, how long checks take, and the scenario. */
 export function resetPlaceholderSell(checkingMs = 1_200) {
   drafts.clear()
   sessions.clear()
+  Object.assign(payouts, { submittedAt: null, cardSaved: false, required: false })
+  payoutCheckMs = 3_000
   checkMs = checkingMs
   Object.assign(placeholderScenario, DEFAULT_SCENARIO)
 }

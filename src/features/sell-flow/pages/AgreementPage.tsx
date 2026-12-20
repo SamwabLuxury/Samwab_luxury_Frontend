@@ -76,6 +76,11 @@ function Agreement({ submission, ask, floor }: Props) {
       navigate(paths.sellBagListed(submission.id, ask))
     } catch (error) {
       setBusy(false)
+      if (isApiError(error, 'payouts_not_set_up')) {
+        // E58: payouts are required and not finished: back to S13, her ticks don't matter yet.
+        navigate(paths.sellBagPayouts(submission.id, ask, floor))
+        return
+      }
       if (isApiError(error, 'legal_document_not_current')) {
         // A newer agreement was published while she read: she reads and ticks it again.
         setTicked([])
@@ -102,7 +107,7 @@ function Agreement({ submission, ask, floor }: Props) {
             <Button type="submit" className="h-12 flex-1 px-6 lg:flex-none" disabled={!ready}>
               {busy ? 'Listing your bag…' : 'Agree and list it'}
             </Button>
-            <Link to={paths.sellBagAuthenticate(submission.id, ask, floor)} className={linkStyle}>
+            <Link to={paths.sellBagPayouts(submission.id, ask, floor)} className={linkStyle}>
               Back
             </Link>
           </>

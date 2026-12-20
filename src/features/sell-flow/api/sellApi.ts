@@ -298,6 +298,61 @@ export interface SellService {
   authenticate(id: string, route: AuthenticationRoute): Promise<SellStatus>
 }
 
+// ---------- S13: where she is paid, and her card for the failed-sale fee (E58) ----------
+
+/** `action_needed`: Stripe asks her for more; `checking`: Stripe is checking what she sent. */
+export type PayoutAccountState = 'not_set_up' | 'checking' | 'action_needed' | 'set_up'
+
+export interface PayoutSetup {
+  payout_account: {
+    state: PayoutAccountState
+    /** She has opened Stripe's form before ("Continue on Stripe"). */
+    started: boolean
+    bank_name: string
+    bank_last4: string
+    currency: string
+  }
+  card: { state: 'not_set_up' | 'saved'; brand: string; last4: string }
+  /** Both rows are done. */
+  ready_to_list: boolean
+  /** The server refuses to list until `ready_to_list` (409 `payouts_not_set_up`). */
+  required_to_list: boolean
+}
+
+/** Her payout setup belongs to her, not to one bag (S13 and seller sign-up step 2). */
+export interface PayoutService {
+  get(signal?: AbortSignal): Promise<PayoutSetup>
+  /** Stripe's one-time form for her bank details; she comes back to `returnTo`. */
+  accountLink(returnTo: string): Promise<string>
+  /** The SetupIntent secret her card is confirmed with, in the browser. */
+  startCard(): Promise<string>
+  cardDone(setupIntentId: string): Promise<PayoutSetup>
+  /** `stripe`: the card goes into Stripe's form; `placeholder`: a test card, no Stripe. */
+  readonly cards: 'stripe' | 'placeholder'
+}
+
+const PAYOUTS = '/api/v1/sell/payouts/'
+
+export const apiPayouts: PayoutService = {
+  cards: 'stripe',
+  get: (signal) => apiRequest<PayoutSetup>(PAYOUTS, signal ? { signal } : {}),
+  accountLink: async (returnTo) =>
+    (
+      await apiRequest<{ url: string }>(`${PAYOUTS}account-link/`, {
+        method: 'POST',
+        body: { return_to: returnTo },
+      })
+    ).url,
+  startCard: async () =>
+    (await apiRequest<{ client_secret: string }>(`${PAYOUTS}card/`, { method: 'POST' }))
+      .client_secret,
+  cardDone: (setupIntentId) =>
+    apiRequest<PayoutSetup>(`${PAYOUTS}card/done/`, {
+      method: 'POST',
+      body: { setup_intent_id: setupIntentId },
+    }),
+}
+
 const base = (id: string) => `/api/v1/sell/submissions/${encodeURIComponent(id)}/`
 
 export const apiSell: SellService = {
