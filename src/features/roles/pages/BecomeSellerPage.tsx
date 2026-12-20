@@ -1,6 +1,7 @@
 import { withName } from '@/shared/lib/text'
 import { useEffect, useState } from 'react'
-import { Link } from '@/shared/router'
+import { Link, useNavigate, useSearchParams } from '@/shared/router'
+import { payoutService, type PayoutSetup } from '@/features/sell-flow'
 import { useSession } from '@/features/account'
 import { profileService, TwoStepScan } from '@/features/profile'
 import { routes } from '@/shared/config'
@@ -21,7 +22,9 @@ const ORDER: readonly Stage[] = ['identity', 'payouts', 'two-step', 'done']
 /** Becoming a seller: confirm it's you, where we pay you, two-step sign-in, stamp. */
 export function BecomeSellerPage() {
   const { user, enableRole, setMode } = useSession()
-  const [stage, setStage] = useState<Stage>('intro')
+  const [search] = useSearchParams()
+  // F24: Stripe sends her back to step 2 (?step=payouts) after its form.
+  const [stage, setStage] = useState<Stage>(search.get('step') === 'payouts' ? 'payouts' : 'intro')
   // F20e: two-step is her real authenticator (allauth), not a picture of one.
   const [twoStep, setTwoStep] = useState<'loading' | 'on' | 'off' | 'failed'>('loading')
   const [stampedOn] = useState(() =>
@@ -152,7 +155,7 @@ export function BecomeSellerPage() {
         {...frame}
         step="Step 2 of 3"
         title="Where we pay you"
-        intro="Before your first payout you’ll set up payouts on Stripe’s secure page. Samwab never sees your full bank details."
+        intro="You set up payouts on Stripe’s secure page. Samwab never sees or stores your bank details."
       >
         <DescriptionList
           className="border border-line bg-white px-4"
@@ -163,9 +166,7 @@ export function BecomeSellerPage() {
             { label: 'What Stripe asks', value: 'Legal name, date of birth, bank account' },
           ]}
         />
-        <p className="mt-4 rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink">
-          Nothing to do now. We’ll send you to Stripe when your first sale is ready to pay out.
-        </p>
+        <PayoutAccountNow />
         <div className="mt-6 flex items-center gap-5">
           <Button className="h-10 px-5" onClick={() => setStage('two-step')}>
             Continue
@@ -231,5 +232,83 @@ export function BecomeSellerPage() {
         </>
       )}
     </OnboardingFrame>
+  )
+}
+
+/** Step 2's payout account, from the API (E58): set it up now on Stripe, or later. */
+function PayoutAccountNow() {
+  const navigate = useNavigate()
+  const [setup, setSetup] = useState<PayoutSetup | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [opening, setOpening] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    payoutService.get(controller.signal).then(setSetup, () => {
+      if (!controller.signal.aborted) setFailed(true)
+    })
+    return () => controller.abort()
+  }, [])
+
+  async function open() {
+    setOpening(true)
+    setFailed(false)
+    try {
+      const url = await payoutService.accountLink(`${routes.becomeSeller}?step=payouts`)
+      if (url.startsWith('/')) {
+        navigate(url, { replace: true })
+        setSetup(await payoutService.get())
+        setOpening(false)
+      } else {
+        window.location.assign(url)
+      }
+    } catch {
+      setOpening(false)
+      setFailed(true)
+    }
+  }
+
+  const account = setup?.payout_account
+  return (
+    <div
+      className="mt-4 rounded-[2px] bg-sand/80 px-4 py-4 text-[11px] text-ink"
+      aria-live="polite"
+    >
+      {failed ? (
+        <p role="alert" className="text-danger">
+          We couldn’t reach Stripe just now. You can set up payouts later, when you list your first
+          bag.
+        </p>
+      ) : !account ? (
+        <p>Checking your payout account…</p>
+      ) : account.state === 'set_up' ? (
+        <p>
+          Payouts are set up: bank account ···· {account.bank_last4}, paid in{' '}
+          {account.currency || 'USD'}.
+        </p>
+      ) : account.state === 'checking' ? (
+        <p>Stripe is checking your bank account. You can carry on.</p>
+      ) : (
+        <>
+          <p>
+            {account.state === 'action_needed'
+              ? 'Stripe needs a little more from you before it can pay you.'
+              : 'Do it now, about 5 minutes, or later when you list your first bag.'}
+          </p>
+          <Button
+            variant="outline"
+            className="mt-3 h-10 px-5"
+            disabled={opening}
+            onClick={() => void open()}
+          >
+            {opening
+              ? 'Opening Stripe…'
+              : account.started
+                ? 'Continue on Stripe'
+                : 'Set up with Stripe'}
+          </Button>
+        </>
+      )}
+    </div>
   )
 }

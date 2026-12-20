@@ -90,7 +90,7 @@ function Authenticate({ submission, status, ask, floor }: Props) {
     navigate(
       ask === null
         ? paths.sellBagPrice(submission.id)
-        : paths.sellBagAgreement(submission.id, ask, floor),
+        : paths.sellBagPayouts(submission.id, ask, floor), // F24: S13 before the agreement
     )
 
   async function confirm() {
@@ -121,7 +121,7 @@ function Authenticate({ submission, status, ask, floor }: Props) {
           passed ? (
             <>
               <Button className="h-12 flex-1 px-6 lg:flex-none" onClick={toAgreement}>
-                {ask === null ? 'Set your price and list it' : 'Continue to the agreement'}
+                {ask === null ? 'Set your price and list it' : 'Continue'}
               </Button>
               <Link to={routes.sell} className={linkStyle}>
                 Save for later
