@@ -1,5 +1,12 @@
-import { apiCamera, apiSell, type CameraService, type SellService } from '../api/sellApi'
-import { placeholderCamera, placeholderSell } from '../api/placeholderSell'
+import {
+  apiCamera,
+  apiPayouts,
+  apiSell,
+  type CameraService,
+  type PayoutService,
+  type SellService,
+} from '../api/sellApi'
+import { placeholderCamera, placeholderPayouts, placeholderSell } from '../api/placeholderSell'
 
 const live = process.env.NEXT_PUBLIC_DATA_SOURCE === 'api'
 
@@ -8,3 +15,6 @@ export const sellService: SellService = live ? apiSell : placeholderSell
 
 /** The live Samwab camera (backend E54), from the API or the placeholder. */
 export const cameraService: CameraService = live ? apiCamera : placeholderCamera
+
+/** S13: her payout account and card on file (backend E58), from the API or the placeholder. */
+export const payoutService: PayoutService = live ? apiPayouts : placeholderPayouts

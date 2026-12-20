@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { resetProfileService } from '@/features/profile'
+import { resetPlaceholderSell } from '@/features/sell-flow'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { createMockAuthService } from '@/features/account'
@@ -770,6 +771,7 @@ describe('Sell with us: Figma S1 "Sell entry"', () => {
 describe('becoming a seller and a bidder', () => {
   it('walks the seller onboarding to the stamp', async () => {
     resetProfileService() // two-step starts off, whatever ran before
+    resetPlaceholderSell() // and no payout account yet (F24)
     renderAt('/sign-in')
     await signInThroughForm()
     renderAgainAt('/become-seller')
@@ -784,7 +786,12 @@ describe('becoming a seller and a bidder', () => {
     // F20e: ID and payouts come before the first payout; nothing here pretends otherwise.
     expect(screen.getByText(/we’ll ask for this when your first sale is ready/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(screen.queryByRole('button', { name: /Stripe/ })).not.toBeInTheDocument()
+    // F24: step 2 is her real payout account (E58): Stripe now, or later when she lists.
+    expect(screen.getByRole('heading', { name: 'Where we pay you' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Set up with Stripe' }))
+    expect(
+      await screen.findByText('Stripe is checking your bank account. You can carry on.'),
+    ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     // Her real authenticator: a key from the API, and a wrong code is refused.

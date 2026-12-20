@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetPlaceholderSell } from './api/placeholderSell'
+import { resetPlaceholderSell, setPlaceholderPayouts } from './api/placeholderSell'
 import { checkedDraft, openSignedIn } from './sellTestkit'
 
 beforeEach(() => resetPlaceholderSell(0))
@@ -65,6 +65,10 @@ describe('S11 · Your price', () => {
     expect(router.state.location.search).toBe('?ask=650000&floor=580000')
     await userEvent.click(screen.getByRole('radio', { name: /Authenticated before it ships/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    // F24: S13 (payouts) comes before the agreement, carrying both prices.
+    expect(await heading('Set up payouts to list it.')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=650000&floor=580000')
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to the agreement' }))
     expect(await heading('The agreement.')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?ask=650000&floor=580000')
   })
@@ -283,5 +287,111 @@ describe('the selling desk', () => {
     for (const link of screen.getAllByRole('link', { name: 'Send a piece in' })) {
       expect(link).toHaveAttribute('href', '/sell/new')
     }
+  })
+})
+
+describe('S13 · Set up payouts', () => {
+  it('shows both rows not set up, then the bank checked and the card saved', async () => {
+    setPlaceholderPayouts({ checkMs: 0 })
+    const id = await checkedDraft()
+    const router = await openSignedIn(`/sell/bags/${id}/payouts?ask=490000`)
+
+    expect(await heading('Set up payouts to list it.')).toBeInTheDocument()
+    expect(screen.getAllByText('VI · List it').length).toBeGreaterThan(0)
+    expect(
+      await screen.findByText(
+        'Where we send what you receive. Set up with Stripe, about 5 minutes.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('For the failed-sale fee only. Never charged otherwise.'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Not set up')).toHaveLength(2)
+    expect(
+      screen.getByText(
+        'Your bank details go straight to Stripe. Samwab never sees or stores them.',
+      ),
+    ).toBeInTheDocument()
+
+    // Stripe's form (the placeholder comes straight back, as if she had filled it in).
+    await userEvent.click(screen.getByRole('button', { name: 'Set up with Stripe' }))
+    expect(await screen.findByText('Bank account ···· 0912 · Paid in USD')).toBeInTheDocument()
+    expect(screen.getByText('Set up')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=490000&payouts=back')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add a card' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save card' }))
+    expect(
+      await screen.findByText('Visa ···· 4417 · for the failed-sale fee only'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to the agreement' }))
+    expect(await heading('The agreement.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      `/sell/bags/${id}/payouts?ask=490000`,
+    )
+  })
+
+  it('says Stripe is checking her bank while it does', async () => {
+    setPlaceholderPayouts({ checkMs: 60_000 })
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/payouts?ask=490000`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Set up with Stripe' }))
+    expect(await screen.findByText('Checking')).toBeInTheDocument()
+    expect(screen.getByText('Bank account ···· 0912')).toBeInTheDocument()
+    expect(
+      screen.getByText('Stripe is checking your bank account. This usually takes a minute or two.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lets her go on without payouts while they aren’t required', async () => {
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/payouts?ask=490000`)
+    expect(
+      await screen.findByText('You can list it now and finish this before your first payout.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue to the agreement' })).toBeEnabled()
+  })
+
+  it('holds the agreement back while payouts are required and not done', async () => {
+    setPlaceholderPayouts({ required: true })
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/payouts?ask=490000`)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Continue to the agreement' })).toBeDisabled(),
+    )
+    expect(
+      screen.queryByText('You can list it now and finish this before your first payout.'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('sends her back to S13 if the server refuses to list without payouts', async () => {
+    setPlaceholderPayouts({ required: true })
+    const id = await checkedDraft()
+    const router = await openSignedIn(`/sell/bags/${id}/agreement?ask=490000`)
+    await heading('The agreement.')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+    expect(await heading('Set up payouts to list it.')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(`/sell/bags/${id}/payouts`)
+  })
+
+  it('says when Stripe’s link expired', async () => {
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/payouts?ask=490000&payouts=again`)
+    expect(
+      await screen.findByText(
+        'Stripe’s page timed out before you finished. Open it again to carry on.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('sends her back to the price when there is no price', async () => {
+    const id = await checkedDraft()
+    await openSignedIn(`/sell/bags/${id}/payouts`)
+    expect(await heading('Your price.')).toBeInTheDocument()
   })
 })
