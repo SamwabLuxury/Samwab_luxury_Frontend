@@ -1,11 +1,19 @@
 import { cn } from '@/shared/lib/cn'
-import { DescriptionList, Pill } from '@/shared/ui'
+import { DescriptionList, Hallmark, Pill, type HallmarkStep } from '@/shared/ui'
 import type { PassportRecord, PassportStamp } from '../record/types'
 import type { Product } from '../types'
 import { pieceTitle } from '../lib/pieceTitle'
 import { GradeSeal } from './GradeSeal'
 
 const ALL_STAMPS: readonly PassportStamp[] = ['Received', 'Graded', 'Verified', 'Vault']
+
+/** F28: each stamp is one of the designer's four hallmarks, in the same order. */
+const STAMP_MARK: Record<PassportStamp, HallmarkStep> = {
+  Received: 'received',
+  Graded: 'graded',
+  Verified: 'authenticated',
+  Vault: 'custody',
+}
 
 interface PassportCardProps {
   product: Product
@@ -49,30 +57,27 @@ export function PassportCard({ product, passport, className }: PassportCardProps
         ]}
       />
 
-      <ol
-        aria-label="Stamps"
-        className="flex flex-wrap items-center justify-center gap-1 px-6 pt-4"
-      >
-        {ALL_STAMPS.map((stamp, index) => {
+      <ol aria-label="Stamps" className="grid grid-cols-4 gap-2 px-6 pt-4">
+        {ALL_STAMPS.map((stamp) => {
           const earned = passport.stamps.includes(stamp)
+          const latest = stamp === latestStamp
           return (
-            <li key={stamp} className="flex items-center gap-1">
-              {index > 0 && (
-                <span aria-hidden className="text-[9px] text-muted">
-                  /
-                </span>
+            <li
+              key={stamp}
+              className={cn(
+                'flex flex-col items-center gap-1.5',
+                latest ? 'text-gold-deep' : earned ? 'text-ink' : 'text-ink/30',
               )}
+            >
+              <Hallmark step={STAMP_MARK[stamp]} className="h-7" />
               <span
                 className={cn(
-                  'border px-1.5 py-0.5 font-mono text-[8px] tracking-wider uppercase',
-                  stamp === latestStamp
-                    ? 'border-gold bg-gold text-white'
-                    : earned
-                      ? 'border-ink/70 text-ink'
-                      : 'border-dashed border-ink/30 text-muted',
+                  'font-mono text-[9px] tracking-wider uppercase',
+                  !earned && 'text-muted',
                 )}
               >
                 {stamp}
+                {!earned && <span className="sr-only"> (not yet)</span>}
               </span>
             </li>
           )

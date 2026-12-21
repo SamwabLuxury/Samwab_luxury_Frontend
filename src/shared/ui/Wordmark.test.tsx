@@ -43,3 +43,12 @@ describe('the designer’s logo (F27)', () => {
     expect(manifest().icons?.map((icon) => icon.src)).toEqual(['/icon-192.png', '/icon-512.png'])
   })
 })
+
+describe('the brand kit (F28)', () => {
+  it('uses the kit’s Bone and Gilt, and a Gilt Deep that small text can use', () => {
+    const css = readFileSync('src/shell/styles/globals.css', 'utf8')
+    expect(css).toContain('--color-cream: #f7f2ea;')
+    expect(css).toContain('--color-gold: #b08a4e;')
+    expect(css).toContain('--color-gold-deep: #7d602f;')
+  })
+})

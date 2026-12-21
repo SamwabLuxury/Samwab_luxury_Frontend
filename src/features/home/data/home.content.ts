@@ -103,7 +103,9 @@ export const promisePillars: readonly PromisePillar[] = [
     title: '12 hours to be sure.',
     body: 'When it arrives you have 12 hours to ask for a return. If it isn’t what you were shown, tell us, and if we agree it goes back and you’re refunded.',
     cta: { label: 'How returns work', to: paths.trust('returns') },
-    image: imageAsset('home/chanel-flap-red.jpg', 'A red caviar Chanel Classic Flap', 'mist'),
+    // F28: the designer's artwork for promise III.
+    image: imageAsset('home/promise-hourglass.jpg', 'A brass hourglass, its sand running', 'stone'),
+    artwork: true,
   },
 ]
 

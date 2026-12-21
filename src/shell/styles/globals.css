@@ -7,16 +7,18 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Brand palette */
-  --color-cream: #f6f2eb;
+  /* F28: the brand kit's colours (designer, 21 Dec): Bone, Gilt, Gilt Deep. */
+  --color-cream: #f7f2ea;
   --color-paper: #fbf9f5;
   --color-sand: #e9e1d4;
   --color-espresso: #2c1712;
   --color-oxblood: #1f0b09;
-  --color-gold: #b08a55;
+  --color-gold: #b08a4e;
   --color-gold-soft: #d9c4a0;
-  /* Gold for text and small fills on light grounds: #b08a55 is 2.9:1 on cream; this is 5.3:1 on
-     cream and 4.6:1 on sand (F3: #856840 was 4.0:1 on sand). */
-  --color-gold-deep: #7a5f38;
+  /* Gold for text and small fills on light grounds. The kit's Gilt Deep #8a6a34 is 4.49:1 on bone
+     and 3.9:1 on sand (4.5 needed for small text); this is the same hue one shade darker: 5.25:1
+     on bone, 4.51:1 on sand. */
+  --color-gold-deep: #7d602f;
   --color-ink: #2a201c;
   /* Darkened from the Figma's #7d716a so small grey text passes WCAG AA (4.5:1) on cream and sand. */
   --color-muted: #6b615b;

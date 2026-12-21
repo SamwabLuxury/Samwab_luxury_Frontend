@@ -10,11 +10,11 @@ import type { EmailContent, MessageAction } from '../types'
 
 /** Brand colours, mirrored from the design tokens (email clients can't read CSS variables). */
 const color = {
-  cream: '#f6f2eb',
+  cream: '#f7f2ea',
   paper: '#fbf9f5',
   sand: '#e9e1d4',
   espresso: '#2c1712',
-  gold: '#b08a55',
+  gold: '#b08a4e',
   ink: '#2a201c',
   muted: '#7d716a',
   line: '#e4ddd4',
