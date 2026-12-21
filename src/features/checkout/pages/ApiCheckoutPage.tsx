@@ -31,6 +31,7 @@ import {
 } from '../api/ordersApi'
 import { CardPayment } from '../components/CardPayment'
 import { CheckoutStep } from '../components/CheckoutStep'
+import { ConfirmItsYou, proofWays, type ProofWay } from '../components/ConfirmItsYou'
 import { HoldCountdown } from '../components/HoldCountdown'
 import { secondsUntil } from '../lib/countdown'
 import { OrderSummaryPanel } from '../components/OrderSummaryPanel'
@@ -126,6 +127,8 @@ export function ApiCheckoutPage() {
   const choice = pickChoice(choices, placedWith ?? wanted)
   const [placing, setPlacing] = useState(false)
   const [problem, setProblem] = useState<string>()
+  /** E60: a never-used address: her password or authenticator code first. */
+  const [proof, setProof] = useState<ProofWay[] | null>(null)
   const [unavailable, setUnavailable] = useState<Product[]>([])
   const [expired, setExpired] = useState(false)
   /** Set once the card is accepted, so emptying the bag can't redirect away from the order. */
@@ -164,6 +167,7 @@ export function ApiCheckoutPage() {
     if (needsAddress && !addressId) return
     setPlacing(true)
     setProblem(undefined)
+    setProof(null)
     setUnavailable([])
     setExpired(false)
     idempotencyKey.current ??= crypto.randomUUID()
@@ -216,6 +220,9 @@ export function ApiCheckoutPage() {
       return
     }
     switch (error.code) {
+      case 'reauthentication_required':
+        setProof(proofWays(error))
+        return
       case 'not_authenticated':
         navigate(routes.signIn, { state: { from: routes.checkout } })
         return
@@ -434,6 +441,16 @@ export function ApiCheckoutPage() {
               )
             }
           />
+          {proof && (
+            <ConfirmItsYou
+              ways={proof}
+              onConfirmed={() => {
+                setProof(null)
+                void place()
+              }}
+              onCancel={() => setProof(null)}
+            />
+          )}
           {problem && (
             <div role="alert" className="mt-4 text-[11px] text-danger">
               <p>{problem}</p>
