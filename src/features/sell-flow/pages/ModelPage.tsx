@@ -4,7 +4,7 @@ import { isApiError, useQuery } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Link, Navigate, notFound, useNavigate, useParams } from '@/shared/router'
-import { Button, Field, SelectInput } from '@/shared/ui'
+import { Button, Field, SelectInput, TextInput } from '@/shared/ui'
 import type { Candidate, SellStatus, Submission } from '../api/sellApi'
 import {
   Notice,
@@ -62,11 +62,14 @@ function Confirm({ submission, status }: { submission: Submission; status: SellS
   const [failure, setFailure] = useState<string | null>(null)
   const navigate = useNavigate()
 
-  async function confirm(brand: string, model: string) {
+  async function confirm(brand: string, model: string, typed = '') {
     setBusy(true)
     setFailure(null)
     try {
-      await sellService.identify(submission.id, brand, model)
+      // E62: a model she typed goes to a specialist; S10 then says the bag is in review.
+      await (typed
+        ? sellService.nameModel(submission.id, brand, typed)
+        : sellService.identify(submission.id, brand, model))
       navigate(paths.sellBagCheck(submission.id))
     } catch (error) {
       setBusy(false)
@@ -86,7 +89,7 @@ function Confirm({ submission, status }: { submission: Submission; status: SellS
         busy={busy}
         failure={failure}
         onBack={candidates.length > 0 ? () => setChoosing(false) : null}
-        onChoose={(brand, model) => void confirm(brand, model)}
+        onChoose={(brand, model, typed) => void confirm(brand, model, typed)}
       />
     )
   }
@@ -233,11 +236,14 @@ function ChooseYourself({
   busy: boolean
   failure: string | null
   onBack: (() => void) | null
-  onChoose: (brand: string, model: string) => void
+  onChoose: (brand: string, model: string, typed: string) => void
 }) {
   const brands = useSellBrands()
   const [brand, setBrand] = useState(submission.claimed_brand?.slug ?? '')
   const [model, setModel] = useState('')
+  // S8 "Not in the list? Type the name" (E62): one or the other, never both.
+  const [typed, setTyped] = useState('')
+  const typedName = typed.trim().replace(/\s+/g, ' ')
   const designs = useQuery(brand ? `sell-designs:${brand}` : null, (signal) =>
     sellService.designs(brand, signal),
   )
@@ -251,8 +257,8 @@ function ChooseYourself({
         <>
           <Button
             className="h-12 flex-1 px-6 lg:flex-none"
-            disabled={busy || !brand || !model}
-            onClick={() => onChoose(brand, model)}
+            disabled={busy || !brand || (!model && typedName.length < 2)}
+            onClick={() => onChoose(brand, model, model ? '' : typedName)}
           >
             {busy ? 'Saving…' : 'Continue'}
           </Button>
@@ -292,6 +298,7 @@ function ChooseYourself({
             // A new house starts the model again.
             setBrand(event.target.value)
             setModel('')
+            setTyped('')
           }}
         />
       </Field>
@@ -310,7 +317,32 @@ function ChooseYourself({
           disabled={!brand}
           options={list.map((each) => ({ value: each.slug, label: each.name }))}
           value={model}
-          onChange={(event) => setModel(event.target.value)}
+          onChange={(event) => {
+            setModel(event.target.value)
+            if (event.target.value) setTyped('')
+          }}
+        />
+      </Field>
+      <Field
+        label="Not in the list? Type the name"
+        className="mt-6"
+        hint={
+          typedName.length >= 2
+            ? 'A specialist matches it to the right model. You’ll have an answer within 60 minutes.'
+            : undefined
+        }
+      >
+        <TextInput
+          className={sellInput}
+          placeholder="e.g. Trendy CC"
+          autoComplete="off"
+          maxLength={120}
+          disabled={!brand}
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            if (event.target.value.trim()) setModel('')
+          }}
         />
       </Field>
       {failure && (

@@ -32,19 +32,25 @@ export function stepFor(submission: Submission, status: SellStatus): string {
   }
 }
 
-/** Her bag in one line for the desk: "Chanel Top Handle Flap Bag", else the house, else "Your bag". */
-export function bagName(submission: Submission): string {
+/**
+ * Her bag in one line for the desk: "Chanel Top Handle Flap Bag", else the house, else "Your bag".
+ * A model she typed because it wasn't in our list (E62) comes before what she said at the start.
+ */
+export function bagName(submission: Submission, typedModel?: string | null): string {
   const brand = submission.confirmed_brand ?? submission.claimed_brand
+  if (brand && typedModel && !submission.confirmed_product_model) {
+    return `${brand.name} ${typedModel}`
+  }
   const model = submission.confirmed_product_model ?? submission.claimed_product_model
   if (brand && model) return `${brand.name} ${model.name}`
   return brand ? `Your ${brand.name} bag` : 'Your bag'
 }
 
 /** "Chanel Top Handle Flap Bag, Medium" (S9, S10). */
-export function bagTitle(submission: Submission): string {
+export function bagTitle(submission: Submission, typedModel?: string | null): string {
   const size =
     submission.size_label && submission.size_label !== NOT_SURE ? submission.size_label : ''
-  return [bagName(submission), size].filter(Boolean).join(', ')
+  return [bagName(submission, typedModel), size].filter(Boolean).join(', ')
 }
 
 export const CONDITIONS = [

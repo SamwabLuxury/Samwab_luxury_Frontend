@@ -28,7 +28,8 @@ export type SubmissionStatus =
   | 'listed'
   | 'withdrawn'
 
-export type Completeness = 'dust_bag' | 'box' | 'receipt' | 'authenticity_card' | 'padlock_keys'
+export type Completeness =
+  'dust_bag' | 'box' | 'receipt' | 'authenticity_card' | 'padlock_keys' | 'extra_strap'
 
 export interface Submission {
   id: string
@@ -89,6 +90,8 @@ export interface Identification {
   claimed_rank: number | null
   confirmed: Candidate | null
   needs_confirmation: boolean
+  /** E62: the model she typed when it wasn't in our list; a specialist matches it. */
+  typed_model?: string | null
 }
 
 export interface Outcome {
@@ -195,6 +198,8 @@ export interface ListRequest {
   agreement_version: string
   signed_name: string
   agreed: string[]
+  /** S11 "Let buyers make offers" (E62); the API's default is on. */
+  takes_offers?: boolean
 }
 
 /** A design she can pick herself (S8 "Which model is it?"). */
@@ -287,6 +292,8 @@ export interface SellService {
   check(id: string): Promise<Submission>
   /** S8: she confirms the suggested design or picks another. */
   identify(id: string, brand: string, productModel: string): Promise<SellStatus>
+  /** S8 (E62): the model isn't in our list; she types its name and a specialist reviews it. */
+  nameModel(id: string, brand: string, typedModel: string): Promise<SellStatus>
   /** The bag designs of one house, A to Z (S8, choose yourself). */
   designs(brand: string, signal?: AbortSignal): Promise<Design[]>
   payoutPreview(id: string, priceMinor: number, signal?: AbortSignal): Promise<PayoutPreview>
@@ -407,6 +414,11 @@ export const apiSell: SellService = {
     apiRequest<SellStatus>(`${base(id)}identification/`, {
       method: 'POST',
       body: { brand, product_model: productModel },
+    }),
+  nameModel: (id, brand, typedModel) =>
+    apiRequest<SellStatus>(`${base(id)}identification/`, {
+      method: 'POST',
+      body: { brand, typed_model: typedModel },
     }),
   designs: async (brand, signal) =>
     (

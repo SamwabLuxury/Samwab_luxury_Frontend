@@ -44,10 +44,14 @@ describe('S7 · About the bag', () => {
       screen.getByText('Light signs of use, nothing a buyer would call damage.'),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Dust bag' }))
+    // E62: an extra strap is something a bag can come with (S7, Figma).
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Extra strap' }))
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await heading('Is this your bag?')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/sell/bags/${id}/model`)
+    const { placeholderSell } = await import('./api/placeholderSell')
+    expect((await placeholderSell.get(id)).completeness).toEqual(['dust_bag', 'extra_strap'])
     expect(screen.getByText('Chanel Top Handle Flap Bag')).toBeInTheDocument()
     expect(screen.getByText('Medium · Lambskin')).toBeInTheDocument()
   })
@@ -104,6 +108,46 @@ describe('S8 · Is this your bag?', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
     expect(await heading('Your bag passed our check.')).toBeInTheDocument()
+  })
+
+  it('lets her type the model when it isn’t in the list, and a specialist takes a look', async () => {
+    const { id, router } = await atTheSuggestion(0)
+    await heading('Which model is it?')
+    const continueButton = screen.getByRole('button', { name: 'Continue' })
+    const typed = screen.getByLabelText('Not in the list? Type the name')
+    expect(typed).toHaveAttribute('placeholder', 'e.g. Trendy CC')
+
+    await userEvent.type(typed, 'T')
+    expect(continueButton).toBeDisabled()
+    await userEvent.type(typed, 'rendy  CC ')
+    expect(continueButton).toBeEnabled()
+    expect(screen.getByText(/A specialist matches it to the right model/)).toBeInTheDocument()
+
+    await userEvent.click(continueButton)
+
+    expect(await heading('A specialist is taking a look.')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(`/sell/bags/${id}/check`)
+    expect(screen.getByText('Chanel Trendy CC, Medium')).toBeInTheDocument()
+    const { placeholderSell } = await import('./api/placeholderSell')
+    const status = await placeholderSell.status(id)
+    expect(status.status).toBe('in_review')
+    expect(status.identification?.typed_model).toBe('Trendy CC')
+  })
+
+  it('keeps the list and the typed name apart', async () => {
+    await atTheSuggestion(0)
+    await heading('Which model is it?')
+    await waitFor(() =>
+      expect(within(screen.getByLabelText('Model')).getAllByRole('option').length).toBeGreaterThan(
+        1,
+      ),
+    )
+    const typed = screen.getByLabelText('Not in the list? Type the name')
+    await userEvent.type(typed, 'Trendy CC')
+    await userEvent.selectOptions(screen.getByLabelText('Model'), 'classic-flap')
+    expect(typed).toHaveValue('')
+    await userEvent.type(typed, 'Trendy CC')
+    expect(screen.getByLabelText('Model')).toHaveValue('')
   })
 
   it('switches from the suggestion to choosing herself', async () => {

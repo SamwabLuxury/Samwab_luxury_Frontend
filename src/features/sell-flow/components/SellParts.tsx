@@ -20,7 +20,9 @@ export function BagStrip({ submission, status }: { submission: Submission; statu
         <span aria-hidden className="size-12 shrink-0 bg-paper md:size-10" />
       )}
       <span>
-        <span className="block text-[15px] text-ink md:text-[14px]">{bagTitle(submission)}</span>
+        <span className="block text-[15px] text-ink md:text-[14px]">
+          {bagTitle(submission, status.identification?.typed_model)}
+        </span>
         <span className="mt-0.5 block text-[13px] text-ink/70 md:text-[12px]">
           {bagFacts(submission)}
         </span>
@@ -135,4 +137,5 @@ export function RoundChoice({
 }
 
 /** Form controls in the sell flow are 48 px tall with 15 px text on every screen (Figma S7). */
-export const sellInput = 'md:h-12 md:border-ink/60 md:px-4 md:text-[15px]'
+export const sellInput =
+  'md:h-12 md:border-ink/60 md:px-4 md:text-[15px] disabled:cursor-not-allowed disabled:border-line disabled:bg-sand/60 disabled:text-ink/50 md:disabled:border-line'

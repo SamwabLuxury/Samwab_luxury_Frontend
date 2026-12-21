@@ -60,6 +60,10 @@ interface Draft {
   /** E55: her S12 choice, and when LegitApp's pass arrives (a few seconds, in development). */
   route: '' | AuthenticationRoute
   firstCheckPassesAt: number | null
+  /** E62: the model she typed when it wasn't in our list. */
+  typedModel: string | null
+  /** E62: S11 "Let buyers make offers", as sent with the listing. */
+  takesOffers: boolean | null
 }
 
 /** In development LegitApp answers this fast, so every S12 and S15 state can be seen. */
@@ -357,7 +361,11 @@ function statusOf(draft: Draft): SellStatus {
             sub.confirmed_brand && sub.confirmed_product_model
               ? { brand: sub.confirmed_brand, product_model: sub.confirmed_product_model }
               : null,
-          needs_confirmation: sub.confirmed_product_model === null && sub.status === 'checking',
+          needs_confirmation:
+            sub.confirmed_product_model === null &&
+            sub.status === 'checking' &&
+            draft.typedModel === null,
+          typed_model: draft.typedModel,
         }
       : null,
     outcome: outcomeOf(draft),
@@ -447,6 +455,8 @@ export const placeholderSell: SellService = {
       listingId: null,
       route: '',
       firstCheckPassesAt: null,
+      typedModel: null,
+      takesOffers: null,
     })
     return { ...submission }
   },
@@ -545,6 +555,32 @@ export const placeholderSell: SellService = {
     draft.decidedAt = Date.now() + checkMs
     return statusOf(draft)
   },
+  async nameModel(id, brand, typedModel) {
+    const draft = draftOf(id)
+    const sub = draft.submission
+    if (sub.status !== 'checking') {
+      throw new ApiError({
+        status: 409,
+        code: 'submission_locked',
+        detail: 'This bag isn’t waiting for its design.',
+      })
+    }
+    const name = typedModel.trim().replace(/\s+/g, ' ')
+    if (name.length < 2 || !BRANDS[brand]) {
+      throw new ApiError({
+        status: 400,
+        code: 'validation_error',
+        detail: 'Type the model’s name, as you know it.',
+      })
+    }
+    // As our server (E62): a specialist matches it, so the bag goes to staff review.
+    sub.confirmed_brand = { slug: brand, name: BRANDS[brand] ?? brand }
+    sub.confirmed_product_model = null
+    draft.typedModel = name
+    draft.decidedAt = null
+    sub.status = 'in_review'
+    return statusOf(draft)
+  },
   async designs(brand) {
     return [...(DESIGNS[brand] ?? [])].sort((a, b) => a.name.localeCompare(b.name))
   },
@@ -609,6 +645,7 @@ export const placeholderSell: SellService = {
     }
     draft.submission.status = 'listed'
     draft.listingId = crypto.randomUUID()
+    draft.takesOffers = request.takes_offers ?? true
     return statusOf(draft)
   },
   async authenticate(id, route) {
