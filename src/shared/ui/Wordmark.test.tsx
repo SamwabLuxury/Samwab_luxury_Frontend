@@ -52,3 +52,11 @@ describe('the brand kit (F28)', () => {
     expect(css).toContain('--color-gold-deep: #7d602f;')
   })
 })
+
+describe('the logo for emails (E61, F29)', () => {
+  it('is served by the site as a PNG, three times the size emails show it', () => {
+    const png = readFileSync('public/brand/samwab-logo-horizontal-ink.png')
+    expect(png.subarray(1, 4).toString()).toBe('PNG')
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([516, 111]) // shown at 172 × 37
+  })
+})

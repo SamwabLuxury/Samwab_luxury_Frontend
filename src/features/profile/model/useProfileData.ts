@@ -8,6 +8,7 @@ export const profileKeys = {
   twoStep: 'security:two-step',
   devices: 'security:devices',
   activity: 'security:activity',
+  newSignIn: 'security:new-sign-in',
 } as const
 
 export const useProfile = () =>
@@ -24,3 +25,6 @@ export const useDevices = () =>
 
 export const useActivity = () =>
   useQuery(profileKeys.activity, (signal) => profileService().listActivity(signal))
+
+export const useNewSignIn = () =>
+  useQuery(profileKeys.newSignIn, (signal) => profileService().getNewSignIn(signal))
