@@ -73,6 +73,17 @@ export const routes = {
 export type AppRoute = (typeof routes)[keyof typeof routes]
 
 /** Builders for routes with parameters, so ids are always encoded the same way. */
+/**
+ * Her price in the address, in cents, from S11 to S14. "Let buyers make offers" (E62) is on
+ * unless the address says `offers=no`, so older links keep offers on.
+ */
+function priceQuery(ask: number, floor: number | null, offers: boolean) {
+  const query = new URLSearchParams({ ask: String(ask) })
+  if (floor !== null) query.set('floor', String(floor))
+  if (!offers) query.set('offers', 'no')
+  return query.toString()
+}
+
 export const paths = {
   piece: (pieceId: string) => `/piece/${encodeURIComponent(pieceId)}`,
   order: (orderId: string) => `/orders/${encodeURIComponent(orderId)}`,
@@ -102,23 +113,15 @@ export const paths = {
   /** Her asking price (and lowest) travel in the address, in cents, from S11 to S15. */
   sellBagPrice: (id: string) => `/sell/bags/${encodeURIComponent(id)}/price`,
   /** S12 (E55, F21): how it's authenticated, between her price and the agreement. */
-  sellBagAuthenticate: (id: string, ask?: number, floor?: number | null) =>
+  sellBagAuthenticate: (id: string, ask?: number, floor?: number | null, offers = true) =>
     `/sell/bags/${encodeURIComponent(id)}/authenticate${
-      ask
-        ? `?${new URLSearchParams(
-            floor == null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
-          ).toString()}`
-        : ''
+      ask ? `?${priceQuery(ask, floor ?? null, offers)}` : ''
     }`,
   /** S13 (E58, F24): her payout account and card, between S12 and the agreement. */
-  sellBagPayouts: (id: string, ask: number, floor: number | null) =>
-    `/sell/bags/${encodeURIComponent(id)}/payouts?${new URLSearchParams(
-      floor === null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
-    ).toString()}`,
-  sellBagAgreement: (id: string, ask: number, floor: number | null) =>
-    `/sell/bags/${encodeURIComponent(id)}/agreement?${new URLSearchParams(
-      floor === null ? { ask: String(ask) } : { ask: String(ask), floor: String(floor) },
-    ).toString()}`,
+  sellBagPayouts: (id: string, ask: number, floor: number | null, offers = true) =>
+    `/sell/bags/${encodeURIComponent(id)}/payouts?${priceQuery(ask, floor, offers)}`,
+  sellBagAgreement: (id: string, ask: number, floor: number | null, offers = true) =>
+    `/sell/bags/${encodeURIComponent(id)}/agreement?${priceQuery(ask, floor, offers)}`,
   sellBagListed: (id: string, ask?: number) =>
     `/sell/bags/${encodeURIComponent(id)}/listed${ask ? `?ask=${ask}` : ''}`,
   track: (orderId: string, email: string) =>
