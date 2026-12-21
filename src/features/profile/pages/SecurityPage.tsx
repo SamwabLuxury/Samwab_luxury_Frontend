@@ -19,7 +19,14 @@ import { formatDay, formatShortDay, formatSince } from '../lib/format'
 import { describeActivity, lastPasswordChange, locksSentence } from '../lib/security'
 import { profileService } from '../model/profileService'
 import type { ActivityEntry, SignedInDevice, TwoStepStatus } from '../model/types'
-import { useActivity, useDevices, useProfile, useTwoStep } from '../model/useProfileData'
+import {
+  useActivity,
+  useDevices,
+  useNewSignIn,
+  useProfile,
+  useTwoStep,
+} from '../model/useProfileData'
+import { WasThisYou } from '../components/WasThisYou'
 import { YourDataLinks } from './ProfilePage'
 
 /** The steps that open over the page, kept in the address (?step=…) so Back closes them. */
@@ -46,6 +53,7 @@ export function SecurityPage() {
   const twoStep = useTwoStep()
   const devices = useDevices()
   const activity = useActivity()
+  const newSignIn = useNewSignIn()
   const [signingOut, setSigningOut] = useState<number | null>(null)
   if (!user) return null
 
@@ -58,6 +66,7 @@ export function SecurityPage() {
     twoStep.retry()
     devices.retry()
     activity.retry()
+    newSignIn.retry()
   }
   const finish = (toast: AccountToast) => {
     refresh()
@@ -95,6 +104,16 @@ export function SecurityPage() {
       <h1 className="mt-4 font-serif text-[44px] leading-tight font-normal md:mt-2 md:text-4xl">
         Sign-in and security
       </h1>
+
+      {newSignIn.data && (
+        <WasThisYou
+          signIn={newSignIn.data}
+          devices={signedIn}
+          onConfirmed={newSignIn.retry}
+          onSignedOut={devices.retry}
+          onChangePassword={() => go('password')}
+        />
+      )}
 
       <Locks
         emailVerified={emailVerified}

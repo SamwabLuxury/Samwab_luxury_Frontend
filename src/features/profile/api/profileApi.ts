@@ -89,6 +89,20 @@ interface Envelope<T> {
   data: T
 }
 
+/** E61: a sign-in from a new device to ask her about ("Was this you?"); nulls when none. */
+export interface NewSignInDto {
+  device: string | null
+  at: string | null
+}
+
+export function getNewSignIn(signal?: AbortSignal) {
+  return apiRequest<NewSignInDto>('/api/v1/me/new-sign-in/', { ...(signal ? { signal } : {}) })
+}
+
+export function confirmNewSignIn() {
+  return apiRequest<void>('/api/v1/me/new-sign-in/confirm/', { method: 'POST' })
+}
+
 export interface SessionDto {
   id: number
   user_agent: string
