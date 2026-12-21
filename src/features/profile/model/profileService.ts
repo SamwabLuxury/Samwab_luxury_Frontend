@@ -11,6 +11,7 @@ import type {
   CodeSent,
   House,
   ProfileData,
+  NewSignIn,
   ProfilePatch,
   SignedInDevice,
   TwoStepSetup,
@@ -28,6 +29,9 @@ export interface ProfileService {
   listActivity: (signal?: AbortSignal) => Promise<ActivityEntry[]>
   listDevices: (signal?: AbortSignal) => Promise<SignedInDevice[]>
   signOutDevices: (ids: readonly number[]) => Promise<void>
+  /** E61: the new-device sign-in she hasn't answered yet, or null. */
+  getNewSignIn: (signal?: AbortSignal) => Promise<NewSignIn | null>
+  confirmNewSignIn: () => Promise<void>
   getTwoStep: (signal?: AbortSignal) => Promise<TwoStepStatus>
   startTwoStep: () => Promise<TwoStepSetup>
   /** Throws ReauthenticationRequired when her password is needed first. */
@@ -94,6 +98,11 @@ export function createApiProfileService(): ProfileService {
         current: session.is_current,
       })),
     signOutDevices: (ids) => api.endSessions(ids),
+    getNewSignIn: async (signal) => {
+      const found = await api.getNewSignIn(signal)
+      return found.device && found.at ? { device: found.device, at: found.at } : null
+    },
+    confirmNewSignIn: () => api.confirmNewSignIn(),
     getTwoStep: async (signal) => {
       const authenticators = await api.listAuthenticators(signal)
       const totp = authenticators.find((item) => item.type === 'totp')
@@ -171,6 +180,7 @@ export function createMockProfileService(): ProfileService {
     { kind: 'signed_in', at: daysAgo(9), userAgent: MOCK_AGENTS.iphone },
   ]
   let twoStep: TwoStepStatus = { on: false, addedAt: null, recoveryCodes: null }
+  let newSignIn: NewSignIn | null = { device: 'Safari on iPhone', at: daysAgo(2) }
   let pendingEmail: string | null = null
   // The first change to two-step asks for her password again, as the API does after a while.
   let confirmed = false
@@ -215,6 +225,11 @@ export function createMockProfileService(): ProfileService {
     listHouses: async () => mockHouses,
     listActivity: async () => [...activity],
     listDevices: async () => [...devices],
+    // Placeholder: the iPhone signed in two days ago was new, until she answers.
+    getNewSignIn: async () => (newSignIn ? { ...newSignIn } : null),
+    confirmNewSignIn: async () => {
+      newSignIn = null
+    },
     signOutDevices: async (ids) => {
       devices = devices.filter((device) => device.current || !ids.includes(device.id))
     },

@@ -181,3 +181,33 @@ describe('Sign-in and security (Figma 07)', () => {
     expect((await within(activity).findAllByText('Password changed')).length).toBeGreaterThan(1)
   })
 })
+
+describe('Was this you? (E61, F29)', () => {
+  it('asks about the new device; “Yes, it was me” puts the question away', async () => {
+    await signedInAt('/my-vault/profile/security')
+    const ask = await screen.findByRole('region', { name: 'Was this you?' })
+    expect(
+      within(ask).getByText(/signed in from a new device: Safari on iPhone, 2 days ago\./),
+    ).toBeInTheDocument()
+
+    await userEvent.click(within(ask).getByRole('button', { name: 'Yes, it was me' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Was this you?' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('“No” signs out every other device, then sends her to change her password', async () => {
+    await signedInAt('/my-vault/profile/security')
+    const ask = await screen.findByRole('region', { name: 'Was this you?' })
+    expect(await screen.findByRole('button', { name: /^Sign out .*iPhone/ })).toBeInTheDocument()
+    await userEvent.click(within(ask).getByRole('button', { name: 'No, sign out other devices' }))
+
+    const done = await screen.findByRole('region', { name: 'Every other device is signed out.' })
+    // Only this computer is left in "Where you’re signed in".
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /^Sign out .*iPhone/ })).not.toBeInTheDocument(),
+    )
+    await userEvent.click(within(done).getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByRole('dialog', { name: 'Change password' })).toBeInTheDocument()
+  })
+})

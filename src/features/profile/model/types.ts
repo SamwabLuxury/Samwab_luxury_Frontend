@@ -34,6 +34,12 @@ export interface House {
   name: string
 }
 
+/** E61: "Safari on iPhone" signed in for the first time, at this time. */
+export interface NewSignIn {
+  device: string
+  at: string
+}
+
 export interface SignedInDevice {
   id: number
   userAgent: string
