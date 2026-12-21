@@ -50,6 +50,7 @@ const COMES_WITH: { value: Completeness; label: string }[] = [
   { value: 'authenticity_card', label: 'Authenticity card' },
   { value: 'receipt', label: 'Receipt' },
   { value: 'padlock_keys', label: 'Padlock and keys' },
+  { value: 'extra_strap', label: 'Extra strap' },
 ]
 
 /** The choices of a list, keeping a value she saved earlier that isn't on it. */

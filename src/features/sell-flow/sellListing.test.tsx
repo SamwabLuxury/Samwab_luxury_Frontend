@@ -6,6 +6,7 @@ import {
   setPlaceholderIdentity,
   setPlaceholderPayouts,
 } from './api/placeholderSell'
+import { sellService } from './model/service'
 import { checkedDraft, openSignedIn } from './sellTestkit'
 
 beforeEach(() => resetPlaceholderSell(0))
@@ -75,6 +76,43 @@ describe('S11 · Your price', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Continue to the agreement' }))
     expect(await heading('The agreement.')).toBeInTheDocument()
     expect(router.state.location.search).toBe('?ask=650000&floor=580000')
+  })
+
+  it('lets her turn offers off, carried to the agreement and sent with the listing', async () => {
+    const id = await checkedDraft()
+    const router = await openSignedIn(`/sell/bags/${id}/price`)
+    await heading('Your price.')
+    const offers = screen.getByRole('checkbox', { name: 'Let buyers make offers' })
+    expect(offers).toBeChecked()
+    const lowest = screen.getByLabelText('Lowest price you’ll accept (USD)')
+    await userEvent.type(lowest, '9999999')
+
+    await userEvent.click(offers)
+    expect(lowest).toBeDisabled()
+    expect(screen.getByText('Only used when buyers can make offers.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    // With offers off her lowest price is neither checked nor sent.
+    expect(await heading('How should it be authenticated?')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=480000&offers=no')
+    await userEvent.click(screen.getByRole('radio', { name: /Authenticated before it ships/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await heading('Set up payouts to list it.')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=480000&offers=no')
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue to the agreement' }))
+    expect(await heading('The agreement.')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?ask=480000&offers=no')
+
+    const list = vi.spyOn(sellService, 'list')
+    for (const box of await screen.findAllByRole('checkbox')) await userEvent.click(box)
+    await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
+    await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
+    expect(await heading('Your bag is live.')).toBeInTheDocument()
+    expect(list).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ floor_minor: null, takes_offers: false }),
+    )
+    list.mockRestore()
   })
 
   it('starts at the typical price', async () => {

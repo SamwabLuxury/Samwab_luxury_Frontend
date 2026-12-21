@@ -32,7 +32,15 @@ export function AgreementPage() {
   if (!Number.isInteger(ask) || ask < 100 || (floor !== null && !Number.isInteger(floor))) {
     return <Navigate to={paths.sellBagPrice(found.submission.id)} replace />
   }
-  return <Agreement submission={found.submission} status={found.status} ask={ask} floor={floor} />
+  return (
+    <Agreement
+      submission={found.submission}
+      status={found.status}
+      ask={ask}
+      floor={floor}
+      offers={search.get('offers') !== 'no'}
+    />
+  )
 }
 
 interface Props {
@@ -40,9 +48,11 @@ interface Props {
   status: SellStatus
   ask: number
   floor: number | null
+  /** "Let buyers make offers" from S11 (E62). */
+  offers: boolean
 }
 
-function Agreement({ submission, ask, floor }: Props) {
+function Agreement({ submission, ask, floor, offers }: Props) {
   const navigate = useNavigate()
   const preview = useQuery(`sell-preview:${submission.id}:${ask}`, (signal) =>
     sellService.payoutPreview(submission.id, ask, signal),
@@ -71,6 +81,7 @@ function Agreement({ submission, ask, floor }: Props) {
       await sellService.list(submission.id, {
         ask_minor: ask,
         floor_minor: floor,
+        takes_offers: offers,
         agreement_version: published.version,
         signed_name: name.trim(),
         agreed: ticked,
@@ -80,7 +91,7 @@ function Agreement({ submission, ask, floor }: Props) {
       setBusy(false)
       if (isApiError(error, 'payouts_not_set_up')) {
         // E58: payouts are required and not finished: back to S13, her ticks don't matter yet.
-        navigate(paths.sellBagPayouts(submission.id, ask, floor))
+        navigate(paths.sellBagPayouts(submission.id, ask, floor, offers))
         return
       }
       if (isApiError(error, 'identity_not_verified')) {
@@ -114,7 +125,10 @@ function Agreement({ submission, ask, floor }: Props) {
             <Button type="submit" className="h-12 flex-1 px-6 lg:flex-none" disabled={!ready}>
               {busy ? 'Listing your bag…' : 'Agree and list it'}
             </Button>
-            <Link to={paths.sellBagPayouts(submission.id, ask, floor)} className={linkStyle}>
+            <Link
+              to={paths.sellBagPayouts(submission.id, ask, floor, offers)}
+              className={linkStyle}
+            >
               Back
             </Link>
           </>

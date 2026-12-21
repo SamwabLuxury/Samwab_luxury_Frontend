@@ -51,6 +51,7 @@ export function AuthenticatePage() {
       status={found.status}
       ask={Number.isInteger(ask) && ask >= 100 ? ask : null}
       floor={floor !== null && Number.isInteger(floor) ? floor : null}
+      offers={search.get('offers') !== 'no'}
     />
   )
 }
@@ -61,6 +62,8 @@ interface Props {
   /** Her price from S11, in cents, when she came from there. */
   ask: number | null
   floor: number | null
+  /** "Let buyers make offers" from S11 (E62). */
+  offers: boolean
 }
 
 /** A server before E55 sends no authentication: then only "before it ships" exists. */
@@ -72,7 +75,7 @@ const BEFORE_E55: Authentication = {
   first_check: null,
 }
 
-function Authenticate({ submission, status, ask, floor }: Props) {
+function Authenticate({ submission, status, ask, floor, offers }: Props) {
   const navigate = useNavigate()
   const [fresh, setFresh] = useState<SellStatus | null>(null)
   const current = fresh ?? status
@@ -90,7 +93,7 @@ function Authenticate({ submission, status, ask, floor }: Props) {
     navigate(
       ask === null
         ? paths.sellBagPrice(submission.id)
-        : paths.sellBagPayouts(submission.id, ask, floor), // F24: S13 before the agreement
+        : paths.sellBagPayouts(submission.id, ask, floor, offers), // F24: S13 before the agreement
     )
 
   async function confirm() {

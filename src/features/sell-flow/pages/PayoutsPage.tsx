@@ -40,6 +40,7 @@ export function PayoutsPage() {
       submission={found.submission}
       ask={ask}
       floor={floor}
+      offers={search.get('offers') !== 'no'}
       expired={search.get('payouts') === 'again'}
     />
   )
@@ -49,13 +50,15 @@ interface Props {
   submission: Submission
   ask: number
   floor: number | null
+  /** "Let buyers make offers" from S11 (E62). */
+  offers: boolean
   /** She came back from an expired Stripe link. */
   expired: boolean
 }
 
-function Payouts({ submission, ask, floor, expired }: Props) {
+function Payouts({ submission, ask, floor, offers, expired }: Props) {
   const navigate = useNavigate()
-  const here = paths.sellBagPayouts(submission.id, ask, floor)
+  const here = paths.sellBagPayouts(submission.id, ask, floor, offers)
   const query = useQuery('sell-payouts', (signal) => payoutService.get(signal))
   const setup: PayoutSetup | null = query.data ?? null
   const loadFailed = query.status === 'error'
@@ -101,7 +104,7 @@ function Payouts({ submission, ask, floor, expired }: Props) {
     load()
   }
 
-  const toAgreement = paths.sellBagAgreement(submission.id, ask, floor)
+  const toAgreement = paths.sellBagAgreement(submission.id, ask, floor, offers)
   const ready = setup?.ready_to_list ?? false
   const canContinue = setup !== null && (ready || !setup.required_to_list)
   const account = setup?.payout_account
@@ -119,7 +122,10 @@ function Payouts({ submission, ask, floor, expired }: Props) {
           >
             Continue to the agreement
           </Button>
-          <Link to={paths.sellBagAuthenticate(submission.id, ask, floor)} className={linkStyle}>
+          <Link
+            to={paths.sellBagAuthenticate(submission.id, ask, floor, offers)}
+            className={linkStyle}
+          >
             Back
           </Link>
         </>

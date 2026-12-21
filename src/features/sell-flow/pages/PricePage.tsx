@@ -12,7 +12,7 @@ import {
   chapterLabel,
   monoLabel,
 } from '../components/SellBagFrame'
-import { linkStyle, sellInput } from '../components/SellParts'
+import { TickBox, linkStyle, sellInput } from '../components/SellParts'
 import { dollars, feeOn, parseDollars } from '../lib/steps'
 import { sellService } from '../model/service'
 import { useAcceptedDraft } from '../model/useAcceptedDraft'
@@ -48,6 +48,9 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
   const [typed, setAsk] = useState<string | null>(null)
   const ask = typed ?? (typical === null ? '' : asTyped(typical))
   const [floor, setFloor] = useState('')
+  // S11 "Let buyers make offers" (E62): on unless she unticks it; her lowest price only acts on
+  // offers, so with offers off it is neither checked nor sent.
+  const [offers, setOffers] = useState(true)
   const [problems, setProblems] = useState<{ ask?: string; floor?: string }>({})
   // The fee rate, read once from the API; the amounts then follow her typing at once.
   const preview = useQuery(`sell-preview:${submission.id}:${typical ?? 100_000}`, (signal) =>
@@ -59,12 +62,13 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
   function go(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const found: { ask?: string; floor?: string } = {}
-    const floorCents = floor.trim() ? parseDollars(floor) : null
+    const floorText = offers ? floor.trim() : ''
+    const floorCents = floorText ? parseDollars(floorText) : null
     if (!ask.trim()) found.ask = 'Add your asking price.'
     else if (askCents === null || askCents < MIN_CENTS || askCents > MAX_CENTS) {
       found.ask = 'Add a price between $1 and $1,000,000.'
     }
-    if (floor.trim() && (floorCents === null || floorCents < MIN_CENTS)) {
+    if (floorText && (floorCents === null || floorCents < MIN_CENTS)) {
       found.floor = 'Add a price of at least $1, or leave it empty.'
     } else if (floorCents !== null && askCents !== null && floorCents > askCents) {
       found.floor = 'Your lowest price can’t be above your asking price.'
@@ -72,7 +76,7 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
     setProblems(found)
     if (Object.keys(found).length > 0 || askCents === null) return
     // S12 (F21) comes between her price and the agreement.
-    navigate(paths.sellBagAuthenticate(submission.id, askCents, floorCents))
+    navigate(paths.sellBagAuthenticate(submission.id, askCents, floorCents, offers))
   }
 
   return (
@@ -159,17 +163,29 @@ function PriceForm({ submission, status }: { submission: Submission; status: Sel
         <Field
           label="Lowest price you’ll accept (USD)"
           className="mt-6"
-          error={problems.floor}
-          hint="Optional. Never shown to buyers. Offers below it are declined for you."
+          error={offers ? problems.floor : undefined}
+          hint={
+            offers
+              ? 'Optional. Never shown to buyers. Offers below it are declined for you.'
+              : 'Only used when buyers can make offers.'
+          }
         >
           <TextInput
             className={cn(sellInput, 'font-mono')}
             inputMode="decimal"
             autoComplete="off"
+            disabled={!offers}
             value={floor}
             onChange={(event) => setFloor(event.target.value)}
           />
         </Field>
+        <TickBox
+          className="mt-4"
+          checked={offers}
+          onChange={(event) => setOffers(event.target.checked)}
+        >
+          Let buyers make offers
+        </TickBox>
       </SellBagFrame>
     </form>
   )
