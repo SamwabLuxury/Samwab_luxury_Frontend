@@ -24,6 +24,11 @@ export interface PromisePillar {
   image: MediaAsset
   /** Pinned on the photograph, e.g. the piece and its passport number. */
   caption?: string
+  /**
+   * F28: the designer's artwork (on its own dark ground): shown whole, without the magnifier,
+   * rather than cropped like a bag photo.
+   */
+  artwork?: boolean
 }
 
 interface PromisePanelsProps {
@@ -99,9 +104,17 @@ function OpenPillar({ pillar }: { pillar: PromisePillar }) {
         </Link>
       </div>
       <div className="relative min-h-72">
-        <ZoomLens className="h-full">
-          <Media asset={pillar.image} className="h-full min-h-72" />
-        </ZoomLens>
+        {pillar.artwork ? (
+          <Media
+            asset={pillar.image}
+            className="h-full min-h-72 bg-[#241008]"
+            imageClassName="object-contain"
+          />
+        ) : (
+          <ZoomLens className="h-full">
+            <Media asset={pillar.image} className="h-full min-h-72" />
+          </ZoomLens>
+        )}
         {pillar.caption && (
           <p
             className={cn(
