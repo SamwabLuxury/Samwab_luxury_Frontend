@@ -76,7 +76,14 @@ export const siteMetadata: Metadata = {
   title: { default: DEFAULT_TITLE, template: `%s · ${SITE_NAME}` },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
-  icons: { icon: '/favicon.svg' },
+  // F27: the designer's "S" hallmark (was the Vite starter's logo).
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: { url: '/apple-touch-icon.png', sizes: '180x180' },
+  },
   openGraph: {
     siteName: SITE_NAME,
     type: 'website',
