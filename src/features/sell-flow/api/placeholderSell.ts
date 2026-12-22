@@ -35,6 +35,8 @@ export interface PlaceholderScenario {
   agreementPublished: boolean
   /** E55: her design must go to LegitApp first, may, or can't yet (S10.5, S12). */
   authenticateFirst: 'required' | 'offered' | 'unavailable'
+  /** E64: LegitApp's verdict on a bag sent with "Authenticate now" (S15). */
+  authenticateNow: 'passes' | 'fails'
 }
 
 const DEFAULT_SCENARIO: PlaceholderScenario = {
@@ -43,6 +45,7 @@ const DEFAULT_SCENARIO: PlaceholderScenario = {
   price: 'ready',
   agreementPublished: true,
   authenticateFirst: 'offered',
+  authenticateNow: 'passes',
 }
 
 export const placeholderScenario: PlaceholderScenario = { ...DEFAULT_SCENARIO }
@@ -64,6 +67,8 @@ interface Draft {
   typedModel: string | null
   /** E62: S11 "Let buyers make offers", as sent with the listing. */
   takesOffers: boolean | null
+  /** E64: when LegitApp answers a bag sent with "Authenticate now" while on sale. */
+  authenticateNowAt: number | null
 }
 
 /** In development LegitApp answers this fast, so every S12 and S15 state can be seen. */
@@ -74,9 +79,32 @@ const FIRST_CHECK_WORDS = {
   passed: 'LegitApp authenticated your bag. Your listing shows “Authenticated by LegitApp”.',
 } as const
 
+// As our server (E64): the same check for a bag already on sale.
+const ON_SALE_WORDS = {
+  requested: FIRST_CHECK_WORDS.requested,
+  passed: 'LegitApp authenticated your bag. Your listing now shows “Authenticated by LegitApp”.',
+  failed: 'Your bag didn’t pass LegitApp’s authentication, so we’ve taken it off sale.',
+} as const
+
+function onSaleCheck(draft: Draft): Authentication['first_check'] {
+  if (draft.authenticateNowAt === null) return null
+  const status =
+    draft.authenticateNowAt > Date.now()
+      ? 'requested'
+      : placeholderScenario.authenticateNow === 'passes'
+        ? 'passed'
+        : 'failed'
+  return {
+    status,
+    message: ON_SALE_WORDS[status],
+    reference: status === 'requested' ? null : 'LA-2612-0533',
+  }
+}
+
 function authenticationOf(draft: Draft): Authentication | null {
   const sub = draft.submission
-  if (sub.status !== 'accepted' && sub.status !== 'listed') return null
+  const onSale = onSaleCheck(draft)
+  if (sub.status !== 'accepted' && sub.status !== 'listed' && !onSale) return null
   const rule = placeholderScenario.authenticateFirst
   const name = [sub.confirmed_brand?.name, sub.confirmed_product_model?.name]
     .filter(Boolean)
@@ -91,13 +119,20 @@ function authenticationOf(draft: Draft): Authentication | null {
         : null,
     offered: rule !== 'unavailable',
     route: draft.route,
-    first_check: status
-      ? {
-          status,
-          message: FIRST_CHECK_WORDS[status],
-          reference: status === 'passed' ? 'LA-2612-0417' : null,
-        }
-      : null,
+    first_check:
+      onSale ??
+      (status
+        ? {
+            status,
+            message: FIRST_CHECK_WORDS[status],
+            reference: status === 'passed' ? 'LA-2612-0417' : null,
+          }
+        : null),
+    can_authenticate_now:
+      sub.status === 'listed' &&
+      draft.route === 'before_shipping' &&
+      rule !== 'unavailable' &&
+      draft.authenticateNowAt === null,
   }
 }
 
@@ -180,6 +215,10 @@ function settle(draft: Draft, now = Date.now()) {
   if (sub.status === 'checking' && draft.decidedAt !== null && draft.decidedAt <= now) {
     decide(draft)
   }
+  // As our server (E64): a bag on sale that fails LegitApp is taken off sale and declined.
+  if (sub.status === 'listed' && onSaleCheck(draft)?.status === 'failed') {
+    sub.status = 'declined'
+  }
 }
 
 function decide(draft: Draft) {
@@ -246,6 +285,13 @@ function outcomeOf(draft: Draft): Outcome | null {
         ],
       }
     case 'declined':
+      if (draft.authenticateNowAt !== null) {
+        return {
+          ...base,
+          decision: 'declined',
+          message: `Your ${designName(draft)} didn’t pass LegitApp’s authentication, so we’ve taken it off sale. If you think this is wrong, contact us.`,
+        }
+      }
       return {
         ...base,
         decision: 'declined',
@@ -457,6 +503,7 @@ export const placeholderSell: SellService = {
       firstCheckPassesAt: null,
       typedModel: null,
       takesOffers: null,
+      authenticateNowAt: null,
     })
     return { ...submission }
   },
@@ -681,6 +728,18 @@ export const placeholderSell: SellService = {
     }
     draft.route = route
     draft.firstCheckPassesAt = route === 'authenticate_first' ? Date.now() + LEGITAPP_MS : null
+    return statusOf(draft)
+  },
+  async authenticateNow(id) {
+    const draft = draftOf(id)
+    if (!authenticationOf(draft)?.can_authenticate_now) {
+      throw new ApiError({
+        status: 409,
+        code: 'authenticate_now_unavailable',
+        detail: 'This bag can’t be sent for authentication now.',
+      })
+    }
+    draft.authenticateNowAt = Date.now() + LEGITAPP_MS
     return statusOf(draft)
   },
 }

@@ -236,10 +236,13 @@ function Viewfinder({
     const timer = setInterval(() => setNow(Date.now()), 1_000)
     return () => clearInterval(timer)
   }, [])
-  const left = Math.max(0, Math.round(session.seconds_left - (now - live.at) / 1000))
+  // `now` ticks once a second, so it can be just before the moment a session or check
+  // arrived: never count above where it started (F31: the check showed 0:21 for a moment).
+  const elapsed = (since: number) => Math.max(0, now - since) / 1000
+  const left = Math.max(0, Math.round(session.seconds_left - elapsed(live.at)))
   const checkLeft =
     session.check && live.checkSeenAt !== null
-      ? Math.max(0, Math.round(session.check.seconds - (now - live.checkSeenAt) / 1000))
+      ? Math.max(0, Math.round(session.check.seconds - elapsed(live.checkSeenAt)))
       : null
 
   const slot = currentSlot(session, picked)
