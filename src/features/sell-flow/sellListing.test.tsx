@@ -1,7 +1,9 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/shared/api'
 import {
+  placeholderSell,
   resetPlaceholderSell,
   setPlaceholderIdentity,
   setPlaceholderPayouts,
@@ -467,5 +469,98 @@ describe('S1.3 · Confirm it’s you, before listing', () => {
     await userEvent.type(screen.getByLabelText('Your full name, to sign'), 'Amara Bello')
     await userEvent.click(screen.getByRole('button', { name: 'Agree and list it' }))
     expect(await heading('Your bag is live.')).toBeInTheDocument()
+  })
+})
+
+describe('S15 · Authenticate now (E64, F31)', () => {
+  async function listedNow(scenario: Parameters<typeof checkedDraft>[0] = {}) {
+    const id = await checkedDraft(scenario)
+    await placeholderSell.authenticate(id, 'before_shipping')
+    await placeholderSell.list(id, {
+      ask_minor: 490000,
+      floor_minor: null,
+      agreement_version: '1.0',
+      signed_name: 'Amara Bello',
+      agreed: [],
+    })
+    return id
+  }
+  const panel = () => screen.findByRole('region', { name: /Authenticate now|with LegitApp/ })
+
+  it('sends her live bag to LegitApp; it stays on sale and the badge shows once it passes', async () => {
+    const id = await listedNow()
+    const router = await openSignedIn(`/sell/bags/${id}/listed?ask=490000`)
+    expect(await heading('Your bag is live.')).toBeInTheDocument()
+    const offer = await panel()
+    expect(offer).toHaveTextContent(
+      'Buyers see it before they buy, so it sells faster. It stays on sale while LegitApp checks it.',
+    )
+    expect(offer).not.toHaveTextContent('Free unless')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Authenticate now' }))
+
+    expect(await screen.findByRole('heading', { name: 'Your bag is with LegitApp.' })).toBeVisible()
+    expect(
+      screen.getByText(
+        'We’re sending your bag’s photos to LegitApp. We’ll email you the result. It stays on sale meanwhile.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Authenticate now' })).not.toBeInTheDocument()
+    expect(screen.getByText('Authenticated before it ships')).toBeInTheDocument()
+
+    // Coming back later from the desk: LegitApp's pass has arrived meanwhile.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+    void router.navigate('/sell')
+    await screen.findAllByRole('link', { name: 'Send a piece in' })
+    void router.navigate(`/sell/bags/${id}/listed?ask=490000`)
+    expect(await heading('Live, and authenticated.')).toBeInTheDocument()
+    expect(screen.getByText('Authenticated by LegitApp')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /LegitApp|Authenticate now/ })).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('takes it off sale if it doesn’t pass', async () => {
+    const id = await listedNow({ authenticateNow: 'fails' })
+    await sellService.authenticateNow(id)
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5_000)
+
+    const router = await openSignedIn(`/sell/bags/${id}/listed?ask=490000`)
+    await waitFor(() => expect(router.state.location.pathname).not.toMatch(/listed$/))
+    expect(await heading('It didn’t pass LegitApp’s authentication.')).toBeInTheDocument()
+
+    expect(
+      screen.getByText(/didn’t pass LegitApp’s authentication, so we’ve taken it off sale\./),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(`/sell/bags/${id}/check`)
+    expect(screen.getByText('LegitApp case LA-2612-0533')).toBeInTheDocument()
+    expect(screen.queryByText(/nothing is listed/)).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('isn’t offered when the model can’t be authenticated first, or once it went first', async () => {
+    const id = await listedNow({ authenticateFirst: 'unavailable' })
+    await openSignedIn(`/sell/bags/${id}/listed?ask=490000`)
+    expect(await heading('Your bag is live.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Authenticate now' })).toBeNull()
+  })
+
+  it('says why when the server refuses', async () => {
+    const id = await listedNow()
+    await openSignedIn(`/sell/bags/${id}/listed?ask=490000`)
+    await heading('Your bag is live.')
+    const refuse = vi.spyOn(sellService, 'authenticateNow').mockRejectedValue(
+      new ApiError({
+        status: 409,
+        code: 'authenticate_now_unavailable',
+        detail: 'This bag can’t be sent for authentication now.',
+      }),
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Authenticate now' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This bag can’t be sent for authentication now.',
+    )
+    refuse.mockRestore()
   })
 })

@@ -1,10 +1,14 @@
+import { useState } from 'react'
+import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Link, Navigate, notFound, useParams, useSearchParams } from '@/shared/router'
-import { buttonStyles } from '@/shared/ui'
+import { Button, buttonStyles } from '@/shared/ui'
+import type { SellStatus } from '../api/sellApi'
 import { SellBagFrame, StepHeading, monoLabel } from '../components/SellBagFrame'
 import { StatusPill, linkStyle } from '../components/SellParts'
 import { bagName, dollars, frontPhoto, stepFor } from '../lib/steps'
+import { sellService } from '../model/service'
 import { useSellDraft } from '../model/useSellDraft'
 import { Waiting } from './PhotosPage'
 
@@ -22,7 +26,8 @@ const NEXT = [
 /**
  * S15 "Your bag is live." (or "Live, and authenticated." once LegitApp passed it first, F21).
  * Her listing as buyers see it, and what happens
- * next. The bag tag and "authenticate now" in the Figma wait for their own builds.
+ * next. "Authenticate now" (F31, backend E64) sends her live bag to LegitApp; the bag tag in the
+ * Figma waits for the tag's design.
  */
 export function ListedPage() {
   const { submissionId = '' } = useParams()
@@ -108,6 +113,68 @@ export function ListedPage() {
           </ol>
         </section>
       </div>
+      <AuthenticateNow status={status} onSent={draft.reload} />
     </SellBagFrame>
+  )
+}
+
+/**
+ * S15 "Authenticate now" (E64): her bag listed to be authenticated before shipping may go to
+ * LegitApp now. It stays on sale meanwhile; a pass shows "Authenticated by LegitApp" here and to
+ * buyers. The Figma's "Free unless it doesn't pass" is left out: nothing is charged.
+ */
+function AuthenticateNow({ status, onSent }: { status: SellStatus; onSent: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const auth = status.authentication
+  const check = auth?.first_check
+  const waiting = check?.status === 'requested' || check?.status === 'with_legitapp'
+  if (!auth?.can_authenticate_now && !waiting) return null
+
+  async function send() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await sellService.authenticateNow(status.id)
+      onSent()
+    } catch (error) {
+      setProblem(
+        isApiError(error)
+          ? error.message
+          : 'We couldn’t send it. Check your connection and try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby="authenticate-now" className="mt-9 bg-sand/70 p-5 md:p-6">
+      <h2 id="authenticate-now" className="text-[16px] text-ink">
+        {waiting
+          ? 'Your bag is with LegitApp.'
+          : 'Authenticate now to show the Authenticated badge.'}
+      </h2>
+      <p className="mt-2 max-w-[60ch] text-[14px] text-ink/80">
+        {waiting
+          ? `${check.message} It stays on sale meanwhile.`
+          : 'Buyers see it before they buy, so it sells faster. It stays on sale while LegitApp checks it.'}
+      </p>
+      {problem && (
+        <p role="alert" className="mt-3 text-[14px] text-danger">
+          {problem}
+        </p>
+      )}
+      {!waiting && (
+        <Button
+          variant="outline"
+          className="mt-5 h-12 w-full px-6 sm:w-auto"
+          disabled={busy}
+          onClick={() => void send()}
+        >
+          {busy ? 'Sending…' : 'Authenticate now'}
+        </Button>
+      )}
+    </section>
   )
 }
