@@ -38,6 +38,11 @@ export interface Product {
   currency: 'USD'
   /** Market range for comparable pieces. */
   fairPrice: PriceRange
+  /**
+   * F34 (E68): while a buyer's checkout holds it, when it goes back on sale if they don't pay
+   * (ISO time). Adding to a bag holds nothing; only starting payment does.
+   */
+  reservedUntil?: string | null
   /** Where the piece was listed, e.g. "Drop 03" or "In Vault 1". */
   provenance: string
   /** Category slug, as the API names it, e.g. "bags" or "small-leather-goods". */

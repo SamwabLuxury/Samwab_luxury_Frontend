@@ -100,6 +100,12 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
     pricing: pricingFrom(listing),
     specs: piece.lot_record,
     ...optional('size', sizeGuideFrom(piece.size_label, piece.attributes)),
+    ...optional(
+      'offers',
+      listing.offers?.accepted && listing.offers.minimum
+        ? { minimum: fromMoney(listing.offers.minimum), reserved: listing.offers.reserved }
+        : undefined,
+    ),
   }
 }
 

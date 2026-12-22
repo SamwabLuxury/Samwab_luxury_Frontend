@@ -198,5 +198,9 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
 
 /** Everything the piece page shows about a piece beyond its catalogue card. */
 export function getPieceDetails(product: Product): PieceDetails {
-  return (authored[product.id] ?? deriveDetails)(product)
+  const details = (authored[product.id] ?? deriveDetails)(product)
+  // Placeholder mode (F34): the seller's Lady Dior takes offers, from half its price.
+  return product.id === 'lady-dior-medium'
+    ? { ...details, offers: { minimum: Math.ceil(product.price / 2), reserved: false } }
+    : details
 }

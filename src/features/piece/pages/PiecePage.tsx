@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { notFound, useNavigate, useParams } from '@/shared/router'
+import { notFound, useLocation, useNavigate, useParams } from '@/shared/router'
 import { canBuyOnline, CustodyCard, PassportCard, ProductRail } from '@/features/catalog'
+import { accountLink, useSession } from '@/features/account'
 import { useBag } from '@/features/bag'
 import { findDropOf, formatDropLabel } from '@/features/drops'
+import { OfferSheet, offerOutcome, useMyOfferOn, type ConversationDto } from '@/features/offers'
 import { isApiError } from '@/shared/api'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -22,12 +24,14 @@ import { MarkMap } from '../components/MarkMap'
 import { NumberedSection } from '../components/NumberedSection'
 import { PieceGallery } from '../components/PieceGallery'
 import { DescriptionSheet, SizeGuideSheet } from '../components/PieceSheets'
+import { MyOfferBox } from '../components/MyOfferBox'
 import { BuyBar, PieceSummary } from '../components/PieceSummary'
 import { PricingCard } from '../components/PricingCard'
 import { houseAndName } from '../lib/pieceName'
 import { SoldScene } from '../components/UnavailableScenes'
 import { VerificationCard } from '../components/VerificationCard'
 import { verificationSteps } from '../data/verification'
+import { useHold } from '../model/useHold'
 import { usePiece, type LoadedPiece } from '../model/usePiece'
 
 export function PiecePage() {
@@ -64,6 +68,15 @@ export function PiecePage() {
 function PieceView({ product, details, record, related }: LoadedPiece) {
   const bag = useBag()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useSession()
+  // F34: her own offer on it (E67), the offer panel, and another buyer's checkout hold (E68).
+  const myOffer = useMyOfferOn(product.id)
+  const [offerChange, setOfferChange] = useState<ConversationDto | null | undefined>(undefined)
+  const conversation = offerChange !== undefined ? offerChange : (myOffer.data ?? null)
+  const outcome = offerOutcome(conversation, product.status === 'sold')
+  const [offerPanel, setOfferPanel] = useState<false | 'open' | 'again'>(false)
+  const { heldUntil } = useHold(product)
   // The bag lives on this device: the server renders the page as if it were empty.
   const inBrowser = useInBrowser()
   const inBag = inBrowser && bag.items.some((item) => item.id === product.id)
@@ -90,6 +103,19 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
     if (!inBag) bag.add(product)
     navigate(routes.checkout)
   }
+  function openOffer(mode: 'open' | 'again' = 'open') {
+    if (!user) {
+      const link = accountLink(`${location.pathname}${location.search}`, 'sign-in')
+      navigate(link.to)
+      return
+    }
+    setOfferPanel(mode)
+  }
+  // A new offer is offered only when none is waiting or accepted (one open offer at a time).
+  const canOffer =
+    details.offers && !details.offers.reserved && outcome !== 'open' && outcome !== 'accepted'
+      ? () => openOffer(outcome === 'none' ? 'open' : 'again')
+      : undefined
   function save() {
     if (saved) return
     bag.add(product)
@@ -186,6 +212,21 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
             drop={drop}
             inBag={inBag}
             onAddToBag={() => bag.add(product)}
+            onOffer={canOffer}
+            heldUntil={heldUntil}
+            offerBox={
+              conversation && (
+                <MyOfferBox
+                  conversation={conversation}
+                  outcome={outcome}
+                  onOpen={() =>
+                    outcome === 'accepted'
+                      ? buyNow()
+                      : openOffer(outcome === 'declined' || outcome === 'closed' ? 'again' : 'open')
+                  }
+                />
+              )
+            }
             onDescription={() => setSheet('description')}
             onSizeGuide={details.size ? () => setSheet('size') : undefined}
           />
@@ -254,7 +295,14 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
       )}
 
       {product.status !== 'sold' && canBuyOnline(product) && (
-        <BuyBar price={product.price} currency={product.currency} inBag={inBag} onBuy={buyNow} />
+        <BuyBar
+          price={product.price}
+          currency={product.currency}
+          inBag={inBag}
+          onBuy={buyNow}
+          onOffer={canOffer}
+          heldUntil={heldUntil}
+        />
       )}
       {sheet === 'description' && (
         <DescriptionSheet
@@ -266,6 +314,24 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
           {...(drop && lotLabel ? { lot: `${formatDropLabel(drop)} · ${lotLabel}` } : {})}
           passportHref={passportHref}
           {...(details.size ? { onSizeGuide: () => setSheet('size') } : {})}
+        />
+      )}
+      {offerPanel && details.offers && (
+        <OfferSheet
+          product={product}
+          minimum={details.offers.minimum}
+          conversation={conversation}
+          startOver={offerPanel === 'again'}
+          onClose={() => setOfferPanel(false)}
+          onChange={setOfferChange}
+          onBuy={() => {
+            setOfferPanel(false)
+            buyNow()
+          }}
+          onPay={() => {
+            setOfferPanel(false)
+            buyNow()
+          }}
         />
       )}
       {sheet === 'size' && details.size && (

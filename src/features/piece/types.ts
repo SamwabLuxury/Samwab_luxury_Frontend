@@ -71,6 +71,11 @@ export interface PieceDetails {
   marksPhoto: MediaAsset
   marks: readonly ConditionMark[]
   pricing: PricingBreakdown
+  /**
+   * F34: present when buyers may make an offer (E44): the smallest offer in whole dollars, and
+   * whether an accepted offer holds it for another buyer.
+   */
+  offers?: { minimum: number; reserved: boolean }
   specs: readonly { label: string; value: string }[]
   /** For "Size guide"; absent when nothing about its size is known. */
   size?: SizeGuide

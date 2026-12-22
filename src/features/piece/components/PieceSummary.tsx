@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from '@/shared/router'
 import { canBuyOnline, GradeSeal, type Product } from '@/features/catalog'
 import { formatDropLabel, formatDropTime, type Drop } from '@/features/drops'
@@ -7,6 +8,7 @@ import { formatPrice } from '@/shared/lib/formatPrice'
 import { padNumber } from '@/shared/lib/text'
 import { Button, buttonStyles, ChevronRightIcon, DescriptionList, Eyebrow } from '@/shared/ui'
 import type { PieceDetails } from '../types'
+import { HeldNotice } from './HeldNotice'
 
 interface PieceSummaryProps {
   product: Product
@@ -14,6 +16,12 @@ interface PieceSummaryProps {
   drop: Drop | undefined
   inBag: boolean
   onAddToBag: () => void
+  /** F34: opens the offer panel; absent when the piece takes no offers. */
+  onOffer?: (() => void) | undefined
+  /** F34 (E68): another buyer's checkout holds it until then. */
+  heldUntil?: string | null
+  /** F34: her own offer on it, under the buttons (Figma 03 · offer pending). */
+  offerBox?: ReactNode
   onDescription: () => void
   /** Absent when nothing about its size is known. */
   onSizeGuide?: (() => void) | undefined
@@ -31,6 +39,9 @@ export function PieceSummary({
   onAddToBag,
   onDescription,
   onSizeGuide,
+  onOffer,
+  heldUntil,
+  offerBox,
 }: PieceSummaryProps) {
   const isSold = product.status === 'sold'
   const verifiedOnArrival = product.keeper === 'partner'
@@ -120,8 +131,9 @@ export function PieceSummary({
       </div>
 
       {!isSold && !buyable && <NotYetForSale />}
-      {!isSold && buyable && (
-        <div className="hidden md:block">
+      {!isSold && buyable && heldUntil && <HeldNotice until={heldUntil} />}
+      {!isSold && buyable && !heldUntil && (
+        <div className={cn('hidden md:grid md:gap-3', onOffer && 'md:grid-cols-2')}>
           {inBag ? (
             <Link
               to={routes.bag}
@@ -134,12 +146,18 @@ export function PieceSummary({
               Add to bag
             </Button>
           )}
+          {onOffer && (
+            <Button variant="outline" className="mt-4 h-11 w-full" onClick={onOffer}>
+              Make an offer
+            </Button>
+          )}
         </div>
       )}
+      {!isSold && offerBox}
       <p
         className={cn('mt-3 text-[15px] text-muted md:mt-2 md:text-[10px]', !buyable && 'sr-only')}
       >
-        Paid in full at checkout. Held for you for 15 minutes once it’s in your bag; a full refund
+        Paid in full at checkout. Held for you for 10 minutes once you start paying; a full refund
         if a check ever fails.
       </p>
 
@@ -203,15 +221,40 @@ interface BuyBarProps {
   currency: string
   inBag: boolean
   onBuy: () => void
+  /** F34: "Offer" beside "Buy now"; absent when the piece takes no offers. */
+  onOffer?: (() => void) | undefined
+  /** F34 (E68): another buyer is paying; the bar says until when instead. */
+  heldUntil?: string | null
 }
 
 /**
  * Phones: "Buy now · $14,200" stays at the foot of the screen, above the tab bar (Figma 03 ·
  * mobile). "Make an offer" waits for offers (build E36, owners' question 1).
  */
-export function BuyBar({ price, currency, inBag, onBuy }: BuyBarProps) {
+export function BuyBar({ price, currency, inBag, onBuy, onOffer, heldUntil }: BuyBarProps) {
+  if (heldUntil) {
+    return (
+      <div className="fixed inset-x-0 bottom-tab-bar z-20 border-t border-line bg-cream/95 px-4 py-2 backdrop-blur md:hidden">
+        <p role="status" className="text-center text-[14px] text-ink">
+          Someone is paying for this now. Back on sale at{' '}
+          {new Date(heldUntil).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}{' '}
+          if they don’t finish.
+        </p>
+      </div>
+    )
+  }
   return (
-    <div className="fixed inset-x-0 bottom-tab-bar z-20 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur md:hidden">
+    <div
+      className={cn(
+        'fixed inset-x-0 bottom-tab-bar z-20 border-t border-line bg-cream/95 px-4 py-3 backdrop-blur md:hidden',
+        onOffer && !inBag && 'grid grid-cols-[1fr_auto] gap-3',
+      )}
+    >
+      {onOffer && !inBag && (
+        <Button size="lg" variant="outline" className="order-2 px-5" onClick={onOffer}>
+          Offer
+        </Button>
+      )}
       {inBag ? (
         <Link
           to={routes.bag}
