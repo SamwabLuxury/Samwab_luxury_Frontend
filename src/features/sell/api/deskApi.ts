@@ -18,7 +18,8 @@ export interface DeskListing {
   takesOffers: boolean
   /** Buyers' offers waiting for her answer. */
   openOffers: number
-  bestOffer: { amount: number; expiresAt: string } | null
+  /** E66: `conversationId` is where she answers it (`/messages/{id}`). */
+  bestOffer: { amount: number; expiresAt: string; conversationId: string } | null
   dropNumber: number | null
   authenticated: boolean
   image: MediaAsset | null
@@ -55,7 +56,7 @@ interface DeskListingDto {
   verification_label: string
   takes_offers: boolean
   open_offers: number
-  best_offer: { id: string; amount: Money; expires_at: string } | null
+  best_offer: { id: string; amount: Money; expires_at: string; conversation_id: string } | null
   drop_number: number | null
 }
 
@@ -79,7 +80,11 @@ export function toDeskListing(dto: DeskListingDto): DeskListing {
     takesOffers: dto.takes_offers,
     openOffers: dto.open_offers,
     bestOffer: dto.best_offer
-      ? { amount: fromMoney(dto.best_offer.amount), expiresAt: dto.best_offer.expires_at }
+      ? {
+          amount: fromMoney(dto.best_offer.amount),
+          expiresAt: dto.best_offer.expires_at,
+          conversationId: dto.best_offer.conversation_id,
+        }
       : null,
     dropNumber: dto.drop_number,
     authenticated: ['verified', 'authenticated_by_legitapp'].includes(dto.verification_label),
