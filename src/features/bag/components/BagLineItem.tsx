@@ -1,15 +1,17 @@
 import { describeCondition, describeCustody, type Product } from '@/features/catalog'
-import { formatCompactPrice } from '@/shared/lib/formatPrice'
+import { formatCompactPrice, formatPrice } from '@/shared/lib/formatPrice'
 import { Media, Monogram, Price, TextButton } from '@/shared/ui'
 
 interface BagLineItemProps {
+  /** F35: the listed price, when an accepted offer changed it (product.price is the agreed one). */
+  listedAt?: number | undefined
   product: Product
   onSaveForLater: () => void
   onRemove: () => void
 }
 
 /** One piece in the bag: passport details, price against its fair range, and actions. */
-export function BagLineItem({ product, onSaveForLater, onRemove }: BagLineItemProps) {
+export function BagLineItem({ product, listedAt, onSaveForLater, onRemove }: BagLineItemProps) {
   return (
     <article className="flex gap-6 border-b border-line py-8">
       <Media asset={product.image} className="aspect-[4/5] w-24 shrink-0 md:w-[124px]" />
@@ -37,10 +39,17 @@ export function BagLineItem({ product, onSaveForLater, onRemove }: BagLineItemPr
             variant="mono"
             className="block text-lg text-ink"
           />
-          <p className="mt-1 font-mono text-[10px] text-muted">
-            Fair price {formatCompactPrice(product.fairPrice.low)} –{' '}
-            {formatCompactPrice(product.fairPrice.high)}
-          </p>
+          {listedAt !== undefined ? (
+            <p className="mt-1 text-[11px] text-ink">
+              Your accepted offer.{' '}
+              <span className="text-muted">Listed at {formatPrice(listedAt)}.</span>
+            </p>
+          ) : (
+            <p className="mt-1 font-mono text-[10px] text-muted">
+              Fair price {formatCompactPrice(product.fairPrice.low)} –{' '}
+              {formatCompactPrice(product.fairPrice.high)}
+            </p>
+          )}
         </div>
       </div>
     </article>

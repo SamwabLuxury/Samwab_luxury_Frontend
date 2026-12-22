@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Navigate, useLocation } from '@/shared/router'
 import { formatAddress, useSession } from '@/features/account'
-import { useBag } from '@/features/bag'
+import { atAgreedPrices, useBag } from '@/features/bag'
+import { useAcceptedOffers } from '@/features/offers'
 import { paths, routes } from '@/shared/config'
 import { formatShortDate, parseLocalDate } from '@/shared/lib/date'
 import { formatPrice } from '@/shared/lib/formatPrice'
@@ -38,6 +39,8 @@ const paymentLabels: Record<PaymentMethod, string> = {
 function PlaceholderCheckoutPage() {
   const { user } = useSession()
   const bag = useBag()
+  // F35: a piece bought at an accepted offer is shown at the agreed price.
+  const agreed = atAgreedPrices(bag.items, useAcceptedOffers())
   const { placeOrder } = useOrders()
   const location = useLocation()
   const deliveryName = useId()
@@ -62,7 +65,7 @@ function PlaceholderCheckoutPage() {
 
   const delivery: Delivery =
     method === 'courier' ? { method, address: user.address } : { method, slot }
-  const totals = computeTotals(bag.items, delivery)
+  const totals = computeTotals(agreed.items, delivery)
   const payLabel =
     totals.tax === null
       ? `Pay ${formatPrice(totals.dueNow)} + tax`
@@ -79,7 +82,7 @@ function PlaceholderCheckoutPage() {
         email: user.email,
         address: user.address,
       },
-      items: bag.items,
+      items: agreed.items,
       delivery,
     })
     setPlacedOrderId(order.id)
@@ -212,8 +215,9 @@ function PlaceholderCheckoutPage() {
       <aside className="bg-sand px-6 py-10 md:px-10 lg:pr-[max(2.5rem,calc((100vw-1440px)/2+108px))] lg:pl-12">
         <div className="lg:sticky lg:top-10">
           <OrderSummaryPanel
-            items={bag.items}
+            items={agreed.items}
             totals={totals}
+            listedAt={agreed.listedAt}
             deliveryLabel="Collection at the vault"
             action={
               <Button type="submit" className="h-11 w-full">

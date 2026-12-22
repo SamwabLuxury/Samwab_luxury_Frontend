@@ -1,8 +1,15 @@
 import { GradeSeal, type Product } from '@/features/catalog'
+import { formatPrice } from '@/shared/lib/formatPrice'
 import { Media, Price } from '@/shared/ui'
 
 /** One piece in an order summary: designer, name, passport and price. */
-export function OrderLine({ product }: { product: Product }) {
+export function OrderLine({
+  product,
+  listedAt,
+}: {
+  product: Product
+  listedAt?: number | undefined
+}) {
   const checkedOnArrival = product.keeper === 'partner'
   return (
     <li className="flex gap-3">
@@ -14,6 +21,12 @@ export function OrderLine({ product }: { product: Product }) {
           Nº {product.passportNumber}
           <GradeSeal grade={product.grade} size="xs" />
         </p>
+        {listedAt !== undefined && (
+          <p className="text-[10px] text-ink">
+            Your accepted offer.{' '}
+            <span className="text-muted">Listed at {formatPrice(listedAt)}.</span>
+          </p>
+        )}
         {checkedOnArrival && (
           <p className="text-[10px] text-muted">
             Checked when it reaches the vault. Full refund if it fails.

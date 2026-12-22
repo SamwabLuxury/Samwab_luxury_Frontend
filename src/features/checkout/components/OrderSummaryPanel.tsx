@@ -10,6 +10,8 @@ interface OrderSummaryPanelProps {
   items: readonly Product[]
   totals: OrderTotals
   deliveryLabel: string
+  /** F35: listed prices of pieces bought at an accepted offer, by id. */
+  listedAt?: ReadonlyMap<string, number> | undefined
   /** The pay button, or other actions. */
   action: ReactNode
 }
@@ -19,6 +21,7 @@ export function OrderSummaryPanel({
   items,
   totals,
   deliveryLabel,
+  listedAt,
   action,
 }: OrderSummaryPanelProps) {
   const openTax = totals.tax === null
@@ -28,7 +31,7 @@ export function OrderSummaryPanel({
       <Eyebrow tone="ink">Your order · {pluralize(items.length, 'piece')}</Eyebrow>
       <ul className="mt-4 space-y-4 border-b border-line pb-5">
         {items.map((item) => (
-          <OrderLine key={item.id} product={item} />
+          <OrderLine key={item.id} product={item} listedAt={listedAt?.get(item.id)} />
         ))}
       </ul>
 

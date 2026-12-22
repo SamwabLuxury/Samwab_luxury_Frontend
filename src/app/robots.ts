@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         '/my-vault',
         '/orders/',
         '/checkout',
+        '/messages',
         '/bag',
         '/sell',
         '/bid',

@@ -6,14 +6,17 @@ import { buttonStyles, Container } from '@/shared/ui'
 import { BagLineItem } from '../components/BagLineItem'
 import { BagSummary } from '../components/BagSummary'
 import { SavedForLater } from '../components/SavedForLater'
+import { atAgreedPrices, type AgreedPrices } from '../lib/agreedPrices'
 import { useBag } from '../model/useBag'
 
 /** Placeholder pieces only: there is no "recently viewed" in the API, so it is left out there. */
 const recentlyViewed =
   process.env.NEXT_PUBLIC_DATA_SOURCE === 'api' ? [] : recentlyViewedIds.map((id) => getProduct(id))
 
-export function BagPage() {
+/** `agreed` (F35): her accepted offers, given by the site so the bag needn't know about offers. */
+export function BagPage({ agreed }: { agreed?: AgreedPrices | undefined } = {}) {
   const bag = useBag()
+  const priced = atAgreedPrices(bag.items, agreed)
   const navigate = useNavigate()
   const isEmpty = bag.count === 0
 
@@ -38,10 +41,11 @@ export function BagPage() {
             </div>
           ) : (
             <ul className="border-t border-line">
-              {bag.items.map((product) => (
+              {priced.items.map((product) => (
                 <li key={product.id}>
                   <BagLineItem
                     product={product}
+                    listedAt={priced.listedAt.get(product.id)}
                     onSaveForLater={() => bag.saveForLater(product.id)}
                     onRemove={() => bag.remove(product.id)}
                   />
@@ -60,7 +64,7 @@ export function BagPage() {
         {!isEmpty && (
           <aside className="lg:sticky lg:top-6">
             <BagSummary
-              subtotal={bag.subtotal}
+              subtotal={priced.subtotal}
               onCheckout={(delivery) => navigate(routes.checkout, { state: { delivery } })}
             />
           </aside>

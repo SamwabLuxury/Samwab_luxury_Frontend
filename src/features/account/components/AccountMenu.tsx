@@ -77,6 +77,7 @@ export function AccountMenu({
   const links = [
     { label: 'Your profile', to: routes.profile },
     { label: 'My Vault', to: routes.myVault },
+    { label: 'Offers and messages', to: routes.messages },
     { label: 'Sign-in and security', to: routes.profileSecurity },
   ]
 
