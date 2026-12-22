@@ -48,6 +48,8 @@ export interface OffersService {
   conversation(id: string, signal?: AbortSignal): Promise<ConversationDto>
   /** F34: her conversation about this listing, as its buyer (E67), or null. */
   mineOn(listingId: string, signal?: AbortSignal): Promise<ConversationDto | null>
+  /** F35: all of hers, as buyer and as seller, newest first (the list carries no messages). */
+  mine(signal?: AbortSignal): Promise<ConversationDto[]>
   /** F34: a buyer's offer (E44); answers her conversation with the seller. */
   make(listingId: string, amountMinor: number, idempotencyKey: string): Promise<ConversationDto>
   accept(offerId: string): Promise<ConversationDto>
@@ -56,6 +58,12 @@ export interface OffersService {
   withdraw(offerId: string): Promise<ConversationDto>
   send(conversationId: string, body: string): Promise<MessageDto>
 }
+
+// The list gives no messages: an empty thread, so the rest of the site can rely on one shape.
+const withMessages = (conversation: ConversationDto): ConversationDto => ({
+  ...conversation,
+  messages: conversation.messages ?? [],
+})
 
 const answer = (offerId: string, action: string, body?: object) =>
   apiRequest<ConversationDto>(`/api/v1/offers/${encodeURIComponent(offerId)}/${action}/`, {
@@ -73,7 +81,15 @@ export const apiOffers: OffersService = {
       `/api/v1/conversations/?listing=${encodeURIComponent(listingId)}`,
       signal ? { signal } : {},
     )
-    return all.find((each) => each.role === 'buyer') ?? null
+    const found = all.find((each) => each.role === 'buyer')
+    return found ? withMessages(found) : null
+  },
+  async mine(signal) {
+    const all = await apiRequest<ConversationDto[]>(
+      '/api/v1/conversations/',
+      signal ? { signal } : {},
+    )
+    return all.map(withMessages)
   },
   make: (listingId, amountMinor, idempotencyKey) =>
     apiRequest<ConversationDto>(`/api/v1/listings/${encodeURIComponent(listingId)}/offers/`, {
