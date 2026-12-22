@@ -50,6 +50,8 @@ export const routes = {
   /** Book her own courier, then see the hand-over (Figma 08b). */
   orderCourier: '/orders/:orderId/courier',
   myVault: '/my-vault',
+  /** One offer conversation (F33); the offer emails link here (E44). */
+  conversation: '/messages/:conversationId',
   /** Figma 06/07: her profile, editing it, and sign-in and security (with ?step=…). */
   profile: '/my-vault/profile',
   profileEdit: '/my-vault/profile/edit',
@@ -101,6 +103,7 @@ export const paths = {
   sellBagShot: (id: string, slot: string) =>
     `/sell/bags/${encodeURIComponent(id)}/photos/${encodeURIComponent(slot)}`,
   sellBag: (id: string) => `/sell/bags/${encodeURIComponent(id)}`,
+  conversation: (id: string) => `/messages/${encodeURIComponent(id)}`,
   /** `slot`: open the camera on that photo (F20e: a retake opened on the next photo instead). */
   sellBagCamera: (id: string, slot?: string) =>
     `/sell/bags/${encodeURIComponent(id)}/camera${slot ? `?slot=${encodeURIComponent(slot)}` : ''}`,

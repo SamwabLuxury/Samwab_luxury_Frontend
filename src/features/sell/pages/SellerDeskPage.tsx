@@ -33,7 +33,7 @@ function day(iso: string) {
 
 /**
  * Seller desk overview (F32, backend E65): her listings on real data, what needs her answer, and
- * her bags still in the sell flow. Answering an offer from here comes with its own screen.
+ * her bags still in the sell flow. "Answer the offer" opens the offer's page (F33).
  */
 export function SellerDeskPage() {
   const { user } = useSession()
@@ -114,10 +114,15 @@ export function SellerDeskPage() {
               <span className="block text-muted">
                 {each.openOffers === 1 ? '' : 'Best '}
                 {formatPrice(each.bestOffer!.amount)} from a buyer. Listed at{' '}
-                {formatPrice(each.price)}. Open until {day(each.bestOffer!.expiresAt)}. We’ve
-                emailed you about it.
+                {formatPrice(each.price)}. Open until {day(each.bestOffer!.expiresAt)}.
               </span>
             </p>
+            <Link
+              to={paths.conversation(each.bestOffer!.conversationId)}
+              className={buttonStyles({ className: 'h-9 px-4 text-[11px]' })}
+            >
+              Answer the offer
+            </Link>
           </div>
         ))}
       </div>

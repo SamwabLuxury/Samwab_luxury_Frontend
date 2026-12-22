@@ -16,7 +16,7 @@ function sample(): DeskListing[] {
       price: 4900,
       takesOffers: true,
       openOffers: 1,
-      bestOffer: { amount: 4400, expiresAt: inThreeDays },
+      bestOffer: { amount: 4400, expiresAt: inThreeDays, conversationId: 'c-lady-dior' },
       dropNumber: null,
       authenticated: false,
       image: flap.image,
