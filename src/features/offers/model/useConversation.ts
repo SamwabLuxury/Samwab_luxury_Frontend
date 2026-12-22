@@ -13,3 +13,11 @@ export function useConversation(id: string) {
     offersService.conversation(id, signal),
   )
 }
+
+/** F34: her own offer conversation on this listing (as its buyer), or null; none signed out. */
+export function useMyOfferOn(listingId: string) {
+  const { user } = useSession()
+  return useQuery(user ? `my-offer:${listingId}:${user.email}` : null, (signal) =>
+    offersService.mineOn(listingId, signal),
+  )
+}

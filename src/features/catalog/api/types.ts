@@ -123,6 +123,11 @@ export interface PriceExplainerDto {
 export interface ListingDetailDto extends ListingDto {
   sold_at: string | null
   price_explainer: PriceExplainerDto | null
+  /**
+   * E44: whether buyers may make offers (a seller's bag, live, offers on), the smallest offer
+   * (half the asking price) and whether an accepted offer holds it. Never her lowest price.
+   */
+  offers?: { accepted: boolean; minimum: Money | null; reserved: boolean }
 }
 
 /** A lot in a drop: a listing with its number in the drop. */

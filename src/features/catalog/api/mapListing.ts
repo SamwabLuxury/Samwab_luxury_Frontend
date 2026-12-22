@@ -100,6 +100,7 @@ export function toProduct(listing: ListingDto | ListingDetailDto): Product {
     category: piece.category.slug,
     inclusions: piece.lot_record.find((row) => /inclu|comes with/i.test(row.label))?.value ?? '',
     status: listing.status === 'sold' ? 'sold' : 'available',
+    reservedUntil: listing.reserved_until ?? null,
     addedAt: listing.published_at ?? '',
     image: cover ? toMediaAsset(cover, 'thumb') : NO_PHOTO,
   }

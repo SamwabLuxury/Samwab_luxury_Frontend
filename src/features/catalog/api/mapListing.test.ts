@@ -25,6 +25,8 @@ describe('toProduct', () => {
       provenance: 'In vault',
       inclusions: 'Box, dust bag and receipt',
       status: 'available',
+      // Not held by anyone's checkout (E68).
+      reservedUntil: null,
       addedAt: '2026-11-20T10:00:00Z',
       // The first listing photo by staff order, at grid size, with every size for sharp screens.
       image: {

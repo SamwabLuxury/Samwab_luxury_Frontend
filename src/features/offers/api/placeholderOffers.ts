@@ -12,6 +12,11 @@ const LOWEST = 400000
 const DAY = 86_400_000
 
 let state: { view: Party; conversation: ConversationDto } | null = null
+/** F34: the buyer's own conversations, by listing (made with `make`). */
+const mine = new Map<string, ConversationDto>()
+// The sample Lady Dior Medium as a buyer sees it: $4,200, the seller's hidden lowest $3,600.
+const ASK = 420000
+const BUYER_LOWEST = 360000
 
 function usd(amount: number) {
   return { amount, currency: 'USD' }
@@ -78,6 +83,44 @@ export function resetPlaceholderOffers(
   start: 'buyer_offer' | 'seller_counter' = 'buyer_offer',
 ) {
   state = { view, conversation: fresh(view, start) }
+  mine.clear()
+}
+
+/** Tests: what became of her offer on a listing (as the seller or the job would make it). */
+export function settlePlaceholderOffer(
+  listingId: string,
+  to: 'accepted' | 'declined' | 'expired' | 'sold_to_another',
+) {
+  const found = mine.get(listingId)
+  if (!found?.latest_offer) return
+  const latest = found.latest_offer
+  const closedOffer = {
+    ...latest,
+    status: to === 'sold_to_another' ? ('expired' as const) : to,
+    can_accept: false,
+    can_counter: false,
+    can_decline: false,
+    can_withdraw: false,
+  }
+  found.latest_offer = closedOffer
+  if (to === 'accepted') {
+    found.reservation = {
+      amount: latest.amount,
+      pay_by: new Date(Date.now() + DAY).toISOString(),
+      for_me: true,
+    }
+  }
+  found.messages.push(
+    line(
+      {
+        accepted: `The seller accepted ${money(latest.amount.amount)}.`,
+        declined: 'The seller didn’t accept this offer.',
+        expired: 'The seller didn’t answer in time, so the offer has closed.',
+        sold_to_another: 'This piece sold to another buyer, so the offer has closed.',
+      }[to],
+      'system',
+    ),
+  )
 }
 
 function current() {
@@ -113,7 +156,55 @@ const money = (amount: number) =>
   `$${(amount / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 
 export const placeholderOffers: OffersService = {
+  async mineOn(listingId) {
+    const found = mine.get(listingId)
+    return found ? structuredClone(found) : null
+  },
+  async make(listingId, amountMinor) {
+    const open = mine.get(listingId)?.latest_offer
+    if (open?.status === 'open') {
+      throw new ApiError({
+        status: 409,
+        code: 'offer_already_open',
+        detail: 'You already have an offer open on this piece.',
+      })
+    }
+    if (amountMinor < ASK / 2) {
+      throw new ApiError({
+        status: 422,
+        code: 'offer_too_low',
+        detail: 'This offer is too low for the seller. Offers start at half the price.',
+      })
+    }
+    if (amountMinor > ASK) {
+      throw new ApiError({
+        status: 422,
+        code: 'offer_above_ask',
+        detail: 'That’s more than the price. Buy it now instead.',
+      })
+    }
+    const sent = offer(amountMinor, 'buyer', 'buyer')
+    // Below her hidden lowest price the server declines at once, and says only that.
+    const below = amountMinor < BUYER_LOWEST
+    const shown = below ? { ...sent, status: 'declined' as const, can_withdraw: false } : sent
+    const conversation: ConversationDto = {
+      id: `c-${listingId}`,
+      role: 'buyer',
+      listing: { id: listingId, title: 'Lady Dior Medium', ask: usd(ASK), photo_url: '' },
+      latest_offer: shown,
+      reservation: null,
+      updated_at: new Date().toISOString(),
+      messages: [
+        line(`You offered ${money(amountMinor)}.`, 'offer_event', { offer: shown, mine: true }),
+        ...(below ? [line('The seller didn’t accept this offer.', 'system')] : []),
+      ],
+    }
+    mine.set(listingId, conversation)
+    return structuredClone(conversation)
+  },
   async conversation(id) {
+    const own = [...mine.values()].find((each) => each.id === id)
+    if (own) return structuredClone(own)
     const { conversation } = current()
     if (id !== conversation.id) {
       throw new ApiError({ status: 404, code: 'not_found', detail: 'Not found.' })
@@ -166,6 +257,14 @@ export const placeholderOffers: OffersService = {
     return structuredClone(conversation)
   },
   async withdraw(offerId) {
+    const own = [...mine.values()].find((each) => each.latest_offer?.id === offerId)
+    if (own) {
+      const latest = own.latest_offer!
+      if (latest.status !== 'open') closed()
+      own.latest_offer = { ...latest, status: 'withdrawn', can_withdraw: false }
+      own.messages.push(line('You withdrew your offer.', 'offer_event', { mine: true }))
+      return structuredClone(own)
+    }
     latestOpen(offerId)
     close('withdrawn')
     const { conversation } = current()
