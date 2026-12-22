@@ -298,6 +298,37 @@ function MorePhotos({ submission, status }: Props) {
 
 function Declined({ submission, status }: Props) {
   const reasons = status.outcome?.reasons.map((reason) => reason.sentence) ?? []
+  // E55/E64: LegitApp's verdict, not our check's: before listing, or after "Authenticate now".
+  const legitApp = status.authentication?.first_check
+  if (legitApp?.status === 'failed') {
+    return (
+      <SellBagFrame
+        chapter={3}
+        actions={
+          <>
+            <Link to={routes.sell} className={secondary}>
+              Back to your desk
+            </Link>
+            <Link to={routes.concierge} className={linkStyle}>
+              Talk to the concierge
+            </Link>
+          </>
+        }
+      >
+        <StepHeading label="Authentication" title="It didn’t pass LegitApp’s authentication." />
+        <BagStrip submission={submission} status={status} />
+        <p className={cn(bodyText, 'mt-6')}>{status.outcome?.message ?? legitApp.message}</p>
+        {legitApp.reference && (
+          <p className="mt-3 text-[14px] text-ink/80 md:text-[13px]">
+            LegitApp case {legitApp.reference}
+          </p>
+        )}
+        <p className="mt-4 text-[14px] text-ink/80 md:text-[13px]">
+          The concierge can talk it through with you.
+        </p>
+      </SellBagFrame>
+    )
+  }
   return (
     <SellBagFrame
       chapter={3}

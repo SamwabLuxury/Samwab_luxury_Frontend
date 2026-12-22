@@ -143,6 +143,11 @@ export interface Authentication {
     message: string
     reference: string | null
   } | null
+  /**
+   * E64 (S15): her live bag, listed to be authenticated before shipping, may be sent to LegitApp
+   * now; it stays on sale meanwhile. Absent on servers before E64.
+   */
+  can_authenticate_now?: boolean
 }
 
 export interface SellStatus {
@@ -303,6 +308,8 @@ export interface SellService {
   list(id: string, request: ListRequest): Promise<SellStatus>
   /** S12: how she wants it authenticated (E55). */
   authenticate(id: string, route: AuthenticationRoute): Promise<SellStatus>
+  /** S15 "Authenticate now" (E64): send her live bag to LegitApp. */
+  authenticateNow(id: string): Promise<SellStatus>
 }
 
 // ---------- S13: where she is paid, and her card for the failed-sale fee (E58) ----------
@@ -453,6 +460,8 @@ export const apiSell: SellService = {
     }),
   authenticate: (id, route) =>
     apiRequest<SellStatus>(`${base(id)}authentication/`, { method: 'POST', body: { route } }),
+  authenticateNow: (id) =>
+    apiRequest<SellStatus>(`${base(id)}authenticate-now/`, { method: 'POST' }),
 }
 
 // ---------- the live camera's calls ----------

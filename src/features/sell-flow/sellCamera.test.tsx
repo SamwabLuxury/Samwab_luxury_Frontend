@@ -253,6 +253,23 @@ describe('her phone (S4 mobile)', () => {
     expect(screen.queryByLabelText('Your session code')).not.toBeInTheDocument()
   })
 
+  it('never counts the random check above its 20 seconds, whatever the clock’s tick', async () => {
+    const id = await newDraft()
+    await openPhone(id)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the front photo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, send it' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Next photo' }))
+    // The check arrives 0.9 s after the page's clock last ticked (as on a slow phone).
+    const real = Date.now.bind(Date)
+    const ahead = vi.spyOn(Date, 'now').mockImplementation(() => real() + 900)
+    await userEvent.click(await screen.findByRole('button', { name: 'Take the back photo' }))
+
+    const check = await screen.findByRole('region', { name: 'Random check' })
+    expect(check).toHaveTextContent(/0:(20|19)/)
+    expect(check).not.toHaveTextContent(/0:2[1-9]/)
+    ahead.mockRestore()
+  })
+
   it('asks for a random check with its countdown, before the next photo', async () => {
     const id = await newDraft()
     await openPhone(id)
@@ -265,6 +282,7 @@ describe('her phone (S4 mobile)', () => {
     expect(check).toHaveTextContent('Random check · 1 of 2')
     expect(check).toHaveTextContent(PLACEHOLDER_POSES[0]!)
     expect(check).toHaveTextContent(/0:(20|19)/)
+    expect(check).not.toHaveTextContent(/0:2[1-9]/)
     expect(check).toHaveTextContent(/photos can’t be prepared in advance/)
 
     await userEvent.click(screen.getByRole('button', { name: 'Take the random check' }))
