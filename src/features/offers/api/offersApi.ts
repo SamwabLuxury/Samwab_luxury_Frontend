@@ -46,6 +46,10 @@ export interface ConversationDto {
 
 export interface OffersService {
   conversation(id: string, signal?: AbortSignal): Promise<ConversationDto>
+  /** F34: her conversation about this listing, as its buyer (E67), or null. */
+  mineOn(listingId: string, signal?: AbortSignal): Promise<ConversationDto | null>
+  /** F34: a buyer's offer (E44); answers her conversation with the seller. */
+  make(listingId: string, amountMinor: number, idempotencyKey: string): Promise<ConversationDto>
   accept(offerId: string): Promise<ConversationDto>
   counter(offerId: string, amountMinor: number): Promise<ConversationDto>
   decline(offerId: string): Promise<ConversationDto>
@@ -63,6 +67,19 @@ export const apiOffers: OffersService = {
   conversation: (id, signal) =>
     apiRequest<ConversationDto>(`/api/v1/conversations/${encodeURIComponent(id)}/messages/`, {
       ...(signal ? { signal } : {}),
+    }),
+  async mineOn(listingId, signal) {
+    const all = await apiRequest<ConversationDto[]>(
+      `/api/v1/conversations/?listing=${encodeURIComponent(listingId)}`,
+      signal ? { signal } : {},
+    )
+    return all.find((each) => each.role === 'buyer') ?? null
+  },
+  make: (listingId, amountMinor, idempotencyKey) =>
+    apiRequest<ConversationDto>(`/api/v1/listings/${encodeURIComponent(listingId)}/offers/`, {
+      method: 'POST',
+      body: { amount_minor: amountMinor },
+      idempotencyKey,
     }),
   accept: (offerId) => answer(offerId, 'accept'),
   counter: (offerId, amountMinor) => answer(offerId, 'counter', { amount_minor: amountMinor }),
