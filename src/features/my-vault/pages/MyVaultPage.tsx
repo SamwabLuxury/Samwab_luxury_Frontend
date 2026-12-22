@@ -47,12 +47,18 @@ export function MyVaultPage() {
             {intro}
           </p>
         </div>
-        <Link
-          to={routes.sell}
-          className={buttonStyles({ variant: 'outline', size: 'sm', className: 'h-9' })}
-        >
-          Sell a piece
-        </Link>
+        <div className="flex items-center gap-5">
+          {/* F35: on phones the account menu isn't shown, so the offers page is reached here. */}
+          <Link to={routes.messages} className="text-[12px] text-ink underline underline-offset-4">
+            Offers and messages
+          </Link>
+          <Link
+            to={routes.sell}
+            className={buttonStyles({ variant: 'outline', size: 'sm', className: 'h-9' })}
+          >
+            Sell a piece
+          </Link>
+        </div>
       </div>
 
       {status === 'error' && (

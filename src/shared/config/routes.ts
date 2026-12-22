@@ -50,6 +50,8 @@ export const routes = {
   /** Book her own courier, then see the hand-over (Figma 08b). */
   orderCourier: '/orders/:orderId/courier',
   myVault: '/my-vault',
+  /** Every offer she's in, as buyer and seller (F35). */
+  messages: '/messages',
   /** One offer conversation (F33); the offer emails link here (E44). */
   conversation: '/messages/:conversationId',
   /** Figma 06/07: her profile, editing it, and sign-in and security (with ?step=…). */

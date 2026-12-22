@@ -7,7 +7,8 @@ import {
   useSession,
   VerifyEmailStep,
 } from '@/features/account'
-import { useBag } from '@/features/bag'
+import { atAgreedPrices, useBag } from '@/features/bag'
+import { useAcceptedOffers } from '@/features/offers'
 import { getListing, type Product } from '@/features/catalog'
 import { acceptAll, CHECKOUT_KINDS, pendingDocuments, useLegalDocuments } from '@/features/legal'
 import { ApiError, isApiError, useQuery } from '@/shared/api'
@@ -93,12 +94,14 @@ async function findUnavailable(items: readonly Product[]): Promise<Product[]> {
 
 /**
  * Checkout against the API (reference, section 8): a verified email, a delivery address, the
- * terms when published, then one order for the whole bag. Placing it holds every piece for 15
- * minutes and opens Stripe's card form; the order page then waits for the payment to land.
+ * terms when published, then one order for the whole bag. Placing it holds every piece for 10
+ * minutes (E68) and opens Stripe's card form; the order page then waits for the payment to land.
  */
 export function ApiCheckoutPage() {
   const { user, refresh } = useSession()
   const bag = useBag()
+  // F35: a piece bought at an accepted offer is shown (and charged, E44) at the agreed price.
+  const agreed = atAgreedPrices(bag.items, useAcceptedOffers())
   const { reload } = useOrders()
   const navigate = useNavigate()
   const legal = useLegalDocuments()
@@ -257,15 +260,15 @@ export function ApiCheckoutPage() {
   }
 
   const order = pending?.order
-  const items = order?.items ?? bag.items
+  const items = order?.items ?? agreed.items
   const totals: OrderTotals = order?.totals ?? {
-    pieces: bag.subtotal,
+    pieces: agreed.subtotal,
     tax: null,
     taxLabel: needsAddress
       ? 'Sales tax · worked out from your address'
       : 'Sales tax · worked out at the vault',
     delivery: 0,
-    dueNow: bag.subtotal,
+    dueNow: agreed.subtotal,
   }
 
   return (
@@ -387,6 +390,7 @@ export function ApiCheckoutPage() {
           <OrderSummaryPanel
             items={items}
             totals={totals}
+            listedAt={agreed.listedAt}
             deliveryLabel={deliveryLine(choice)}
             action={
               pending ? (

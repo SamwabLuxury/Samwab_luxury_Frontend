@@ -124,8 +124,9 @@ export function settlePlaceholderOffer(
 }
 
 function current() {
-  if (!state) resetPlaceholderOffers()
-  return state!
+  // First use: the sample conversation only. Her own offers (`mine`) are kept.
+  state ??= { view: 'seller', conversation: fresh('seller', 'buyer_offer') }
+  return state
 }
 
 function closed(): never {
@@ -156,6 +157,12 @@ const money = (amount: number) =>
   `$${(amount / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
 
 export const placeholderOffers: OffersService = {
+  async mine() {
+    const all = [...mine.values(), current().conversation]
+    return structuredClone(all)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      .map((each) => ({ ...each, messages: [] }))
+  },
   async mineOn(listingId) {
     const found = mine.get(listingId)
     return found ? structuredClone(found) : null
