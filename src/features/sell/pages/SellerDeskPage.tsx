@@ -1,48 +1,76 @@
-import { withName } from '@/shared/lib/text'
 import { useState } from 'react'
-import { Link } from '@/shared/router'
 import { useSession } from '@/features/account'
-import { holdings, OfferDrawer, type Holding } from '@/features/my-vault'
-import { routes } from '@/shared/config'
 import { BagsInProgress } from '@/features/sell-flow'
+import { paths, routes } from '@/shared/config'
 import { formatPrice } from '@/shared/lib/formatPrice'
-import { buttonStyles, Media, Section, TextButton, TextLink } from '@/shared/ui'
+import { withName } from '@/shared/lib/text'
+import { Link } from '@/shared/router'
+import { buttonStyles, Media, Section, TextLink } from '@/shared/ui'
+import type { DeskListing, DeskListingStatus } from '../api/deskApi'
+import { useDeskListings, useDeskSummary } from '../model/useDesk'
 
 const head = 'pb-2 text-left text-[9px] font-medium tracking-[0.16em] text-muted uppercase'
+
+const STATUS: Record<DeskListingStatus, string> = {
+  live: 'On sale',
+  matched: 'On sale · a buyer is paying',
+  sold: 'Sold',
+  withdrawn: 'Taken down',
+  expired: 'Ended',
+}
 
 function greeting(hour: number) {
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 }
 
-/** Seller desk overview: what's listed, what needs a decision, what's coming in. */
+function day(iso: string) {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  })
+}
+
+/**
+ * Seller desk overview (F32, backend E65): her listings on real data, what needs her answer, and
+ * her bags still in the sell flow. Answering an offer from here comes with its own screen.
+ */
 export function SellerDeskPage() {
   const { user } = useSession()
   const [now] = useState(() => new Date())
-  const [reviewing, setReviewing] = useState<Holding>()
+  const listings = useDeskListings()
+  const summary = useDeskSummary()
+  const mine = listings.data ?? []
 
-  const listed = holdings.filter((holding) => holding.status === 'selling')
-  const unlisted = holdings.filter((holding) => holding.status === 'in-vault')
-  const withOffer = listed.find((holding) => holding.offer)
+  const onSale = mine.filter((each) => each.status === 'live' || each.status === 'matched')
+  const waiting = mine
+    .filter((each) => each.bestOffer)
+    .sort((a, b) => a.bestOffer!.expiresAt.localeCompare(b.bestOffer!.expiresAt))
+  const [soonest] = waiting
+  const sold = summary.data?.sold ?? mine.filter((each) => each.status === 'sold').length
+  const offers = summary.data?.openOffers ?? waiting.reduce((sum, e) => sum + e.openOffers, 0)
 
   const counters = [
     {
-      value: String(listed.length),
-      label: 'Listed',
+      value: String(summary.data?.live ?? onSale.length),
+      label: 'On sale',
       note:
-        listed
-          .map(
-            (h) =>
-              `${h.product.name.split(' ')[0]}, ${h.statusNote.split(' · ').at(-1)?.replace('in ', '')}`,
-          )
-          .join(' · ') || 'Nothing listed',
+        onSale
+          .slice(0, 2)
+          .map((each) => each.title)
+          .join(' · ') || 'Nothing on sale yet',
     },
     {
-      value: withOffer ? '1' : '0',
-      label: 'Offer waiting',
-      note: withOffer ? `Decide by ${withOffer.offer?.openUntil.split(',')[0]}` : 'No offers yet',
+      value: String(offers),
+      label: offers === 1 ? 'Offer waiting' : 'Offers waiting',
+      note: soonest?.bestOffer ? `Answer by ${day(soonest.bestOffer.expiresAt)}` : 'No offers yet',
     },
-    { value: '0', label: 'In intake', note: 'Nothing on its way' },
-    { value: 'TBD', label: 'Next payout', note: 'After a sale completes' },
+    {
+      value: String(sold),
+      label: 'Sold',
+      note: sold > 0 ? 'Paid after the buyer’s return window' : 'Nothing sold yet',
+    },
+    { value: '—', label: 'Next payout', note: 'After a sale completes' },
   ]
 
   return (
@@ -50,7 +78,7 @@ export function SellerDeskPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] tracking-[0.16em] text-muted uppercase">
-            {now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
           <h1 className="mt-2 font-serif text-5xl font-normal tracking-tight">
             {withName(greeting(now.getHours()), user?.firstName)}.
@@ -71,30 +99,35 @@ export function SellerDeskPage() {
         ))}
       </ul>
 
-      {withOffer?.offer && (
-        <div className="mt-5 flex flex-wrap items-center gap-4 rounded-[2px] bg-sand/80 px-4 py-3">
-          <Media asset={withOffer.product.image} className="size-10 shrink-0" />
-          <p className="flex-1 text-[11px]">
-            <span className="block text-xs text-ink">
-              Needs you · an offer on {withOffer.product.name}
-            </span>
-            <span className="block text-muted">
-              {formatPrice(withOffer.offer.amount)} from a vetted dealer. Listed at{' '}
-              {formatPrice(withOffer.offer.listedAt)}. Open until {withOffer.offer.openUntil}.
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={() => setReviewing(withOffer)}
-            className={buttonStyles({ variant: 'outline', size: 'sm', className: 'h-9' })}
+      <div id="offers">
+        {waiting.map((each) => (
+          <div
+            key={each.id}
+            className="mt-5 flex flex-wrap items-center gap-4 rounded-[2px] bg-sand/80 px-4 py-3"
           >
-            Review offer
-          </button>
-        </div>
-      )}
+            {each.image && <Media asset={each.image} className="size-10 shrink-0" />}
+            <p className="flex-1 text-[11px]">
+              <span className="block text-xs text-ink">
+                Needs you · {each.openOffers === 1 ? 'an offer' : `${each.openOffers} offers`} on{' '}
+                {each.title}
+              </span>
+              <span className="block text-muted">
+                {each.openOffers === 1 ? '' : 'Best '}
+                {formatPrice(each.bestOffer!.amount)} from a buyer. Listed at{' '}
+                {formatPrice(each.price)}. Open until {day(each.bestOffer!.expiresAt)}. We’ve
+                emailed you about it.
+              </span>
+            </p>
+          </div>
+        ))}
+      </div>
 
-      <div className="mt-6 overflow-x-auto">
-        <table id="listings" className="w-full text-[11px]">
+      <div className="relative mt-6 overflow-x-auto">
+        <table
+          id="listings"
+          className="w-full min-w-[640px] text-[11px]"
+          aria-label="Your listings"
+        >
           <thead className="border-b border-ink/40">
             <tr>
               <th className={head}>Piece</th>
@@ -108,53 +141,66 @@ export function SellerDeskPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {listed.map((holding) => (
-              <tr key={holding.product.id}>
-                <PieceCell holding={holding} />
-                <td>Listed</td>
-                <td>{holding.statusNote.split(' · ').at(-1)?.replace('in ', '')}</td>
-                <td className="font-mono">
-                  {formatPrice(holding.offer?.listedAt ?? holding.product.price)}
+            {mine.map((each) => (
+              <tr key={each.id}>
+                <PieceCell listing={each} />
+                <td>
+                  {STATUS[each.status]}
+                  {each.authenticated && (
+                    <span className="block text-[10px] text-muted">Authenticated</span>
+                  )}
                 </td>
-                <td>{holding.offer ? 1 : 0}</td>
-                <td className="text-right">
-                  <TextButton onClick={() => setReviewing(holding)}>Review offer</TextButton>
+                <td>
+                  {each.dropNumber ? `Drop ${String(each.dropNumber).padStart(2, '0')}` : '—'}
                 </td>
-              </tr>
-            ))}
-            {unlisted.map((holding) => (
-              <tr key={holding.product.id}>
-                <PieceCell holding={holding} />
-                <td>In Vault 1 · not listed</td>
-                <td>—</td>
-                <td>—</td>
-                <td>—</td>
+                <td className="font-mono">{formatPrice(each.price)}</td>
+                <td>{each.takesOffers ? each.openOffers : 'Off'}</td>
                 <td className="text-right">
-                  <TextLink to={routes.sellNew}>List it</TextLink>
+                  {(each.status === 'live' || each.status === 'matched') && (
+                    <TextLink
+                      to={paths.piece(each.id)}
+                      aria-label={`See ${each.title} as buyers do`}
+                    >
+                      See it
+                    </TextLink>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {listings.data && mine.length === 0 && (
+          <p className="border-b border-line py-6 text-[13px] text-muted">
+            Nothing listed yet. Bags you list appear here, with their offers.
+          </p>
+        )}
+        {listings.status === 'error' && (
+          <p role="alert" className="border-b border-line py-6 text-[13px] text-ink">
+            We couldn’t load your listings. Refresh the page to try again.
+          </p>
+        )}
       </div>
 
       <BagsInProgress />
-
-      {reviewing && <OfferDrawer holding={reviewing} onClose={() => setReviewing(undefined)} />}
     </Section>
   )
 }
 
-function PieceCell({ holding }: { holding: Holding }) {
-  const { product } = holding
+function PieceCell({ listing }: { listing: DeskListing }) {
   return (
     <td className="py-3">
       <div className="flex items-center gap-3">
-        <Media asset={product.image} className="size-9 shrink-0" />
+        {listing.image ? (
+          <Media asset={listing.image} className="size-9 shrink-0" />
+        ) : (
+          <span aria-hidden className="size-9 shrink-0 bg-sand" />
+        )}
         <span>
-          <span className="block font-serif text-base text-ink">{product.name}</span>
+          <span className="block font-serif text-base text-ink">{listing.title}</span>
           <span className="block font-mono text-[9px] text-muted">
-            Nº {product.passportNumber} · {product.designer} · {product.year}
+            {[listing.passportNumber && `Nº ${listing.passportNumber}`, listing.brand]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </span>
       </div>

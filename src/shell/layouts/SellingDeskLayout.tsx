@@ -1,17 +1,21 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from '@/shared/router'
 import { AccountMenu } from '@/features/account'
+import { useDeskSummary } from '@/features/sell'
 import { useBag } from '@/features/bag'
 import { routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Container, Wordmark } from '@/shared/ui'
 import { ConciergeDrawer } from './components/ConciergeDrawer'
 
-/** Seller sections. Only "Send a piece in" is designed so far; the rest open My Vault for now. */
+/**
+ * Seller sections. Overview, Listings and Offers are parts of the desk (F32: real data); Payouts
+ * still opens My Vault.
+ */
 const deskNavigation = [
   { label: 'Overview', to: routes.sell, end: true },
   { label: 'Listings', to: `${routes.sell}#listings`, end: true },
-  { label: 'Offers (1)', to: `${routes.myVault}#offers`, end: true },
+  { label: 'Offers', to: `${routes.sell}#offers`, end: true },
   { label: 'Payouts', to: `${routes.myVault}#payouts`, end: true },
   { label: 'Send a piece in', to: routes.sellNew, end: false },
 ] as const
@@ -22,6 +26,8 @@ const SELLING_A_BAG = [routes.sellNew, '/sell/bags/']
 /** Chrome for the selling desk: dark header, seller navigation, no shop menu or footer. */
 export function SellingDeskLayout({ children }: { children: ReactNode }) {
   const { count } = useBag()
+  // F32: buyers' offers waiting for her answer (E65), shown as "Offers (n)".
+  const offers = useDeskSummary().data?.openOffers ?? 0
   const { pathname, hash } = useLocation()
   const isActive = (item: (typeof deskNavigation)[number]) =>
     item.end
@@ -55,7 +61,7 @@ export function SellingDeskLayout({ children }: { children: ReactNode }) {
                         : 'border-transparent text-cream/80 hover:text-cream',
                     )}
                   >
-                    {item.label}
+                    {item.label === 'Offers' && offers > 0 ? `Offers (${offers})` : item.label}
                   </Link>
                 </li>
               ))}
