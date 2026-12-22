@@ -41,6 +41,7 @@ export const testRoutes: readonly (ScreenRoute | RedirectRoute)[] = [
   { path: routes.track, frame: 'site', Screen: screens.TrackScreen },
   { path: routes.myVault, frame: 'site', Screen: screens.MyVaultScreen },
   { path: routes.profile, frame: 'site', Screen: screens.ProfileScreen },
+  { path: routes.conversation, frame: 'site', Screen: screens.ConversationScreen },
   { path: routes.profileEdit, frame: 'site', Screen: screens.EditProfileScreen },
   { path: routes.profileSecurity, frame: 'site', Screen: screens.SecurityScreen },
   { path: routes.account, frame: 'site', Screen: screens.AccountScreen },

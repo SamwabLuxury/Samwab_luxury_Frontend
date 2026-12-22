@@ -42,7 +42,10 @@ describe('the selling desk on real data (E65, F32)', () => {
   it('shows her listings, the offer waiting for her and the count in the menu', async () => {
     const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toISOString()
     setPlaceholderDesk([
-      listing({ openOffers: 2, bestOffer: { amount: 4500, expiresAt: inTwoDays } }),
+      listing({
+        openOffers: 2,
+        bestOffer: { amount: 4500, expiresAt: inTwoDays, conversationId: 'c-9' },
+      }),
       listing({ id: 'l-2', title: 'Hermès Constance 24', brand: 'Hermès', status: 'sold' }),
       listing({ id: 'l-3', title: 'Dior Saddle', brand: 'Dior', status: 'withdrawn' }),
     ])
@@ -63,7 +66,10 @@ describe('the selling desk on real data (E65, F32)', () => {
       within(table).getByRole('link', { name: 'See Chanel Classic Flap as buyers do' }),
     ).toHaveAttribute('href', '/piece/l-1')
     expect(screen.getByText('Offers waiting')).toBeInTheDocument()
-    expect(screen.queryByText('Review offer')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Answer the offer' })).toHaveAttribute(
+      'href',
+      '/messages/c-9',
+    )
   })
 
   it('says when nothing is listed, with no offers in the menu', async () => {
@@ -121,6 +127,7 @@ describe('the desk API (E65)', () => {
                 open_offers: 1,
                 best_offer: {
                   id: 'o-1',
+                  conversation_id: 'c-1',
                   amount: { amount: 450000, currency: 'USD' },
                   expires_at: '2026-12-24T10:00:00Z',
                 },
@@ -138,7 +145,7 @@ describe('the desk API (E65)', () => {
     expect(one).toMatchObject({
       id: 'l-9',
       price: 4900,
-      bestOffer: { amount: 4500, expiresAt: '2026-12-24T10:00:00Z' },
+      bestOffer: { amount: 4500, expiresAt: '2026-12-24T10:00:00Z', conversationId: 'c-1' },
       dropNumber: 4,
       authenticated: true,
       passportNumber: null,
