@@ -861,9 +861,9 @@ describe('utility pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument()
   })
 
-  it('shows service status', () => {
+  it('shows service status, as the server checked it (F36)', async () => {
     renderAt('/status')
-    expect(screen.getByText('5/5')).toBeInTheDocument()
+    expect(await screen.findByText('4/4')).toBeInTheDocument()
   })
 
   it('opens the concierge drawer over the current page', async () => {

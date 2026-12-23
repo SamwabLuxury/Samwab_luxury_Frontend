@@ -4,6 +4,7 @@
  * derived from their catalogue data so every piece page renders fully.
  */
 import type { Product } from '@/features/catalog'
+import { findDropOf } from '@/features/drops'
 import type { ComparableSale, GalleryShot, PieceDetails, PricingBreakdown } from '../types'
 
 const gallery = (product: Product, captions: readonly string[]): GalleryShot[] => {
@@ -198,9 +199,25 @@ const authored: Record<string, (product: Product) => PieceDetails> = {
 
 /** Everything the piece page shows about a piece beyond its catalogue card. */
 export function getPieceDetails(product: Product): PieceDetails {
-  const details = (authored[product.id] ?? deriveDetails)(product)
+  const details = { ...(authored[product.id] ?? deriveDetails)(product), ...sampleDrop(product) }
   // Placeholder mode (F34): the seller's Lady Dior takes offers, from half its price.
   return product.id === 'lady-dior-medium'
     ? { ...details, offers: { minimum: Math.ceil(product.price / 2), reserved: false } }
     : details
+}
+
+/** F36: a sample drop's lots point to the lots either side, round the drop, as the API does. */
+function sampleDrop(product: Product): Pick<PieceDetails, 'drop'> {
+  const drop = findDropOf(product.id)
+  if (!drop || drop.pieces.length < 2) return {}
+  const at = drop.pieces.findIndex((piece) => piece.id === product.id)
+  const count = drop.pieces.length
+  return {
+    drop: {
+      number: drop.number,
+      name: drop.title,
+      previous: drop.pieces[(at - 1 + count) % count]!.id,
+      next: drop.pieces[(at + 1) % count]!.id,
+    },
+  }
 }

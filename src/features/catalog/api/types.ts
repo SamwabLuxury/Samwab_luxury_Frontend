@@ -128,6 +128,23 @@ export interface ListingDetailDto extends ListingDto {
    * (half the asking price) and whether an accepted offer holds it. Never her lowest price.
    */
   offers?: { accepted: boolean; minimum: Money | null; reserved: boolean }
+  /** E69: the rules its materials carry (exotic, CITES, US only); null when none does. */
+  material_notice?: {
+    materials: string[]
+    exotic: boolean
+    cites_listed: boolean
+    domestic_only: boolean
+    notes: string[]
+  } | null
+  /** E69: its drop and lot, and the lots either side, round the drop; null outside a drop. */
+  drop?: {
+    number: number
+    name: string
+    lot_number: number
+    lot_count: number
+    previous_lot: string | null
+    next_lot: string | null
+  } | null
 }
 
 /** A lot in a drop: a listing with its number in the drop. */

@@ -13,7 +13,8 @@ import { HeldNotice } from './HeldNotice'
 interface PieceSummaryProps {
   product: Product
   details: PieceDetails
-  drop: Drop | undefined
+  /** Its drop; `opensAt` only when known (the sample drops have it, the API doesn't say). */
+  drop: (Pick<Drop, 'number'> & { opensAt?: string | undefined }) | undefined
   inBag: boolean
   onAddToBag: () => void
   /** F34: opens the offer panel; absent when the piece takes no offers. */
@@ -62,7 +63,9 @@ export function PieceSummary({
       )}
       <p className="mt-3 text-[13px] tracking-[0.12em] text-muted uppercase md:mt-2 md:text-[10px]">
         {drop
-          ? `From ${formatDropLabel(drop)} · presented live ${formatDropTime(new Date(drop.opensAt), 'short')}`
+          ? drop.opensAt
+            ? `From ${formatDropLabel(drop)} · presented live ${formatDropTime(new Date(drop.opensAt), 'short')}`
+            : `From ${formatDropLabel(drop)}`
           : product.provenance}
       </p>
 
