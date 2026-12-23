@@ -107,11 +107,3 @@ export const policies = [
   },
   { title: 'Cookie notice', body: 'The cookies we use and how to turn them off.' },
 ] as const
-
-export const services = [
-  'Shop and piece pages',
-  'Checkout, United States',
-  'Passports and Verify',
-  'Payments',
-  'Concierge on WhatsApp',
-] as const

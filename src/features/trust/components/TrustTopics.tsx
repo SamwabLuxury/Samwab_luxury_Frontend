@@ -191,7 +191,7 @@ export function ChannelsTopic() {
       </ul>
       <div className="mt-8 flex flex-col gap-5 rounded-[3px] bg-espresso p-6 text-cream md:flex-row md:items-center md:justify-between">
         <div>
-          <Eyebrow>How to spot a fake seller</Eyebrow>
+          <Eyebrow>How to spot a look-alike</Eyebrow>
           <ul className="mt-3 space-y-1 text-[11px] text-cream/85">
             <li>· A passport that opens anywhere but samwabluxury.com isn’t ours.</li>
             <li>· We never ask for your password or a security code in a message.</li>
@@ -199,7 +199,7 @@ export function ChannelsTopic() {
           </ul>
         </div>
         <Link to={routes.concierge} className={buttonStyles({ variant: 'light', size: 'sm' })}>
-          Report a fake seller
+          Report a look-alike
         </Link>
       </div>
     </Section>

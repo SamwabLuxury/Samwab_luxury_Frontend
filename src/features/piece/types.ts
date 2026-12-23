@@ -81,4 +81,6 @@ export interface PieceDetails {
   size?: SizeGuide
   /** Shipping or legal restriction shown as a bar under the header (exotic materials). */
   notice?: string
+  /** F36 (E69): its drop, and the lots either side for the page's arrows. */
+  drop?: { number: number; name: string; previous: string | null; next: string | null }
 }

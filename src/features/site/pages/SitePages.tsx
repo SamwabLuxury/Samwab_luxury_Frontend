@@ -17,7 +17,13 @@ import {
   TextInput,
   TextLink,
 } from '@/shared/ui'
-import { journalArticles, policies, services, vaultPage } from '../data/site.content'
+import { journalArticles, policies, vaultPage } from '../data/site.content'
+import {
+  checkedServices,
+  serviceState,
+  useSiteStatus,
+  type ServiceState,
+} from '../model/siteStatus'
 
 /** The Vault: where every piece waits. */
 export function VaultPage() {
@@ -227,26 +233,61 @@ export function JoinListPage() {
   )
 }
 
+const stateWords: Record<ServiceState, string> = {
+  working: 'Working',
+  down: 'Down',
+  not_set_up: 'Not set up yet',
+  not_answering: 'Not answering',
+  checking: 'Checking…',
+}
+
+/** F36 (E69): what is actually working, checked by the server at most once a minute. */
 export function StatusPage() {
-  const [updated] = useState(() =>
-    new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
-  )
+  const query = useSiteStatus()
+  const failed = query.status === 'error'
+  const rows = checkedServices.map((service) => ({
+    name: service.name,
+    state: serviceState(service.needs, query.data, failed),
+  }))
+  const working = rows.filter((row) => row.state === 'working').length
+  const checked = query.data
+    ? new Date(query.data.checked_at).toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : null
   return (
     <>
       <section className="bg-espresso py-16 text-center text-cream">
         <p className="font-serif text-7xl leading-none text-gold">
-          {services.length}/{services.length}
+          {query.data || failed ? `${working}/${rows.length}` : '…'}
         </p>
-        <p className="mt-2 font-mono text-[10px] text-cream/70">
-          services working · updated {updated}
+        <p role="status" className="mt-2 font-mono text-[10px] text-cream/70">
+          {failed
+            ? 'Our server isn’t answering right now'
+            : checked
+              ? `services working · checked ${checked}`
+              : 'Checking…'}
         </p>
       </section>
       <Section>
         <ul className="mx-auto max-w-3xl divide-y divide-line border-y border-line text-xs">
-          {services.map((service) => (
-            <li key={service} className="flex justify-between py-3.5">
-              <span className="text-ink">{service}</span>
-              <span className="text-muted">Working</span>
+          {rows.map((row) => (
+            <li key={row.name} className="flex justify-between py-3.5">
+              <span className="text-ink">{row.name}</span>
+              <span
+                className={
+                  row.state === 'working' || row.state === 'checking' ? 'text-muted' : 'text-ink'
+                }
+              >
+                {row.state === 'down' || row.state === 'not_answering' ? (
+                  <span
+                    aria-hidden
+                    className="mr-2 inline-block size-1.5 rounded-full bg-danger align-middle"
+                  />
+                ) : null}
+                {stateWords[row.state]}
+              </span>
             </li>
           ))}
         </ul>
