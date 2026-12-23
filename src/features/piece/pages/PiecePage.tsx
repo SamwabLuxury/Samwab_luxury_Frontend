@@ -83,7 +83,13 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
   const saved = inBrowser && bag.saved.some((item) => item.id === product.id)
   const [sheet, setSheet] = useState<'description' | 'size' | null>(null)
   const [shared, setShared] = useState(false)
-  const drop = findDropOf(product.id)
+  // F36: the drop the API names (E69). Only the sample drops know when they open.
+  const sample = findDropOf(product.id)
+  const drop = details.drop
+    ? { number: details.drop.number, title: details.drop.name, opensAt: sample?.opensAt }
+    : sample
+      ? { number: sample.number, title: sample.title, opensAt: sample.opensAt }
+      : undefined
   const verifiedOnArrival = product.keeper === 'partner'
   const hasMarks = details.marks.length > 0
   const hasPricing =
@@ -165,6 +171,19 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
             </ol>
           </nav>
           <div className="flex gap-5">
+            {details.drop?.previous && details.drop.next && (
+              <nav aria-label="Other lots" className="flex gap-4 border-r border-line pr-5">
+                <TextLink
+                  to={paths.piece(details.drop.previous)}
+                  className="text-[10px] no-underline"
+                >
+                  ‹ Previous lot
+                </TextLink>
+                <TextLink to={paths.piece(details.drop.next)} className="text-[10px] no-underline">
+                  Next lot ›
+                </TextLink>
+              </nav>
+            )}
             <TextButton className="text-[10px]" onClick={() => void share()}>
               {shared ? 'Link copied' : 'Share'}
             </TextButton>

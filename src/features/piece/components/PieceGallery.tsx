@@ -27,6 +27,18 @@ interface PieceGalleryProps {
  * "1 / 14 · Look closer". Computers: a thumbnail rail beside the photo, with a magnifier. Both
  * open "Look closer", every photo full screen with what to look at in it.
  */
+/** F36 (Figma 03): the photos can't show everything, so say how to see more. */
+function MorePhotos({ count, className }: { count: number; className?: string }) {
+  return (
+    <p className={className}>
+      {count === 1 ? '1 photo' : `${count} photos`} ·{' '}
+      <Link to={routes.concierge} className="text-ink underline underline-offset-4">
+        Ask for more on WhatsApp
+      </Link>
+    </p>
+  )
+}
+
 export function PieceGallery({ title, name, shots, actions }: PieceGalleryProps) {
   const [active, setActive] = useState(0)
   const [viewing, setViewing] = useState(false)
@@ -74,6 +86,14 @@ export function PieceGallery({ title, name, shots, actions }: PieceGalleryProps)
           </span>
           <span aria-hidden>·</span> Look closer
         </button>
+        {/* The pill beside it already counts the photos. */}
+        <Link
+          to={routes.concierge}
+          aria-label="Ask for more photos on WhatsApp"
+          className="absolute right-4 bottom-9 flex min-h-11 items-center rounded-full bg-cream/95 px-4 text-[13px] text-ink"
+        >
+          Ask for more
+        </Link>
       </div>
 
       {/* Computers */}
@@ -120,6 +140,7 @@ export function PieceGallery({ title, name, shots, actions }: PieceGalleryProps)
             {shot.caption} · Look closer
           </span>
         </button>
+        <MorePhotos count={shots.length} className="col-start-2 text-[11px] text-muted" />
       </div>
 
       {viewing && (
@@ -235,7 +256,7 @@ function LookCloser({ title, shots, active, onSelect, onClose }: LookCloserProps
             to={routes.concierge}
             className="ml-auto flex min-h-11 items-center gap-1 text-[15px] text-ink md:text-xs"
           >
-            Ask on WhatsApp <ChevronRightIcon aria-hidden className="size-4" />
+            Need another angle? Ask on WhatsApp <ChevronRightIcon aria-hidden className="size-4" />
           </Link>
         </div>
       </aside>

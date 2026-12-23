@@ -45,3 +45,39 @@ describe('toPieceDetails', () => {
     expect(details.marks).toEqual([])
   })
 })
+
+describe('drop and materials from the API (F36, E69)', () => {
+  it('gives the lot, its drop, the lots either side and the notice', () => {
+    const listing = {
+      ...kellyListing,
+      drop: {
+        number: 3,
+        name: 'Everyday Classics',
+        lot_number: 1,
+        lot_count: 8,
+        previous_lot: 'l8',
+        next_lot: 'l2',
+      },
+      material_notice: {
+        materials: ['Crocodile'],
+        exotic: true,
+        cites_listed: true,
+        domestic_only: false,
+        notes: [],
+      },
+    }
+    const details = toPieceDetails(listing, toProduct(listing))
+    expect(details.lot).toEqual({ number: 1, of: 8 })
+    expect(details.drop).toEqual({
+      number: 3,
+      name: 'Everyday Classics',
+      previous: 'l8',
+      next: 'l2',
+    })
+    expect(details.notice).toMatch(/^Exotic leather: Crocodile\./)
+
+    const plain = toPieceDetails(kellyListing, toProduct(kellyListing))
+    expect(plain.drop).toBeUndefined()
+    expect(plain.notice).toBeUndefined()
+  })
+})

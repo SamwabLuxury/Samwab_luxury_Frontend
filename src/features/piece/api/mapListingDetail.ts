@@ -100,6 +100,18 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
     pricing: pricingFrom(listing),
     specs: piece.lot_record,
     ...optional('size', sizeGuideFrom(piece.size_label, piece.attributes)),
+    ...optional('notice', materialNotice(listing.material_notice)),
+    ...(listing.drop
+      ? {
+          lot: { number: listing.drop.lot_number, of: listing.drop.lot_count },
+          drop: {
+            number: listing.drop.number,
+            name: listing.drop.name,
+            previous: listing.drop.previous_lot,
+            next: listing.drop.next_lot,
+          },
+        }
+      : {}),
     ...optional(
       'offers',
       listing.offers?.accepted && listing.offers.minimum
@@ -107,6 +119,19 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
         : undefined,
     ),
   }
+}
+
+/** F36: the notice bar's words for a listing's materials (E69); none for ordinary ones. */
+export function materialNotice(notice: ListingDetailDto['material_notice']): string | undefined {
+  if (!notice || notice.materials.length === 0) return undefined
+  const named = notice.materials.join(', ')
+  const what = notice.exotic ? `Exotic leather: ${named}.` : `${named}.`
+  const where = notice.cites_listed
+    ? ' Ships within the United States only: CITES trade rules stop it crossing borders.'
+    : notice.domestic_only
+      ? ' Ships within the United States only.'
+      : ''
+  return [what + where, ...notice.notes].join(' ')
 }
 
 function optional<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
