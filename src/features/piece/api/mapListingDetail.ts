@@ -107,6 +107,7 @@ export function toPieceDetails(listing: ListingDetailDto, product: Product): Pie
           drop: {
             number: listing.drop.number,
             name: listing.drop.name,
+            ...(listing.drop.opens_at ? { opensAt: listing.drop.opens_at } : {}),
             previous: listing.drop.previous_lot,
             next: listing.drop.next_lot,
           },

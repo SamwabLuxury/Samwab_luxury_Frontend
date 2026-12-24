@@ -83,10 +83,14 @@ function PieceView({ product, details, record, related }: LoadedPiece) {
   const saved = inBrowser && bag.saved.some((item) => item.id === product.id)
   const [sheet, setSheet] = useState<'description' | 'size' | null>(null)
   const [shared, setShared] = useState(false)
-  // F36: the drop the API names (E69). Only the sample drops know when they open.
+  // F36: the drop the API names (E69), with when it opens (E70); else a sample drop.
   const sample = findDropOf(product.id)
   const drop = details.drop
-    ? { number: details.drop.number, title: details.drop.name, opensAt: sample?.opensAt }
+    ? {
+        number: details.drop.number,
+        title: details.drop.name,
+        opensAt: details.drop.opensAt ?? sample?.opensAt,
+      }
     : sample
       ? { number: sample.number, title: sample.title, opensAt: sample.opensAt }
       : undefined

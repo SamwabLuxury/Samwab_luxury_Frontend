@@ -13,7 +13,7 @@ import { HeldNotice } from './HeldNotice'
 interface PieceSummaryProps {
   product: Product
   details: PieceDetails
-  /** Its drop; `opensAt` only when known (the sample drops have it, the API doesn't say). */
+  /** Its drop; `opensAt` when known (E70), for "presented live". */
   drop: (Pick<Drop, 'number'> & { opensAt?: string | undefined }) | undefined
   inBag: boolean
   onAddToBag: () => void

@@ -82,5 +82,12 @@ export interface PieceDetails {
   /** Shipping or legal restriction shown as a bar under the header (exotic materials). */
   notice?: string
   /** F36 (E69): its drop, and the lots either side for the page's arrows. */
-  drop?: { number: number; name: string; previous: string | null; next: string | null }
+  drop?: {
+    number: number
+    name: string
+    /** F37 (E70): when it opens to everyone, for "presented live Thu 18:00". */
+    opensAt?: string
+    previous: string | null
+    next: string | null
+  }
 }
