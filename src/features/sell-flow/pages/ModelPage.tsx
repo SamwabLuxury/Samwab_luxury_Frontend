@@ -5,7 +5,7 @@ import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
 import { Link, Navigate, notFound, useNavigate, useParams } from '@/shared/router'
 import { Button, Field, SelectInput, TextInput } from '@/shared/ui'
-import type { Candidate, SellStatus, Submission } from '../api/sellApi'
+import type { Candidate, Named, SellStatus, Submission } from '../api/sellApi'
 import {
   Notice,
   SellBagFrame,
@@ -85,6 +85,7 @@ function Confirm({ submission, status }: { submission: Submission; status: SellS
     return (
       <ChooseYourself
         submission={submission}
+        suggested={status.identification?.suggested_brand ?? null}
         noMatch={candidates.length === 0}
         busy={busy}
         failure={failure}
@@ -225,6 +226,7 @@ function Confirm({ submission, status }: { submission: Submission; status: SellS
 
 function ChooseYourself({
   submission,
+  suggested,
   noMatch,
   busy,
   failure,
@@ -232,6 +234,8 @@ function ChooseYourself({
   onChoose,
 }: {
   submission: Submission
+  /** E71: the house from the photos, which fills the Brand box first. */
+  suggested: Named | null
   noMatch: boolean
   busy: boolean
   failure: string | null
@@ -239,7 +243,9 @@ function ChooseYourself({
   onChoose: (brand: string, model: string, typed: string) => void
 }) {
   const brands = useSellBrands()
-  const [brand, setBrand] = useState(submission.claimed_brand?.slug ?? '')
+  const [brand, setBrand] = useState(suggested?.slug ?? submission.claimed_brand?.slug ?? '')
+  // "No match found" only when the photos named neither the model nor the house.
+  const nothingKnown = noMatch && !suggested
   const [model, setModel] = useState('')
   // S8 "Not in the list? Type the name" (E62): one or the other, never both.
   const [typed, setTyped] = useState('')
@@ -278,12 +284,14 @@ function ChooseYourself({
         label={chapterLabel(2)}
         title="Which model is it?"
         intro={
-          noMatch
+          nothingKnown
             ? 'We couldn’t match it from the photos alone. That’s normal for some bags; choose it yourself.'
-            : 'Choose your bag’s house, then its model.'
+            : noMatch
+              ? `It looks like ${suggested?.name ?? 'this house'}. Choose the model, or type its name if it isn’t in the list.`
+              : 'Choose your bag’s house, then its model.'
         }
       />
-      {noMatch && (
+      {nothingKnown && (
         <div className="mt-7">
           <Notice>No match found. Our team still checks your photos either way.</Notice>
         </div>
