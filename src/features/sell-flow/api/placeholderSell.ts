@@ -28,6 +28,8 @@ import type {
 export interface PlaceholderScenario {
   /** How many designs the photos look like: 1 (S8.1), several (S8.2) or none (S8.3). */
   candidates: 0 | 1 | 3
+  /** E71: with no design matched, whether the photos still name the house (Chanel). */
+  brandKnown: boolean
   decision: Outcome['decision']
   /** Past sales, eBay asking prices (build E53), a specialist, or still being worked out. */
   price: 'ready' | 'market' | 'specialist' | 'pending'
@@ -41,6 +43,7 @@ export interface PlaceholderScenario {
 
 const DEFAULT_SCENARIO: PlaceholderScenario = {
   candidates: 1,
+  brandKnown: false,
   decision: 'accepted',
   price: 'ready',
   agreementPublished: true,
@@ -403,6 +406,7 @@ function statusOf(draft: Draft): SellStatus {
       ? {
           candidates: SUGGESTED.slice(0, count),
           claimed_rank: null,
+          suggested_brand: count > 0 || placeholderScenario.brandKnown ? SUGGESTED[0]!.brand : null,
           confirmed:
             sub.confirmed_brand && sub.confirmed_product_model
               ? { brand: sub.confirmed_brand, product_model: sub.confirmed_product_model }
@@ -443,6 +447,7 @@ export const AGREEMENT_POINTS = [
 ]
 
 export const placeholderSell: SellService = {
+  async wake() {},
   async mine() {
     return [...drafts.values()]
       .map((draft) => {
