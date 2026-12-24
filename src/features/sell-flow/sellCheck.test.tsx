@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetPlaceholderSell, setPlaceholderDelay } from './api/placeholderSell'
 import { checkedDraft, detailedDraft, openSignedIn, photographedDraft } from './sellTestkit'
 
@@ -148,6 +148,33 @@ describe('S8 · Is this your bag?', () => {
     expect(typed).toHaveValue('')
     await userEvent.type(typed, 'Trendy CC')
     expect(screen.getByLabelText('Model')).toHaveValue('')
+  })
+
+  it('fills in the house the photos point to, with no "No match found" (E71)', async () => {
+    const { placeholderScenario } = await import('./api/placeholderSell')
+    placeholderScenario.brandKnown = true
+    await atTheSuggestion(0)
+    await heading('Which model is it?')
+
+    expect(screen.getByLabelText('Brand')).toHaveValue('chanel')
+    expect(
+      screen.getByText(
+        'It looks like Chanel. Choose the model, or type its name if it isn’t in the list.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/No match found/)).not.toBeInTheDocument()
+
+    // Her model isn't in the list: she types it, with the house already chosen.
+    await userEvent.type(screen.getByLabelText(/Not in the list\? Type the name/), 'Trendy CC')
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled()
+  })
+
+  it('wakes the photo service when she opens the sell flow (E71)', async () => {
+    const { sellService } = await import('./model/service')
+    const wake = vi.spyOn(sellService, 'wake')
+    await openSignedIn('/sell/new')
+    await waitFor(() => expect(wake).toHaveBeenCalled())
+    wake.mockRestore()
   })
 
   it('switches from the suggestion to choosing herself', async () => {

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { isApiError } from '@/shared/api'
 import { routes, paths } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -27,6 +27,8 @@ export function NewBagPage() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const name = useId()
+  // E71: the photo service sleeps when idle and needs about 75 s; start it now.
+  useEffect(() => void sellService.wake(), [])
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

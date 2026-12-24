@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { notFound, Link, useParams } from '@/shared/router'
 import { paths, routes } from '@/shared/config'
 import { cn } from '@/shared/lib/cn'
@@ -24,6 +25,7 @@ import {
   stillNeeded,
 } from '../lib/photos'
 import { looksLikePhone } from '../lib/camera'
+import { sellService } from '../model/service'
 import { useSellDraft } from '../model/useSellDraft'
 
 /** The Figma's three rules of the live camera (S3.1). */
@@ -46,6 +48,8 @@ const linkStyle =
  */
 export function PhotosPage() {
   const { submissionId = '' } = useParams()
+  // E71: someone coming back to a bag starts here; wake the photo service for her photos.
+  useEffect(() => void sellService.wake(), [])
   const draft = useSellDraft(submissionId)
   if (draft.state === 'missing') notFound()
   if (!draft.submission || !draft.status) {

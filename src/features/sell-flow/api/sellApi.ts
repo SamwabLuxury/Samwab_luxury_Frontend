@@ -88,6 +88,8 @@ export interface Candidate {
 export interface Identification {
   candidates: Candidate[]
   claimed_rank: number | null
+  /** E71: the house the photos point to, even when no model matched; fills her Brand box. */
+  suggested_brand?: Named | null
   confirmed: Candidate | null
   needs_confirmation: boolean
   /** E62: the model she typed when it wasn't in our list; a specialist matches it. */
@@ -287,6 +289,8 @@ export interface CameraService {
 
 /** What the sell pages need, from the API or from the placeholder data. */
 export interface SellService {
+  /** E71: start the photo service (it sleeps when idle, ~75 s to wake). Never fails. */
+  wake(): Promise<void>
   /** Her bags, newest first (the desk's "in progress" rows). */
   mine(signal?: AbortSignal): Promise<Submission[]>
   start(category: string, brand: string | null): Promise<Submission>
@@ -399,6 +403,13 @@ export const apiPayouts: PayoutService = {
 const base = (id: string) => `/api/v1/sell/submissions/${encodeURIComponent(id)}/`
 
 export const apiSell: SellService = {
+  wake: async () => {
+    try {
+      await apiRequest<void>('/api/v1/sell/wake/', { method: 'POST' })
+    } catch {
+      // Only a head start: the check works without it, just a minute slower.
+    }
+  },
   mine: async (signal) =>
     (await fetchUpTo<Submission>('/api/v1/sell/submissions/', {}, 100, signal)).items,
   start: (category, brand) =>
