@@ -140,6 +140,8 @@ export interface ListingDetailDto extends ListingDto {
   drop?: {
     number: number
     name: string
+    /** E70: when the drop opens to everyone. */
+    opens_at?: string
     lot_number: number
     lot_count: number
     previous_lot: string | null

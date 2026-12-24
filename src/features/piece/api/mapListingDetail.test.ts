@@ -53,6 +53,7 @@ describe('drop and materials from the API (F36, E69)', () => {
       drop: {
         number: 3,
         name: 'Everyday Classics',
+        opens_at: '2026-12-24T00:00:00Z',
         lot_number: 1,
         lot_count: 8,
         previous_lot: 'l8',
@@ -71,6 +72,7 @@ describe('drop and materials from the API (F36, E69)', () => {
     expect(details.drop).toEqual({
       number: 3,
       name: 'Everyday Classics',
+      opensAt: '2026-12-24T00:00:00Z',
       previous: 'l8',
       next: 'l2',
     })
