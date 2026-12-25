@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import type { Redirect } from 'next/dist/lib/load-custom-routes'
+import { contentSecurityHeaders } from './src/server/contentSecurityPolicy'
 
 // Variables from the Vite days do nothing in Next.js. Say so, instead of silently ignoring them.
 const viteLeftovers = Object.keys(process.env).filter((name) => name.startsWith('VITE_'))
@@ -17,6 +18,8 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  // F39: which sites a page may load from, reported (not yet enforced). See the file's notes.
+  ...contentSecurityHeaders(),
 ]
 
 /**
