@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import config from './next.config'
+import { contentSecurityPolicy } from './src/server/contentSecurityPolicy'
 
 describe('next.config', () => {
   it('passes API addresses on with their trailing slash, as Django needs', () => {
@@ -50,5 +51,14 @@ describe('next.config', () => {
       ['/sell/listed', '/sell'],
     ])
     expect(moved.every((rule) => !rule.permanent)).toBe(true)
+  })
+
+  it('sends the Content Security Policy on every page, reported but not enforced yet (F39)', async () => {
+    const rules = await config.headers!()
+    const everyPage = rules.find((rule) => rule.source === '/:path*')!
+    const header = (key: string) => everyPage.headers.find((item) => item.key === key)?.value
+    expect(header('Content-Security-Policy-Report-Only')).toBe(contentSecurityPolicy())
+    expect(header('Content-Security-Policy')).toBeUndefined()
+    expect(header('Reporting-Endpoints')).toBe('csp="/csp-report"')
   })
 })
