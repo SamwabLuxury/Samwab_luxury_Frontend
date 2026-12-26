@@ -135,7 +135,16 @@ export interface OrderDto {
   /** Pieces are held until then; after it an unpaid order is cancelled (hold_expired). */
   pay_by: string | null
   reserved_until: string | null
-  delivery_choice: 'buyer_courier' | 'keep_in_vault' | 'collect_in_person'
+  delivery_choice: 'buyer_courier' | 'keep_in_vault' | 'collect_in_person' | 'seller_ships'
+  /** A seller's bag (E75): she sends it by then, or the order is refunded. */
+  ship_by?: string | null
+  /** The seller's parcel, once sent (E75). */
+  seller_shipment?: {
+    carrier: string
+    tracking_number: string
+    tracking_url: string | null
+    sent_at: string | null
+  } | null
   acquisition_source: AcquisitionSource | '' | null
   bring_in_deadline: string | null
   return_window_ends_at: string | null

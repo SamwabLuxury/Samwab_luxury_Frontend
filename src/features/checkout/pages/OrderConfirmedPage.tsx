@@ -47,7 +47,11 @@ function OrderConfirmed({ order, reload }: { order: Order; reload: () => void })
   const placed = new Date(order.placedAt)
   const pieceWord = order.items.length === 1 ? 'Your piece is yours' : 'Both pieces are yours'
   const refunded = refundedListingIds(order)
-  const showProgress = AFTER_PAYMENT.has(order.status) || (order.timeline?.length ?? 0) > 2
+  // E75: a seller's bag shows the seller's deadline as soon as it is paid.
+  const showProgress =
+    AFTER_PAYMENT.has(order.status) ||
+    (order.timeline?.length ?? 0) > 2 ||
+    (order.deliveryChoice === 'seller_ships' && order.status === 'paid')
 
   return (
     <div className="grid min-h-[calc(100vh-56px)] lg:grid-cols-2">
@@ -142,9 +146,11 @@ function OrderConfirmed({ order, reload }: { order: Order; reload: () => void })
               : []),
             {
               label:
-                order.delivery.method === 'courier'
-                  ? 'Delivery · your own courier'
-                  : 'Collection at the vault',
+                order.deliveryChoice === 'seller_ships'
+                  ? 'Delivery · sent by the seller'
+                  : order.delivery.method === 'courier'
+                    ? 'Delivery · your own courier'
+                    : 'Collection at the vault',
               value: formatPrice(order.totals.delivery),
             },
           ]}
