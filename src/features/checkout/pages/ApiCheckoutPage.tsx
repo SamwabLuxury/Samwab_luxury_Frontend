@@ -120,12 +120,17 @@ export function ApiCheckoutPage() {
   // What checkout accepts now (backend E37); her own courier until the answer arrives.
   const [wanted, setWanted] = useState<DeliveryCode>('buyer_courier')
   const offered = useQuery(deliveryChoicesKey, getDeliveryChoices)
-  const choices = toChoices(offered.data)
+  // E75: a seller's bag is sent by her and is bought on its own, never with vault pieces.
+  const fromSeller = (pending?.order.items ?? bag.items).filter((item) => item.keeper === 'partner')
+  const mixedBag = fromSeller.length > 0 && bag.items.length > 1 && !pending
+  const choices = toChoices(offered.data, fromSeller.length > 0)
   // A placed order keeps the choice it was placed with.
   const placedWith: DeliveryCode | null = pending
-    ? pending.order.collection
-      ? 'collect_in_person'
-      : 'buyer_courier'
+    ? pending.order.deliveryChoice === 'seller_ships'
+      ? 'seller_ships'
+      : pending.order.collection
+        ? 'collect_in_person'
+        : 'buyer_courier'
     : null
   const choice = pickChoice(choices, placedWith ?? wanted)
   const [placing, setPlacing] = useState(false)
@@ -159,7 +164,9 @@ export function ApiCheckoutPage() {
   const address = user.address.id ? user.address : null
   const needsVerifiedEmail = !user.emailVerified
   const needsAddress = choice.needsAddress
+  const sellerSends = choice.code === 'seller_ships'
   const canPlace =
+    !mixedBag &&
     !needsVerifiedEmail &&
     (!needsAddress || address !== null) &&
     (pendingTerms.length === 0 || termsTicked)
@@ -289,6 +296,22 @@ export function ApiCheckoutPage() {
           </CheckoutStep>
 
           <CheckoutStep number={2} title="How would you like to receive it?" serif>
+            {mixedBag && (
+              <div
+                role="status"
+                className="mb-4 rounded-[3px] border border-gold-deep/40 bg-sand p-4"
+              >
+                <p className="text-sm text-ink">
+                  {fromSeller[0]!.name} comes straight from its seller, so it’s paid for on its own.
+                </p>
+                <p className="mt-1 text-[11px] text-ink/80">
+                  Keep only it in your bag to pay for it, then buy the rest separately.
+                </p>
+                <Link to={routes.bag} className="mt-2 inline-block text-[11px] text-ink underline">
+                  Back to your bag
+                </Link>
+              </div>
+            )}
             <div className="space-y-2">
               {choices.map((option) => (
                 <RadioCard
@@ -313,14 +336,18 @@ export function ApiCheckoutPage() {
               </p>
             ) : address && !addingAddress ? (
               <p className="mt-4 flex items-baseline justify-between gap-4 text-[11px] text-ink">
-                <span>Your courier delivers to: {formatAddress(address)}</span>
+                <span>
+                  {sellerSends ? 'The seller sends it to' : 'Your courier delivers to'}:{' '}
+                  {formatAddress(address)}
+                </span>
                 {!pending && <TextButton onClick={() => setAddingAddress(true)}>Change</TextButton>}
               </p>
             ) : (
               <div className="mt-4">
                 <p className="mb-3 text-[11px] text-ink">
-                  Where should your courier take it? We deliver to your default address, and sales
-                  tax is worked out from it.
+                  {sellerSends
+                    ? 'Where should the seller send it? It goes to your default address, and sales tax is worked out from it.'
+                    : 'Where should your courier take it? We deliver to your default address, and sales tax is worked out from it.'}
                 </p>
                 {address ? (
                   <>

@@ -8,6 +8,7 @@ import { Link } from '@/shared/router'
 import { buttonStyles, Media, Section, TextLink } from '@/shared/ui'
 import type { DeskListing, DeskListingStatus } from '../api/deskApi'
 import { useDeskListings, useDeskSummary } from '../model/useDesk'
+import { useSales } from '../model/useSales'
 
 const head = 'pb-2 text-left text-[9px] font-medium tracking-[0.16em] text-muted uppercase'
 
@@ -41,6 +42,10 @@ export function SellerDeskPage() {
   const listings = useDeskListings()
   const summary = useDeskSummary()
   const mine = listings.data ?? []
+  // F40: a sold bag she sends herself comes first: it has a deadline.
+  const toSend = (useSales().data ?? [])
+    .filter((sale) => sale.state === 'to_send')
+    .sort((a, b) => (a.shipBy ?? '').localeCompare(b.shipBy ?? ''))
 
   const onSale = mine.filter((each) => each.status === 'live' || each.status === 'matched')
   const waiting = mine
@@ -98,6 +103,35 @@ export function SellerDeskPage() {
           </li>
         ))}
       </ul>
+
+      <div id="to-send">
+        {toSend.map((sale) => (
+          <div
+            key={sale.id}
+            className="mt-5 flex flex-wrap items-center gap-4 rounded-[2px] border border-ink/70 bg-white px-4 py-3"
+          >
+            {sale.photoUrl && (
+              <img src={sale.photoUrl} alt="" className="size-10 shrink-0 object-cover" />
+            )}
+            <p className="flex-1 text-[11px]">
+              <span className="block text-xs text-ink">
+                Needs you · send {sale.title}
+                {sale.shipBy ? ` by ${day(sale.shipBy)}` : ''}
+              </span>
+              <span className="block text-muted">
+                Sold. You receive {formatPrice(sale.youReceive)}. If it isn’t sent in time, the
+                buyer is refunded.
+              </span>
+            </p>
+            <Link
+              to={paths.sellSale(sale.id)}
+              className={buttonStyles({ className: 'h-9 px-4 text-[11px]' })}
+            >
+              Ship it
+            </Link>
+          </div>
+        ))}
+      </div>
 
       <div id="offers">
         {waiting.map((each) => (

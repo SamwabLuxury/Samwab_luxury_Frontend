@@ -71,6 +71,16 @@ export function toOrder(order: OrderDto, buyer: SessionUser | null): Order {
       delivery: 0,
       dueNow: fromMoney(order.total),
     },
+    deliveryChoice: order.delivery_choice,
+    shipBy: order.ship_by ?? null,
+    sellerShipment: order.seller_shipment
+      ? {
+          carrier: order.seller_shipment.carrier,
+          trackingNumber: order.seller_shipment.tracking_number,
+          trackingUrl: order.seller_shipment.tracking_url,
+          sentAt: order.seller_shipment.sent_at,
+        }
+      : null,
     deliveredAt: order.delivered_at ?? null,
     returnWindowEndsAt: order.return_window_ends_at,
     completedAt: order.completed_at ?? null,

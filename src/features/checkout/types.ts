@@ -76,6 +76,15 @@ export interface Collection {
   collectorName: string | null
 }
 
+/** A seller's bag on its way to her (E75): the seller's courier and tracking number. */
+export interface SellerShipment {
+  carrier: string
+  trackingNumber: string
+  /** The courier's tracking page (UPS, FedEx, USPS); null for other couriers. */
+  trackingUrl: string | null
+  sentAt: string | null
+}
+
 /** Her own courier, as she booked it, then as it was handed over (E31). */
 export interface CourierBooking {
   carrier: string
@@ -135,6 +144,12 @@ export interface Order {
   returnWindowEndsAt?: string | null
   /** When the sale became final (ISO timestamp). */
   completedAt?: string | null
+  /** How it reaches her, as the API names it (E75 adds a seller's bag: `seller_ships`). */
+  deliveryChoice?: string
+  /** A seller's bag: the seller sends it by then, or she is refunded (ISO timestamp). */
+  shipBy?: string | null
+  /** The seller's parcel, once sent. */
+  sellerShipment?: SellerShipment | null
   /** Her courier: the booking, then the hand-over; only when she sends her own courier. */
   courier?: CourierBooking | null
   /** Where and when her courier collects; paid orders with her own courier only. */

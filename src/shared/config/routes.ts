@@ -38,6 +38,8 @@ export const routes = {
   sellBagPayouts: '/sell/bags/:submissionId/payouts',
   sellBagAgreement: '/sell/bags/:submissionId/agreement',
   sellBagListed: '/sell/bags/:submissionId/listed',
+  /** S16 "Ship it" (F40, E75): a sold bag she sends to the buyer herself. */
+  sellSale: '/sell/sales/:orderId',
   becomeBidder: '/become-bidder',
   bidRoom: '/bid',
   signIn: '/sign-in',
@@ -127,6 +129,7 @@ export const paths = {
     `/sell/bags/${encodeURIComponent(id)}/payouts?${priceQuery(ask, floor, offers)}`,
   sellBagAgreement: (id: string, ask: number, floor: number | null, offers = true) =>
     `/sell/bags/${encodeURIComponent(id)}/agreement?${priceQuery(ask, floor, offers)}`,
+  sellSale: (orderId: string) => `/sell/sales/${encodeURIComponent(orderId)}`,
   sellBagListed: (id: string, ask?: number) =>
     `/sell/bags/${encodeURIComponent(id)}/listed${ask ? `?ask=${ask}` : ''}`,
   track: (orderId: string, email: string) =>
