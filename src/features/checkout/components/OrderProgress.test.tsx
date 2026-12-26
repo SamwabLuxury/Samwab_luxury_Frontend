@@ -117,4 +117,34 @@ describe('OrderProgress', () => {
       screen.getByText('The strap has a scratch that is not in the photos.'),
     ).toBeInTheDocument()
   })
+
+  it('a seller’s bag: her deadline while it waits, then her courier and tracking (E75)', () => {
+    const shipBy = '2026-12-31T23:59:59-06:00'
+    show({ ...base, status: 'paid', delivery_choice: 'seller_ships', ship_by: shipBy })
+    expect(screen.getByText(/The seller sends it to you by/)).toBeInTheDocument()
+    expect(screen.getByText(/If it isn’t sent in time, you get a full refund/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'It arrived' })).toBeNull()
+  })
+
+  it('a seller’s bag on its way links to the courier’s tracking (E75)', () => {
+    show({
+      ...base,
+      delivery_choice: 'seller_ships',
+      ship_by: '2026-12-31T23:59:59-06:00',
+      seller_shipment: {
+        carrier: 'UPS',
+        tracking_number: '1Z999AA10123456784',
+        tracking_url: 'https://www.ups.com/track?tracknum=1Z999AA10123456784',
+        sent_at: '2026-12-29T15:00:00Z',
+      },
+    })
+    expect(screen.getByText('The seller sent it with UPS.')).toBeInTheDocument()
+    expect(screen.getByText('1Z999AA10123456784')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Track it with UPS' })).toHaveAttribute(
+      'href',
+      'https://www.ups.com/track?tracknum=1Z999AA10123456784',
+    )
+    expect(screen.getByRole('button', { name: 'It arrived' })).toBeInTheDocument()
+    expect(screen.queryByText('Your courier has it.')).toBeNull()
+  })
 })

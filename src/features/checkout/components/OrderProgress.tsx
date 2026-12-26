@@ -25,7 +25,8 @@ const when = (iso: string) => {
 
 /**
  * Where the order is after payment (build E34): "It arrived" while her courier has it, the
- * 12 hours to ask for a return once delivered, her return, and every step so far.
+ * 12 hours to ask for a return once delivered, her return, and every step so far. A seller's bag
+ * (E75): the seller's deadline while it waits, then her courier and tracking number.
  */
 export function OrderProgress({ order, reload }: OrderProgressProps) {
   const [confirming, setConfirming] = useState(false)
@@ -47,6 +48,7 @@ export function OrderProgress({ order, reload }: OrderProgressProps) {
     }
   }
 
+  const fromSeller = order.deliveryChoice === 'seller_ships'
   const timeline = order.timeline ?? []
   const request = order.returnRequest
   const windowEndsAt = order.returnWindowEndsAt
@@ -59,9 +61,48 @@ export function OrderProgress({ order, reload }: OrderProgressProps) {
     <section className="mt-8 rounded-[3px] border border-line bg-white p-5">
       <Eyebrow tone="muted">Where your order is</Eyebrow>
 
+      {fromSeller && order.status === 'paid' && (
+        <div className="mt-3">
+          <p className="text-sm text-ink">
+            {order.shipBy
+              ? `The seller sends it to you by ${when(order.shipBy)}.`
+              : 'The seller is getting it ready to send.'}
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            We email you the courier and tracking number as soon as it goes. If it isn’t sent in
+            time, you get a full refund.
+          </p>
+        </div>
+      )}
+
       {order.status === 'shipped' && (
         <div className="mt-3">
-          <p className="text-sm text-ink">Your courier has it.</p>
+          <p className="text-sm text-ink">
+            {fromSeller
+              ? `The seller sent it${order.sellerShipment ? ` with ${order.sellerShipment.carrier}` : ''}.`
+              : 'Your courier has it.'}
+          </p>
+          {fromSeller && order.sellerShipment && (
+            <p className="mt-1 text-[11px] text-muted">
+              Tracking number{' '}
+              <span className="font-mono text-[10px] text-ink">
+                {order.sellerShipment.trackingNumber}
+              </span>
+              {order.sellerShipment.trackingUrl && (
+                <>
+                  {' · '}
+                  <a
+                    href={order.sellerShipment.trackingUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-ink underline"
+                  >
+                    Track it with {order.sellerShipment.carrier}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           {order.courier && (
             <p className="mt-1 font-mono text-[10px] text-muted">
               {order.courier.carrier} · {order.courier.trackingNumber}

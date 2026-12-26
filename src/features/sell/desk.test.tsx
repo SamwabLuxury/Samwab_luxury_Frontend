@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/renderApp'
 import { apiDesk, toDeskListing } from './api/deskApi'
 import { setPlaceholderDesk } from './api/placeholderDesk'
+import { setPlaceholderSales } from './api/placeholderSales'
 import type { DeskListing } from './api/deskApi'
 
 async function openDesk() {
@@ -36,7 +37,10 @@ function listing(over: Partial<DeskListing>): DeskListing {
   }
 }
 
-afterEach(() => setPlaceholderDesk(null))
+afterEach(() => {
+  setPlaceholderDesk(null)
+  setPlaceholderSales(null)
+})
 
 describe('the selling desk on real data (E65, F32)', () => {
   it('shows her listings, the offer waiting for her and the count in the menu', async () => {
@@ -74,6 +78,7 @@ describe('the selling desk on real data (E65, F32)', () => {
 
   it('says when nothing is listed, with no offers in the menu', async () => {
     setPlaceholderDesk([])
+    setPlaceholderSales([])
     await openDesk()
 
     expect(await screen.findByText(/Nothing listed yet/)).toBeVisible()

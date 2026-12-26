@@ -5,7 +5,7 @@
  */
 import { apiRequest } from '@/shared/api'
 
-export type DeliveryCode = 'buyer_courier' | 'collect_in_person' | 'keep_in_vault'
+export type DeliveryCode = 'buyer_courier' | 'collect_in_person' | 'keep_in_vault' | 'seller_ships'
 
 export interface DeliveryChoiceDto {
   code: DeliveryCode
@@ -34,7 +34,25 @@ export const COURIER: DeliveryChoice = {
   needsAddress: true,
 }
 
-const KNOWN: readonly DeliveryCode[] = ['buyer_courier', 'collect_in_person', 'keep_in_vault']
+/**
+ * A seller's bag (backend E75): she sends it to the buyer's address herself, so it is the only
+ * choice for such a bag, and never offered for vault pieces. The API offers it once sales of
+ * sellers' bags are switched on.
+ */
+export const SELLER_SENDS: DeliveryChoice = {
+  code: 'seller_ships',
+  name: 'Sent to you by the seller',
+  detail:
+    'The seller sends it to your address within 3 working days, with tracking. You have 12 hours after it arrives to ask for a return.',
+  needsAddress: true,
+}
+
+const KNOWN: readonly DeliveryCode[] = [
+  'buyer_courier',
+  'collect_in_person',
+  'keep_in_vault',
+  'seller_ships',
+]
 
 /** The Figma's words win where it has them (04 · Checkout); its vault lines name Lagos, so the
  * API's words stand for collecting in person. */
@@ -49,10 +67,24 @@ export function getDeliveryChoices(signal?: AbortSignal): Promise<DeliveryChoice
   return apiRequest<DeliveryChoicesDto>('/api/v1/delivery-choices/', signal ? { signal } : {})
 }
 
-/** The choices to show, in the API's order; her own courier when the answer is missing or empty. */
-export function toChoices(dto: DeliveryChoicesDto | undefined): DeliveryChoice[] {
+/**
+ * The choices to show, in the API's order; her own courier when the answer is missing or empty.
+ * A bag holding a seller's bag (`fromSeller`) gets only "sent by the seller".
+ */
+export function toChoices(
+  dto: DeliveryChoicesDto | undefined,
+  fromSeller = false,
+): DeliveryChoice[] {
+  if (fromSeller) {
+    const api = dto?.choices.find((choice) => choice.code === 'seller_ships')
+    return [
+      api
+        ? { code: api.code, name: api.name, detail: api.detail, needsAddress: api.needs_address }
+        : SELLER_SENDS,
+    ]
+  }
   const offered = (dto?.choices ?? [])
-    .filter((choice) => KNOWN.includes(choice.code))
+    .filter((choice) => KNOWN.includes(choice.code) && choice.code !== 'seller_ships')
     .map((choice) => {
       const where = dto?.collect_in_person_at
       const detail =
@@ -85,6 +117,8 @@ export function deliveryLine(choice: DeliveryChoice): string {
       return 'Delivery · collect in person'
     case 'keep_in_vault':
       return 'Delivery · kept in the vault'
+    case 'seller_ships':
+      return 'Delivery · sent by the seller'
     default:
       return 'Delivery · your own courier'
   }

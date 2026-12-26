@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   COURIER,
+  SELLER_SENDS,
   deliveryLine,
   getDeliveryChoices,
   pickChoice,
@@ -78,5 +79,28 @@ describe('delivery choices (backend E37)', () => {
       'Delivery · collect in person',
     )
     expect(deliveryLine({ ...COURIER, code: 'keep_in_vault' })).toBe('Delivery · kept in the vault')
+  })
+
+  it('offers only “sent by the seller” for a seller’s bag, and never for vault pieces (E75)', () => {
+    const seller = {
+      code: 'seller_ships' as const,
+      name: 'Sent to you by the seller',
+      detail: 'The seller sends it to your address within 3 working days, with tracking.',
+      needs_address: true,
+    }
+    const dto = { choices: [courier, collect, seller], collect_in_person_at: null }
+
+    expect(toChoices(dto).map((choice) => choice.code)).toEqual([
+      'buyer_courier',
+      'collect_in_person',
+    ])
+    expect(toChoices(dto, true)).toEqual([
+      { code: 'seller_ships', name: seller.name, detail: seller.detail, needsAddress: true },
+    ])
+    // Not switched on in the API yet: the page still says how it would arrive.
+    expect(toChoices({ choices: [courier], collect_in_person_at: null }, true)).toEqual([
+      SELLER_SENDS,
+    ])
+    expect(deliveryLine(SELLER_SENDS)).toBe('Delivery · sent by the seller')
   })
 })
