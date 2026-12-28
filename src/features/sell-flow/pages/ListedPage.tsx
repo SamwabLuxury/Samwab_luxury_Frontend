@@ -42,6 +42,8 @@ export function ListedPage() {
   const ask = Number(search.get('ask'))
   // S15.2 (E55, F21): LegitApp passed it before it went live.
   const authenticated = status.authentication?.first_check?.status === 'passed'
+  // E77: a price far under our range waits for staff before buyers see it.
+  const held = status.listing_held === true
   const photo = frontPhoto(status)
   const title = bagName(submission)
 
@@ -65,8 +67,19 @@ export function ListedPage() {
     >
       <StepHeading
         label="Listed · today"
-        title={authenticated ? 'Live, and authenticated.' : 'Your bag is live.'}
-        intro="This is how buyers see it."
+        title={
+          held
+            ? 'We’re checking your price.'
+            : authenticated
+              ? 'Live, and authenticated.'
+              : 'Your bag is live.'
+        }
+        intro={
+          held
+            ? (status.listing_held_message ??
+              'We’re checking your price before buyers see your bag. We’ll email you when it’s live.')
+            : 'This is how buyers see it.'
+        }
       />
       <div className="mt-7 grid gap-7 md:grid-cols-[280px_minmax(0,1fr)] md:gap-8">
         <div>
@@ -81,7 +94,7 @@ export function ListedPage() {
             </StatusPill>
           </div>
           <p className="mt-3 font-serif text-[22px] leading-snug text-ink">
-            {status.listing_id ? (
+            {status.listing_id && !held ? (
               <Link
                 to={paths.piece(status.listing_id)}
                 className="hover:underline hover:underline-offset-4"
@@ -113,7 +126,7 @@ export function ListedPage() {
           </ol>
         </section>
       </div>
-      <AuthenticateNow status={status} onSent={draft.reload} />
+      {!held && <AuthenticateNow status={status} onSent={draft.reload} />}
     </SellBagFrame>
   )
 }

@@ -63,6 +63,8 @@ interface Draft {
   decidedAt: number | null
   requested: string[]
   listingId: string | null
+  /** E77: listed under 60% of the low end of the range, so staff check it first. */
+  priceHeld: boolean
   /** E55: her S12 choice, and when LegitApp's pass arrives (a few seconds, in development). */
   route: '' | AuthenticationRoute
   firstCheckPassesAt: number | null
@@ -179,6 +181,10 @@ const SUGGESTED: Candidate[] = [
     product_model: { slug: 'classic-flap', name: 'Classic Flap' },
   },
 ]
+
+/** E77: our server's words while staff check a very low price (it never says why). */
+export const PRICE_HELD_MESSAGE =
+  'We’re checking your price before buyers see your bag. We’ll email you when it’s live, usually within a working day.'
 
 const usd = (amount: number) => ({ amount, currency: 'USD' })
 
@@ -422,6 +428,8 @@ function statusOf(draft: Draft): SellStatus {
     price: priceOf(draft),
     authentication: authenticationOf(draft),
     listing_id: draft.listingId,
+    listing_held: draft.priceHeld,
+    listing_held_message: draft.priceHeld ? PRICE_HELD_MESSAGE : null,
   }
 }
 
@@ -504,6 +512,7 @@ export const placeholderSell: SellService = {
       decidedAt: null,
       requested: [],
       listingId: null,
+      priceHeld: false,
       route: '',
       firstCheckPassesAt: null,
       typedModel: null,
@@ -695,6 +704,9 @@ export const placeholderSell: SellService = {
         detail: 'Set up payouts to list it. Your earlier steps are saved.',
       })
     }
+    // As our server (E77): under 60% of the low end of the range, staff check it first.
+    const low = priceOf(draft)?.low?.amount
+    draft.priceHeld = typeof low === 'number' && request.ask_minor < 0.6 * low
     draft.submission.status = 'listed'
     draft.listingId = crypto.randomUUID()
     draft.takesOffers = request.takes_offers ?? true

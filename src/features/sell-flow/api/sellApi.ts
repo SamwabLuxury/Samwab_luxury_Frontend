@@ -164,6 +164,12 @@ export interface SellStatus {
   /** E55; missing from a server before E55. */
   authentication?: Authentication | null
   listing_id: string | null
+  /**
+   * E77: listed, but staff check a price far under our range before buyers see it. Show
+   * `listing_held_message`, not "live", and don't link to the listing. Missing before E77.
+   */
+  listing_held?: boolean
+  listing_held_message?: string | null
 }
 
 export interface DetailsChange {
