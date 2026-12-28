@@ -7,7 +7,7 @@ import { withName } from '@/shared/lib/text'
 import { Link } from '@/shared/router'
 import { buttonStyles, Media, Section, TextLink } from '@/shared/ui'
 import type { DeskListing, DeskListingStatus } from '../api/deskApi'
-import { useDeskListings, useDeskSummary } from '../model/useDesk'
+import { useDeskListings, useDeskSummary, useDeskVaultPieces } from '../model/useDesk'
 import { useSales } from '../model/useSales'
 
 const head = 'pb-2 text-left text-[9px] font-medium tracking-[0.16em] text-muted uppercase'
@@ -42,6 +42,7 @@ export function SellerDeskPage() {
   const listings = useDeskListings()
   const summary = useDeskSummary()
   const mine = listings.data ?? []
+  const kept = useDeskVaultPieces().data ?? []
   // F40: a sold bag she sends herself comes first: it has a deadline.
   const toSend = (useSales().data ?? [])
     .filter((sale) => sale.state === 'to_send')
@@ -206,9 +207,27 @@ export function SellerDeskPage() {
                 </td>
               </tr>
             ))}
+            {/* F41: her pieces kept in the vault and not for sale (Figma 17 "In Vault 1 · not listed"). */}
+            {kept.map((each) => (
+              <tr key={`vault-${each.id}`}>
+                <PieceCell listing={each} />
+                <td>
+                  {vaultName(each.where)} · not listed
+                  <span className="block text-[10px] text-muted">{each.where}</span>
+                </td>
+                <td>—</td>
+                <td>—</td>
+                <td>—</td>
+                <td className="text-right">
+                  <TextLink to={routes.concierge} aria-label={`Ask us about selling ${each.title}`}>
+                    Ask about selling it
+                  </TextLink>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
-        {listings.data && mine.length === 0 && (
+        {listings.data && mine.length === 0 && kept.length === 0 && (
           <p className="border-b border-line py-6 text-[13px] text-muted">
             Nothing listed yet. Bags you list appear here, with their offers.
           </p>
@@ -225,7 +244,16 @@ export function SellerDeskPage() {
   )
 }
 
-function PieceCell({ listing }: { listing: DeskListing }) {
+/** "Vault 1" from "Vault 1 · shelf 14-B". */
+function vaultName(where: string) {
+  return where.split(' · ')[0] ?? where
+}
+
+function PieceCell({
+  listing,
+}: {
+  listing: Pick<DeskListing, 'image' | 'title' | 'passportNumber' | 'brand'>
+}) {
   return (
     <td className="py-3">
       <div className="flex items-center gap-3">

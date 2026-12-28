@@ -21,3 +21,11 @@ export function useDeskSummary() {
     deskService.summary(signal),
   )
 }
+
+/** Her pieces kept in the vault and not for sale (F41): the desk's "not listed" rows. */
+export function useDeskVaultPieces() {
+  const { user } = useSession()
+  return useQuery(user ? `desk-vault:${user.email}` : null, (signal) =>
+    deskService.vaultPieces(signal),
+  )
+}
