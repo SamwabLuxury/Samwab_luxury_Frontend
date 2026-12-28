@@ -460,7 +460,7 @@ export const placeholderSell: SellService = {
     return [...drafts.values()]
       .map((draft) => {
         settle(draft)
-        return { ...draft.submission }
+        return { ...draft.submission, listing_held: draft.priceHeld }
       })
       .reverse()
   },

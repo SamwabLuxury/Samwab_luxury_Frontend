@@ -9,11 +9,12 @@ import { Container, Wordmark } from '@/shared/ui'
 import { ConciergeDrawer } from './components/ConciergeDrawer'
 
 /**
- * Seller sections. Overview, Listings and Offers are parts of the desk (F32: real data); Payouts
- * still opens My Vault.
+ * Seller sections. Overview, In progress, Listings and Offers are parts of the desk (F32: real
+ * data; F43: bags in progress); Payouts still opens My Vault.
  */
 const deskNavigation = [
   { label: 'Overview', to: routes.sell, end: true },
+  { label: 'In progress', to: `${routes.sell}#in-progress`, end: true },
   { label: 'Listings', to: `${routes.sell}#listings`, end: true },
   { label: 'Offers', to: `${routes.sell}#offers`, end: true },
   { label: 'Payouts', to: `${routes.myVault}#payouts`, end: true },

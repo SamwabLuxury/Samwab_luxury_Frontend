@@ -162,6 +162,10 @@ export function SellerDeskPage() {
         ))}
       </div>
 
+      {/* F43: her bags being checked or waiting for review come before the listings, so a new
+          seller sees where her bag is (the ML engineer couldn't find it at the bottom, 27 Dec). */}
+      <BagsInProgress />
+
       <div className="relative mt-6 overflow-x-auto">
         <table
           id="listings"
@@ -238,8 +242,6 @@ export function SellerDeskPage() {
           </p>
         )}
       </div>
-
-      <BagsInProgress />
     </Section>
   )
 }

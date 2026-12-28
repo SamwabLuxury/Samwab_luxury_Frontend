@@ -50,6 +50,8 @@ export interface Submission {
   completeness: Completeness[]
   /** Photos and details can still change (draft, retake needed, more photos needed). */
   can_change: boolean
+  /** E78: listed, but we're checking her price before buyers see it. Missing before E78. */
+  listing_held?: boolean
   created_at: string
   submitted_at: string | null
 }
