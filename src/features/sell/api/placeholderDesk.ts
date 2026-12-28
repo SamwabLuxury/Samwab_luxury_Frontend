@@ -1,6 +1,30 @@
-/** Sample desk for placeholder mode (no API): one bag on sale with an offer, one sold. */
+/**
+ * Sample desk for placeholder mode (no API): one bag on sale with an offer, one sold, and one kept
+ * in the vault and not for sale (F41).
+ */
 import { getProduct } from '@/features/catalog'
-import type { DeskListing, DeskService } from './deskApi'
+import type { DeskListing, DeskService, DeskVaultPiece } from './deskApi'
+
+function sampleVault(): DeskVaultPiece[] {
+  const kelly = getProduct('kelly-28-gold-togo')
+  return [
+    {
+      id: 'v-kelly',
+      title: kelly.name,
+      brand: kelly.designer,
+      passportNumber: kelly.passportNumber,
+      where: 'Vault 1 · shelf 14-B',
+      image: kelly.image,
+    },
+  ]
+}
+
+let vault: DeskVaultPiece[] | null = null
+
+/** Tests: start from given vault pieces (null: the sample). */
+export function setPlaceholderVault(next: DeskVaultPiece[] | null) {
+  vault = next
+}
 
 function sample(): DeskListing[] {
   const flap = getProduct('lady-dior-medium')
@@ -55,6 +79,10 @@ export const placeholderDesk: DeskService = {
       live: all.filter((each) => each.status === 'live' || each.status === 'matched').length,
       sold: all.filter((each) => each.status === 'sold').length,
       openOffers: all.reduce((sum, each) => sum + each.openOffers, 0),
+      inVault: (vault ?? sampleVault()).length,
     }
+  },
+  async vaultPieces() {
+    return vault ?? sampleVault()
   },
 }

@@ -29,11 +29,25 @@ export interface DeskSummary {
   live: number
   sold: number
   openOffers: number
+  /** Her pieces kept in the vault and not for sale (F41, backend E76). */
+  inVault: number
+}
+
+/** A piece of hers kept in the vault and not for sale (F41): the desk's "not listed" rows. */
+export interface DeskVaultPiece {
+  id: string
+  title: string
+  brand: string
+  passportNumber: string | null
+  /** "Vault 1 · shelf 14-B". */
+  where: string
+  image: MediaAsset | null
 }
 
 export interface DeskService {
   listings(signal?: AbortSignal): Promise<DeskListing[]>
   summary(signal?: AbortSignal): Promise<DeskSummary>
+  vaultPieces(signal?: AbortSignal): Promise<DeskVaultPiece[]>
 }
 
 interface MediaDto {
@@ -69,6 +83,28 @@ function cover(media: MediaDto[]): MediaAsset | null {
   return first ? { src: first.sizes.thumb, alt: first.alt, tone: 'stone' } : null
 }
 
+interface DeskVaultPieceDto {
+  piece: {
+    id: string
+    title: string
+    brand: { name: string }
+    passport_number: string | null
+    media: MediaDto[]
+  }
+  where: string
+}
+
+export function toDeskVaultPiece(dto: DeskVaultPieceDto): DeskVaultPiece {
+  return {
+    id: dto.piece.id,
+    title: dto.piece.title,
+    brand: dto.piece.brand.name,
+    passportNumber: dto.piece.passport_number,
+    where: dto.where,
+    image: cover(dto.piece.media),
+  }
+}
+
 export function toDeskListing(dto: DeskListingDto): DeskListing {
   return {
     id: dto.id,
@@ -98,10 +134,26 @@ export const apiDesk: DeskService = {
     return items.map(toDeskListing)
   },
   async summary(signal) {
-    const dto = await apiRequest<{ live: number; sold: number; open_offers: number }>(
-      '/api/v1/sell/desk/',
-      signal ? { signal } : {},
+    const dto = await apiRequest<{
+      live: number
+      sold: number
+      open_offers: number
+      in_vault?: number
+    }>('/api/v1/sell/desk/', signal ? { signal } : {})
+    return {
+      live: dto.live,
+      sold: dto.sold,
+      openOffers: dto.open_offers,
+      inVault: dto.in_vault ?? 0,
+    }
+  },
+  async vaultPieces(signal) {
+    const { items } = await fetchUpTo<DeskVaultPieceDto>(
+      '/api/v1/sell/vault-pieces/',
+      {},
+      100,
+      signal,
     )
-    return { live: dto.live, sold: dto.sold, openOffers: dto.open_offers }
+    return items.map(toDeskVaultPiece)
   },
 }
