@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@/shared/router'
 import { AccountTasks, useSession } from '@/features/account'
+import { BagsInProgress } from '@/features/sell-flow'
 import { routes } from '@/shared/config'
 import { capitalise, spellCount, withName } from '@/shared/lib/text'
 import { buttonStyles, Eyebrow, Section } from '@/shared/ui'
@@ -60,6 +61,20 @@ export function MyVaultPage() {
           </Link>
         </div>
       </div>
+
+      {/* F43: bags she is selling show here too (the ML engineer looked in My Vault, 27 Dec). */}
+      <BagsInProgress
+        id="selling"
+        title="Bags you’re selling"
+        footer={
+          <Link
+            to={routes.sell}
+            className="mt-3 inline-flex min-h-11 items-center text-[14px] text-ink underline underline-offset-4 hover:text-muted"
+          >
+            Open your selling desk
+          </Link>
+        }
+      />
 
       {status === 'error' && (
         <div className="mt-8 rounded-[3px] border border-line p-5 text-xs text-ink">
