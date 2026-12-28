@@ -2,8 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderAt } from '@/test/renderApp'
-import { apiDesk, toDeskListing } from './api/deskApi'
-import { setPlaceholderDesk } from './api/placeholderDesk'
+import { apiDesk, toDeskListing, toDeskVaultPiece } from './api/deskApi'
+import { setPlaceholderDesk, setPlaceholderVault } from './api/placeholderDesk'
 import { setPlaceholderSales } from './api/placeholderSales'
 import type { DeskListing } from './api/deskApi'
 
@@ -40,10 +40,12 @@ function listing(over: Partial<DeskListing>): DeskListing {
 afterEach(() => {
   setPlaceholderDesk(null)
   setPlaceholderSales(null)
+  setPlaceholderVault(null)
 })
 
 describe('the selling desk on real data (E65, F32)', () => {
   it('shows her listings, the offer waiting for her and the count in the menu', async () => {
+    setPlaceholderVault([])
     const inTwoDays = new Date(Date.now() + 2 * 86_400_000).toISOString()
     setPlaceholderDesk([
       listing({
@@ -79,6 +81,7 @@ describe('the selling desk on real data (E65, F32)', () => {
   it('says when nothing is listed, with no offers in the menu', async () => {
     setPlaceholderDesk([])
     setPlaceholderSales([])
+    setPlaceholderVault([])
     await openDesk()
 
     expect(await screen.findByText(/Nothing listed yet/)).toBeVisible()
@@ -156,7 +159,7 @@ describe('the desk API (E65)', () => {
       passportNumber: null,
     })
     expect(one!.image).toMatchObject({ src: 'https://img/front.jpg', alt: 'Front' })
-    expect(await apiDesk.summary()).toEqual({ live: 1, sold: 0, openOffers: 1 })
+    expect(await apiDesk.summary()).toEqual({ live: 1, sold: 0, openOffers: 1, inVault: 0 })
     expect(String(fetchSpy.mock.calls[0]![0])).toContain('/api/v1/sell/listings/')
     fetchSpy.mockRestore()
   })
@@ -174,5 +177,49 @@ describe('the desk API (E65)', () => {
       drop_number: null,
     })
     expect(mapped.image).toBeNull()
+  })
+
+  it('shows her pieces kept in the vault and not for sale, with a way to ask (F41)', async () => {
+    await openDesk()
+
+    const table = await screen.findByRole('table', { name: 'Your listings' })
+    expect(await within(table).findByText('Vault 1 · not listed')).toBeVisible()
+    expect(within(table).getByText('Vault 1 · shelf 14-B')).toBeVisible()
+    expect(
+      within(table)
+        .getByRole('link', { name: /^Ask us about selling / })
+        .getAttribute('href'),
+    ).toContain('concierge=open')
+  })
+
+  it('with only vault pieces the desk isn’t empty', async () => {
+    setPlaceholderDesk([])
+    setPlaceholderSales([])
+    await openDesk()
+
+    expect(await screen.findByText('Vault 1 · not listed')).toBeVisible()
+    expect(screen.queryByText(/Nothing listed yet/)).toBeNull()
+  })
+
+  it('reads the API’s vault pieces', () => {
+    expect(
+      toDeskVaultPiece({
+        piece: {
+          id: 'p1',
+          title: 'Kelly 28',
+          brand: { name: 'Hermès' },
+          passport_number: '0044 05',
+          media: [{ sizes: { thumb: 't.jpg' }, kind: 'listing', alt: 'Kelly' }],
+        },
+        where: 'Vault 1 · shelf 14-B',
+      }),
+    ).toEqual({
+      id: 'p1',
+      title: 'Kelly 28',
+      brand: 'Hermès',
+      passportNumber: '0044 05',
+      where: 'Vault 1 · shelf 14-B',
+      image: { src: 't.jpg', alt: 'Kelly', tone: 'stone' },
+    })
   })
 })

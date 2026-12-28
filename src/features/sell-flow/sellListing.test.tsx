@@ -564,3 +564,35 @@ describe('S15 · Authenticate now (E64, F31)', () => {
     refuse.mockRestore()
   })
 })
+
+describe('S15 · A price far under our range waits for staff (E77)', () => {
+  async function listedAt(ask: number) {
+    const id = await checkedDraft()
+    await placeholderSell.authenticate(id, 'before_shipping')
+    await placeholderSell.list(id, {
+      ask_minor: ask,
+      floor_minor: null,
+      agreement_version: '1.0',
+      signed_name: 'Amara Bello',
+      agreed: [],
+    })
+    return id
+  }
+
+  it('says we are checking her price, never that it is live, and gives no reason', async () => {
+    const id = await listedAt(200000) // under 60% of the $4,200 low end
+    await openSignedIn(`/sell/bags/${id}/listed?ask=200000`)
+    expect(await heading('We’re checking your price.')).toBeInTheDocument()
+    expect(screen.getByText(/We’ll email you when it’s live/)).toBeInTheDocument()
+    expect(screen.queryByText('This is how buyers see it.')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Chanel|Classic|Flap/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Authenticate now' })).not.toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/fake|counterfeit/i)
+  })
+
+  it('goes live at 60% of the low end or more', async () => {
+    const id = await listedAt(252000)
+    await openSignedIn(`/sell/bags/${id}/listed?ask=252000`)
+    expect(await heading('Your bag is live.')).toBeInTheDocument()
+  })
+})
