@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api'
@@ -331,6 +331,50 @@ describe('the selling desk', () => {
     for (const link of screen.getAllByRole('link', { name: 'Send a piece in' })) {
       expect(link).toHaveAttribute('href', '/sell/new')
     }
+  })
+
+  it('puts her bags in progress before the listings, in the desk menu (F43)', async () => {
+    await checkedDraft()
+    await openSignedIn('/sell')
+    const progress = await screen.findByRole('heading', { name: 'Bags in progress' })
+    const listings = screen.getByRole('table', { name: 'Your listings' })
+    expect(
+      progress.compareDocumentPosition(listings) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const menu = screen.getByRole('navigation', { name: 'Selling desk' })
+    expect(within(menu).getByRole('link', { name: 'In progress' })).toHaveAttribute(
+      'href',
+      '/sell#in-progress',
+    )
+  })
+
+  it('keeps a bag held for a price check under bags in progress (F43)', async () => {
+    const id = await checkedDraft()
+    await placeholderSell.authenticate(id, 'before_shipping')
+    await placeholderSell.list(id, {
+      ask_minor: 200000,
+      floor_minor: null,
+      agreement_version: '1.0',
+      signed_name: 'Amara Bello',
+      agreed: [],
+    })
+    await openSignedIn('/sell')
+    expect(await screen.findByText('Listed · we’re checking your price')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^See it: / })).toHaveAttribute(
+      'href',
+      `/sell/bags/${id}`,
+    )
+  })
+
+  it('shows the bags she is selling in My Vault too (F43)', async () => {
+    await checkedDraft()
+    await openSignedIn('/my-vault')
+    expect(await screen.findByRole('heading', { name: 'Bags you’re selling' })).toBeInTheDocument()
+    expect(screen.getByText('Passed · set your price')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open your selling desk' })).toHaveAttribute(
+      'href',
+      '/sell',
+    )
   })
 })
 
